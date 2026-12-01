@@ -1597,7 +1597,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                   }}
                 >
                   <div className={st.moving ? 'mz-waddle' : undefined} style={{ width: lumiSize, height: lumiSize, transformOrigin: '50% 100%' }}>
-                    <LumiFigure size={lumiSize} alt="Lumi" style={{ display: 'block' }} />
+                    <LumiFigure size={lumiSize} alt="Tolubi" style={{ display: 'block' }} />
                   </div>
                 </div>
               </motion.div>

@@ -57,7 +57,7 @@ function ShapeStart({ onChosen, onCancel }) {
             <PxIcon name="back" size={20} color="var(--px-ink)" />
           </button>
         )}
-        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>Wie sieht dein Lumi aus?</span>
+        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>Wie sieht dein Tolubi aus?</span>
       </div>
       <Ring w={w} h={h - top} start={0} kind={() => 'free'} poof={poof} onChoose={choose} outfit={null} />
     </div>

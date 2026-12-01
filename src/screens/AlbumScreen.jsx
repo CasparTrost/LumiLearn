@@ -21,8 +21,8 @@ export default function AlbumScreen() {
   useEffect(() => {
     const n = owned.size
     narrate([{ text: n
-      ? 'Dein Sticker-Album! Immer wenn du alle Ideen von Lumi gespielt hast, gibt es einen neuen Sticker.'
-      : 'Dein Sticker-Album ist noch leer. Spiel alle Ideen von Lumi, dann gibt es einen Sticker als Überraschung!' }])
+      ? 'Dein Sticker-Album! Immer wenn du alle Ideen von Tolubi gespielt hast, gibt es einen neuen Sticker.'
+      : 'Dein Sticker-Album ist noch leer. Spiel alle Ideen von Tolubi, dann gibt es einen Sticker als Überraschung!' }])
     return stopNarration
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

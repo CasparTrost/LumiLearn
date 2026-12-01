@@ -128,7 +128,7 @@ export default function OwnPictureDialog({ say, onTake, onClose }) {
           <>
             <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 22, color: INK }}>📷 Eigenes Bild</div>
             <div style={TEXT}>
-              Eine Ausmalvorlage, eine Zeichnung deines Kindes oder ein Foto: Lumi zeichnet daraus Linien zum Ausmalen.
+              Eine Ausmalvorlage, eine Zeichnung deines Kindes oder ein Foto: Tolubi zeichnet daraus Linien zum Ausmalen.
               Das Bild bleibt auf diesem Gerät, es wird nirgends hochgeladen.
             </div>
             <div style={{ ...TEXT, fontSize: 14, fontWeight: 500 }}>
@@ -147,7 +147,7 @@ export default function OwnPictureDialog({ say, onTake, onClose }) {
                 transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
                 style={{ position: 'absolute', right: -26, bottom: 6, fontSize: 40 }}>✏️</motion.div>
             </div>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, color: INK }}>Lumi zeichnet …</div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, color: INK }}>Tolubi zeichnet …</div>
           </div>
         )}
 
@@ -185,15 +185,15 @@ export default function OwnPictureDialog({ say, onTake, onClose }) {
           <>
             <PixelLumi size={90} />
             <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, color: INK, textAlign: 'center' }}>
-              Aus diesem Bild kann Lumi leider kein Malbild machen.
+              Aus diesem Bild kann Tolubi leider kein Malbild machen.
             </div>
             <div style={TEXT}>
               {page?.reason === 'mess'
                 ? 'Es wären zu viele Linien. Versuch es mit „Weniger Linien“ oder einem Bild mit weniger Einzelheiten.'
                 : page?.reason === 'empty'
                   ? (detail < 2
-                    ? 'Lumi findet darin keine Linien. Versuch es mit „Mehr Linien“ oder einem Foto mit mehr Licht.'
-                    : 'Lumi findet darin keine Linien. Nimm ein Bild mit kräftigen Linien oder ein Foto mit mehr Licht.')
+                    ? 'Tolubi findet darin keine Linien. Versuch es mit „Mehr Linien“ oder einem Foto mit mehr Licht.'
+                    : 'Tolubi findet darin keine Linien. Nimm ein Bild mit kräftigen Linien oder ein Foto mit mehr Licht.')
                   : 'Das Bild ließ sich nicht öffnen. Bitte wähle ein anderes.'}
             </div>
             {page && (

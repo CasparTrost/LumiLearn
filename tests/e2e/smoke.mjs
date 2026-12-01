@@ -646,7 +646,7 @@ async function playBruno(page) {
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await check(page, 'ideas home')
-    await page.getByRole('button', { name: /^Lumis Idee: Schattenrätsel/ }).click()
+    await page.getByRole('button', { name: /^Tolubis Idee: Schattenrätsel/ }).click()
     await playShadows(page)
     await check(page, 'ideas results')
     await page.getByRole('button', { name: /Bewegungspause/ }).click(); await page.waitForTimeout(1200)
@@ -686,7 +686,7 @@ async function playBruno(page) {
   await page.context().setOffline(true)
   await page.reload(); await page.waitForTimeout(2000)
   await check(page, 'offline home')
-  for (const t of ['Waage-Welt', 'Lumi-Labyrinth', 'Mal-Atelier', 'Formen-Land']) {
+  for (const t of ['Waage-Welt', 'Tolubi-Labyrinth', 'Mal-Atelier', 'Formen-Land']) {
     try {
       await page.getByRole('button', { name: new RegExp(`^${t}(?:, Level|\\. Spielen$)`) }).last().click(); await page.waitForTimeout(1800)
       await check(page, `offline ${t}`)
@@ -767,7 +767,7 @@ async function playBruno(page) {
     try {
       await page.goto(URL); await page.waitForTimeout(1500)
       if (!(await page.locator('[data-wardrobe-new]').count())) problems.push(`${where}: no sign on the wardrobe button`)
-      await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
       await check(page, where)
       if ((await page.locator('[data-tab]').count()) !== SLOTS.length) problems.push(`${where}: not ${SLOTS.length} tabs`)
       if (stars === 0) {
@@ -808,7 +808,7 @@ async function playBruno(page) {
         await check(page, `${where} → game`)
         await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
         await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(1000)
-        await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+        await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
         await page.locator('[data-undress]').click(); await page.waitForTimeout(1000)
         if ((await worn()).length) problems.push(`${where}: still worn after "everything off": ${await worn()}`)
       }
@@ -831,7 +831,7 @@ async function playBruno(page) {
     const where = `wardrobe full (${size.join('×')})`
     try {
       await page.goto(URL); await page.waitForTimeout(1200)
-      await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
       for (const slot of SLOTS) {
         await page.locator(`[data-tab="${slot}"]`).click(); await page.waitForTimeout(900)
         const r = await page.$eval('[data-shelf]', el => ({ tile: +el.dataset.tile, over: el.scrollHeight - el.clientHeight, n: el.querySelectorAll('[data-thing]').length }))
@@ -1014,12 +1014,12 @@ for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
     await check(page, `${where} home`)
     await childSeesNoPrice(page, `${where} home`)
     const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
-    const playable = [...new Set(labels.filter(l => !l.startsWith('Lumis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Tolubis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
     if (playable.sort().join() !== MODULES.map(m => m.title).sort().join()) problems.push(`${where}: playable on the home screen: ${playable.length} of ${MODULES.length}`)
     if (labels.some(l => / Noch zu$/.test(l))) problems.push(`${where}: a game says "Noch zu"`)
     // a game of the full version starts at once
-    await page.getByRole('button', { name: /^Lumi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
-    if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: Lumi-Labyrinth did not start`)
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+    if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: Tolubi-Labyrinth did not start`)
     else {
       await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
       await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(800)
@@ -1049,14 +1049,14 @@ for (const [size, dim] of Object.entries(SIZES)) {
     await check(page, `${where} home`)
     await childSeesNoPrice(page, `${where} home`)
     const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
-    const playable = [...new Set(labels.filter(l => !l.startsWith('Lumis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Tolubis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
     const shut = [...new Set(labels.map(l => l.match(/^(.+?)\. Noch zu$/)?.[1]).filter(Boolean))]
     if (playable.sort().join() !== [...FREE_TITLES].sort().join()) problems.push(`${where}: playable on the home screen: ${playable.join(', ')}`)
     if (shut.length !== 19) problems.push(`${where}: ${shut.length} locked games on the home screen, expected 19`)
     if ((await page.locator('[data-lock-badge]').count()) < 19) problems.push(`${where}: locked games without a padlock`)
     // Lumi's idea is a free game
-    const idea = labels.find(l => l.startsWith('Lumis Idee: '))
-    if (idea && !FREE_TITLES.some(t => idea.startsWith(`Lumis Idee: ${t},`))) problems.push(`${where}: Lumi's idea is not a free game: ${idea}`)
+    const idea = labels.find(l => l.startsWith('Tolubis Idee: '))
+    if (idea && !FREE_TITLES.some(t => idea.startsWith(`Tolubis Idee: ${t},`))) problems.push(`${where}: Lumi's idea is not a free game: ${idea}`)
     // a locked game: no game, "Frag Mama oder Papa", Lumi not sad, back home
     for (const t of (size === 'phone' ? shut : shut.slice(0, 2))) {
       await page.getByRole('button', { name: new RegExp(`^${esc(t)}\\. Noch zu$`) }).click(); await page.waitForTimeout(900)
@@ -1123,7 +1123,7 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     // from a locked game's ⚙️ straight to "Vollversion"
-    await page.getByRole('button', { name: /^Lumi-Labyrinth\. Noch zu$/ }).click(); await page.waitForTimeout(800)
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth\. Noch zu$/ }).click(); await page.waitForTimeout(800)
     await page.locator('[data-locked-game] button[aria-label="Elternbereich"]').click(); await page.waitForTimeout(800)
     await passGate(page)
     const panel = page.locator('#vollversion')
@@ -1143,7 +1143,7 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     await page.getByRole('button', { name: 'Elternbereich schließen' }).click(); await page.waitForTimeout(1200)
     if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: padlocks left after unlocking`)
     await childSeesNoPrice(page, `${where} home`)
-    await page.getByRole('button', { name: /^Lumi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
     if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: the unlocked game did not start`)
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lumilearn_save')).fullVersion)
     if (saved?.key !== 'GOOD-CODE-1234' || saved?.instanceId !== 'inst-smoke') problems.push(`${where}: saved ${JSON.stringify(saved)}`)

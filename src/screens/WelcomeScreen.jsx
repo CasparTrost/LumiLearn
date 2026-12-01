@@ -61,7 +61,7 @@ export default function WelcomeScreen() {
           {t('welcome.tagline')}
         </div>
 
-        <button onClick={() => narrate([HELLO])} aria-label="Lumi sprechen lassen"
+        <button onClick={() => narrate([HELLO])} aria-label="Tolubi sprechen lassen"
           style={{ padding: 0, background: 'none', border: 'none' }}>
           <PixelLumi size={176} happy />
         </button>

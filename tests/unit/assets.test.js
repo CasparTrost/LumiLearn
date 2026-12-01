@@ -121,4 +121,23 @@ describe('installable app', () => {
       expect(readFileSync(join(ROOT, f), 'utf8'), f).not.toContain('LumiLearn')
     }
   })
+  // The figure is called Tolubi too. Names in the code (LumiFigure,
+  // lumiLines, art="lumi", public/audio/lumi/) stay; no text a child or a
+  // parent sees or hears says "Lumi".
+  it('no text says "Lumi" (the figure is Tolubi)', () => {
+    expect(MODULES.find(m => m.id === 'maze').title).toBe('Tolubi-Labyrinth')
+    const found = []
+    for (const [p, text] of sources()) {
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/\s.*$/, ''))
+      code.forEach((l, i) => {
+        for (const m of l.matchAll(/['"`>}]([^'"`<>{}]*\bLumis?\b[^'"`<>{}]*)/g)) {
+          if (!/^unknown Lumi line: $/.test(m[1])) found.push(`${p.slice(ROOT.length + 1)}:${i + 1} ${m[1].trim()}`)
+        }
+      })
+    }
+    expect(found).toEqual([])
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'manifest.webmanifest']) {
+      expect(readFileSync(join(PUBLIC, f), 'utf8'), f).not.toMatch(/\bLumis?\b/)
+    }
+  })
 })

@@ -48,11 +48,11 @@ export class ErrorBoundary extends React.Component {
           }}>
             <PixelLumi size={96} />
             <h3 style={{ color: 'var(--px-ink)', fontFamily: 'var(--font-heading)', fontSize: 24, margin: 0 }}>
-              {offline ? 'Keine Internetverbindung' : (this.props.title || 'Ups, Lumi ist gestolpert!')}
+              {offline ? 'Keine Internetverbindung' : (this.props.title || 'Ups, Tolubi ist gestolpert!')}
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontSize: 17, margin: 0, fontWeight: 600 }}>
               {offline
-                ? 'Lumi braucht Internet, um dieses Spiel zu holen. Lumi wartet auf dich!'
+                ? 'Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!'
                 : (this.props.message || 'Etwas ist schiefgegangen. Versuch es nochmal!')}
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>

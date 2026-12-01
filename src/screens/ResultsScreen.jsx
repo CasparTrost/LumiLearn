@@ -373,7 +373,7 @@ function WearSurprise({ items, ready, onOpen }) {
   useEffect(() => { const t = setTimeout(() => sfx.sparkle(), 900); return () => clearTimeout(t) }, [])
   return (
     <motion.button type="button" onClick={onOpen} disabled={!ready} data-wear-surprise={items.map(t => t.id).join(' ')}
-      aria-label={`Ein Geschenk für Lumi: ${items.map(t => t.name).join(', ')}. Zum Kleiderschrank`}
+      aria-label={`Ein Geschenk für Tolubi: ${items.map(t => t.name).join(', ')}. Zum Kleiderschrank`}
       initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 14 }}
       whileTap={{ scale: 0.95 }}
       style={{
@@ -406,7 +406,7 @@ function ShapeSurprise({ shapes, fresh, ready, wide, onOpen }) {
   const fig = wide ? 70 : Math.min(96, Math.round(330 / Math.max(3, shown.length)))
   return (
     <motion.button type="button" onClick={onOpen} disabled={!ready} data-shape-surprise={shown.map(f => f.id).join(' ')}
-      aria-label="Lumi kann sich verwandeln. Aussuchen"
+      aria-label="Tolubi kann sich verwandeln. Aussuchen"
       initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: fresh ? 0.4 : 0.2, type: 'spring', stiffness: 260, damping: 14 }}
       whileTap={{ scale: 0.96 }}
       style={{

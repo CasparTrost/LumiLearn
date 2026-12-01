@@ -150,7 +150,7 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
 function WardrobeButton({ fresh, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-wardrobe-new={fresh ? '1' : undefined}
-      aria-label={fresh ? 'Lumis Kleiderschrank, etwas Neues' : 'Lumis Kleiderschrank'} title="Lumis Kleiderschrank"
+      aria-label={fresh ? 'Tolubis Kleiderschrank, etwas Neues' : 'Tolubis Kleiderschrank'} title="Tolubis Kleiderschrank"
       animate={fresh ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={fresh ? { duration: 2.6, repeat: Infinity } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -171,7 +171,7 @@ function WardrobeButton({ fresh, onClick, small }) {
 function ShapesButton({ owed, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-shapes-owed={owed ? '1' : undefined}
-      aria-label={owed ? 'Lumi verwandeln, eine neue Figur wartet' : 'Lumi verwandeln'} title="Lumi verwandeln"
+      aria-label={owed ? 'Tolubi verwandeln, eine neue Figur wartet' : 'Tolubi verwandeln'} title="Tolubi verwandeln"
       animate={owed ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={owed ? { duration: 2.6, repeat: Infinity, delay: 1.3 } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -232,7 +232,7 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
     }}>
       <div style={{ paddingTop: narrow ? 62 : 90, paddingLeft: narrow ? 4 : 0, flexShrink: 0, display:'flex', alignItems:'flex-end' }}>
         <div style={{ position:'relative', zIndex:1 }}>
-          <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Lumi"
+          <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Tolubi"
             wish={idea ? <TileArt mod={idea.mod} size={narrow ? 40 : 60} bare /> : <Art art="⭐" size={narrow ? 34 : 52} />}
             wishSide="top" />
         </div>
@@ -250,7 +250,7 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
             </div>
           </div>
           <button className="px-btn px-btn--green px-btn--lg" onClick={onPlay}
-            aria-label={`Lumis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
+            aria-label={`Tolubis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
             <PxIcon name="play" size={22} /> Spielen!
           </button>
         </>) : (<>
@@ -530,7 +530,7 @@ export default function HomeScreen() {
                 Für heute ist Schluss!
               </div>
               <div style={{ fontSize: flat ? 16 : 17, fontWeight:600, color:'var(--text-secondary)', lineHeight:1.4 }}>
-                Lumi ruht sich jetzt aus. Morgen spielen wir weiter!
+                Tolubi ruht sich jetzt aus. Morgen spielen wir weiter!
               </div>
               <button className="px-btn px-btn--gold px-btn--md"
                 onClick={() => narrate([line('menue/spielzeit-vorbei')])}>
@@ -562,7 +562,7 @@ export default function HomeScreen() {
             <LumiCharacter mood="thinking" size={96} />
             <div style={{ fontFamily:'var(--font-heading)', fontSize:24, fontWeight:700, color:'var(--px-ink)' }}>Keine Internetverbindung</div>
             <div style={{ fontSize:17, fontWeight:600, color:'var(--text-secondary)' }}>
-              Lumi braucht Internet, um dieses Spiel zu holen. Lumi wartet auf dich!
+              Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!
             </div>
             <button className="px-btn px-btn--green px-btn--md" onClick={() => setOffline(false)}>Alles klar</button>
           </div>

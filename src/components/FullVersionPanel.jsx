@@ -56,7 +56,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
   const remove = () => onConfirm?.({
     title: 'Code auf diesem Gerät entfernen?',
-    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Lumis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
+    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
     yesLabel: 'Entfernen',
     onYes: async () => {
       // frees this device's activation (best effort: offline it goes here all the same)
@@ -100,7 +100,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
           )}
           <div style={{ ...SMALL, marginBottom:10 }}>
             Fünf Spiele sind frei, eins aus jeder Welt. Die Vollversion öffnet alle {MODULES.length} Spiele für alle Kinder auf diesem Gerät.
-            Spielstände, Sterne und Lumis Sachen bleiben dabei, wie sie sind.
+            Spielstände, Sterne und Tolubis Sachen bleiben dabei, wie sie sind.
           </div>
 
           {/* what it holds: every game, by world; the free ones marked */}

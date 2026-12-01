@@ -129,7 +129,7 @@ export default function ParentScreen({ onClose, focus = null }) {
   // Resetting a game took one tap on a red button next to the level select.
   const resetModule = (id) => setConfirm({
     title: `${moduleTitle(id)} zurücksetzen?`,
-    text: `Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Lumis Sachen im Kleiderschrank und Lumis Figuren bleiben.`,
+    text: `Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Tolubis Sachen im Kleiderschrank und Tolubis Figuren bleiben.`,
     yesLabel: 'Zurücksetzen',
     onYes: () => { dispatch({ type: 'RESET_MODULE', payload: { id, profileId: view.id } }); showToast(`${moduleTitle(id)} zurückgesetzt`) },
   })
@@ -167,7 +167,7 @@ export default function ParentScreen({ onClose, focus = null }) {
 
   const resetProfile = () => setConfirm({
     title: `${name} komplett zurücksetzen?`,
-    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank, Lumis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.`,
+    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} seinen Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
     yesLabel: 'Zurücksetzen',
     onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
   })
@@ -343,8 +343,8 @@ export default function ParentScreen({ onClose, focus = null }) {
                 onChange={e => music.setVolume(parseFloat(e.target.value))} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Lumis Stimme</span>
-              <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Lumis Stimme"
+              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Tolubis Stimme</span>
+              <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
                 onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
@@ -355,7 +355,7 @@ export default function ParentScreen({ onClose, focus = null }) {
                 {[15, 20, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m} Minuten</option>)}
               </select>
             </label>
-            <div style={SMALL}>Ist die Zeit um, sagt Lumi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</div>
+            <div style={SMALL}>Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</div>
             {ENGLISH_ENABLED && (
               <label style={{ display:'flex', alignItems:'center', gap:10 }}>
                 <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>Sprache</span>
@@ -518,7 +518,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
             <div style={H2}>{name} zurücksetzen</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank, Lumis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.
+              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} seinen Tolubi neu aus. Andere Kinder sind nicht betroffen.
             </div>
             <button className="px-btn px-btn--red px-btn--md" onClick={resetProfile}>{name} zurücksetzen</button>
           </div>

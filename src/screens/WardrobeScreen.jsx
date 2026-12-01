@@ -378,7 +378,7 @@ export default function WardrobeScreen() {
   const tabLine = i => {
     const edge = edges[i], side = sideTabs
     return (
-      <div role="tablist" aria-label={i === 0 ? 'Wo Lumi es trägt' : 'Wo Lumi es noch trägt'} aria-orientation={side ? 'vertical' : 'horizontal'} data-tabline={i} style={{
+      <div role="tablist" aria-label={i === 0 ? 'Wo Tolubi es trägt' : 'Wo Tolubi es noch trägt'} aria-orientation={side ? 'vertical' : 'horizontal'} data-tabline={i} style={{
         display: 'flex', flexDirection: side ? 'column' : 'row', gap: tabGap, justifyContent: 'center',
         alignItems: { top: 'flex-end', bottom: 'flex-start', left: 'flex-end', right: 'flex-start' }[edge],
         [side ? 'paddingBlock' : 'paddingInline']: 6, flexShrink: 0, position: 'relative', zIndex: 2, alignSelf: 'center',
@@ -398,7 +398,7 @@ export default function WardrobeScreen() {
       <HudBar style={{ position: 'relative', zIndex: 10, minHeight: hud }}>
         <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label="Zur Startseite"><PxIcon name="back" size={20} color="#fff" /></button>
         <img src={asset('sprites/emoji/custom/kleiderschrank.webp')} alt="" style={{ width: 44, height: 44, flexShrink: 0 }} />
-        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Lumis Kleiderschrank</span>
+        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tolubis Kleiderschrank</span>
         <span className="hud-only-sm" style={{ flex: 1 }} />
         <span className="px-chip" aria-label={`${stars} Sterne`} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
           <PxStar size={22} /> {stars}
@@ -418,7 +418,7 @@ export default function WardrobeScreen() {
             {/* the rug */}
             <div aria-hidden="true" style={{ position: 'absolute', bottom: 0, left: '6%', width: '88%', height: lumi * 0.16, borderRadius: '50%', background: 'radial-gradient(ellipse, #ff9fb8 0%, #f2789a 55%, #d95f82 100%)', border: '3px solid var(--px-ink)' }} />
             <div ref={lumiRef} style={{ position: 'relative', marginBottom: lumi * 0.05 }}>
-              <Critter art="lumi" size={lumi} mood={mood} label="Lumi" shadow={false} />
+              <Critter art="lumi" size={lumi} mood={mood} label="Tolubi" shadow={false} />
               {/* a tapped present: the stars still missing, in a bubble beside Lumi's head */}
               {wish && (
                 // (at Lumi's feet: beside the head it lay over the hat)
@@ -639,7 +639,7 @@ function Thing({ item, size, stars, worn, fresh, next, lastStep = 0, shake, onTa
   const { span, got, share, slots } = progressOf(item, stars, lastStep, next)
   return (
     <motion.button type="button" onClick={onTap}
-      aria-label={open ? `${item.name}${worn ? ', trägt Lumi' : ''}${fresh ? ', neu' : ''}` : `Geschenk, ${item.stars} Sterne`}
+      aria-label={open ? `${item.name}${worn ? ', trägt Tolubi' : ''}${fresh ? ', neu' : ''}` : `Geschenk, ${item.stars} Sterne`}
       aria-pressed={open ? worn : undefined}
       data-thing={item.id} data-state={open ? (worn ? 'worn' : fresh ? 'new' : 'open') : next ? 'next' : 'locked'}
       whileTap={{ scale: 0.9 }}

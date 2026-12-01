@@ -700,7 +700,7 @@ export default function InitialSoundGame({ level = 1, onComplete }) {
 
             {/* Lumi in the boat */}
             <Boat boatRef={boatRef} size={L.lumi} dir={facing}>
-              <Critter art="lumi" size={L.lumi} talks label="Lumi" mood={mood} flip={facing < 0} shadow={false} />
+              <Critter art="lumi" size={L.lumi} talks label="Tolubi" mood={mood} flip={facing < 0} shadow={false} />
             </Boat>
 
             {/* what swims, and what hangs on the hook */}

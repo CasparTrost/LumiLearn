@@ -415,7 +415,7 @@ export default function ListenGame({ level = 1, onComplete }) {
             )}
             <Stump s={L.stump} />
             <div style={{ position: 'absolute', left: L.lumi.x, top: L.lumi.y, zIndex: 6 }}>
-              <Critter art="lumi" size={L.lumi.s} mood={mood} talks label="Lumi" shadow={!L.stump} />
+              <Critter art="lumi" size={L.lumi.s} mood={mood} talks label="Tolubi" shadow={!L.stump} />
             </div>
             {bubble}
 

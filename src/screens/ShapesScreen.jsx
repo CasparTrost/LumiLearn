@@ -197,7 +197,7 @@ export default function ShapesScreen() {
         <motion.span key={current ?? 'none'} initial={poof ? { scale: 0.3 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }} data-hud-lumi>
           <LumiFigure size={44} style={{ display: 'block' }} />
         </motion.span>
-        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Lumi verwandelt sich</span>
+        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tolubi verwandelt sich</span>
         <span className="hud-only-sm" style={{ flex: 1 }} />
         <span className="px-chip" aria-label={`${stars} Sterne`} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
           <PxStar size={22} /> {stars}
@@ -369,7 +369,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   return (
     <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
       <div ref={ringRef} data-ring={frontShape.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; turn(0) }}
-        role="group" aria-roledescription="Karussell" aria-label="Lumis Figuren"
+        role="group" aria-roledescription="Karussell" aria-label="Tolubis Figuren"
         style={{ position: 'relative', height: stageH, marginTop: sideways ? 4 : 12, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'grab', overflow: 'visible' }}>
         {/* the turntable */}
         <div aria-hidden="true" style={{
@@ -402,7 +402,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {upright && <Arrow side="right" onClick={() => turn(1)} top={ACTION / 2} sideways />}
         <AnimatePresence mode="wait">
           {(k === 'free' || k === 'owned') && (
-            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={`${frontShape.name}: so soll Lumi aussehen`} data-confirm={frontShape.id}
+            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={`${frontShape.name}: so soll Tolubi aussehen`} data-confirm={frontShape.id}
               initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} exit={{ scale: 0, transition: { duration: 0.12 } }}
               transition={{ scale: { duration: 1.2, repeat: Infinity, delay: 0.3 } }} whileTap={{ scale: 0.9 }}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: 76, height: 76, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -454,7 +454,7 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   return (
     <motion.div data-ring-item={i} data-shape={shape.id} data-kind={kind} data-front={front ? '1' : undefined} ref={innerRef}
       data-src={shapeSrc(shape.id === CHICK ? null : shape.id, lumiPose(mood))}
-      aria-label={shadow ? `Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}` : `${shape.name}${kind === 'current' ? ', das ist Lumi' : ''}`}
+      aria-label={shadow ? `Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}` : `${shape.name}${kind === 'current' ? ', das ist Tolubi' : ''}`}
       style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, x, y, scale, zIndex, transformOrigin: '50% 100%', cursor: front ? 'default' : 'pointer' }}>
       <motion.div key={front ? `f${reduce ? i : ''}` : 'b'} initial={reduce && front ? { opacity: 0 } : false} animate={reduce ? { opacity: 1 } : undefined}
         style={{ width: '100%', height: '100%', position: 'relative' }}>
