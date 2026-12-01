@@ -12,6 +12,7 @@ import { LINES, line } from '../lib/lumiLines.js'
 import { colorWord } from '../lib/words.js'
 import { playAnimal } from '../lib/animalSounds.js'
 import { emojiSrc } from '../lib/emojiArt.jsx'
+import { ALBUM_MAX, OWN_MAX, albumList, albumPut, albumDelete, pagesList, pagesPut, pagesDelete, ownId } from '../lib/album.js'
 import { pxButton, pxBubble, INK } from './px.js'
 import { HintHand, Art, useBursts } from '../components/play/index.js'
 import FinishWall from './coloring/FinishWall.jsx'
@@ -148,48 +149,9 @@ const TWINKLE_MAX = 90              // twinkling sparkles per sheet
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 // Every fifth fill a little visitor crawls or flies across the sheet
 const VISITORS = ['🐞', '🦋', '🐌', '🐝']
-const ALBUM_MAX = 30
 const NO_MARKS = { stamps: [], twinkles: [] }
 
-// ── Album (the wall): one per profile, full size, in IndexedDB ───────────────
-// Own pages (a picture from the device, traced into lines) live there too,
-// as PNGs of black lines (some 50–200 KB each), at most OWN_MAX per child:
-// nothing of it goes to localStorage, nothing leaves the device.
-const DB_NAME = 'lumilearn-album', STORE = 'pictures', PAGES = 'pages'
-const OWN_MAX = 12
-
-function openDb() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 2)
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' }).createIndex('profile', 'profile')
-      if (!db.objectStoreNames.contains(PAGES)) db.createObjectStore(PAGES, { keyPath: 'id' }).createIndex('profile', 'profile')
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-}
-
-async function albumTx(mode, fn, store = STORE) {
-  const db = await openDb()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, mode)
-    const out = fn(tx.objectStore(store))
-    tx.oncomplete = () => { db.close(); resolve(out?.result ?? out) }
-    tx.onerror = () => { db.close(); reject(tx.error) }
-  })
-}
-
-const albumList   = profile => albumTx('readonly', s => s.index('profile').getAll(profile))
-  .then(list => list.sort((a, b) => b.id - a.id))
-const albumPut    = entry => albumTx('readwrite', s => s.put(entry))
-const albumDelete = ids => albumTx('readwrite', s => ids.forEach(id => s.delete(id)))
-const pagesList   = profile => albumTx('readonly', s => s.index('profile').getAll(profile), PAGES)
-  .then(list => list.sort((a, b) => a.id - b.id))
-const pagesPut    = entry => albumTx('readwrite', s => s.put(entry), PAGES)
-const pagesDelete = ids => albumTx('readwrite', s => ids.forEach(id => s.delete(id)), PAGES)
-const ownId = id => `own-${id}`
+// The album (the wall) and the own pages live in IndexedDB: src/lib/album.js
 
 const toBlob = (canvas, type, q) => new Promise(res => canvas.toBlob(res, type, q))
 
@@ -1079,7 +1041,7 @@ export default function ColoringGame({ onComplete }) {
       )}
 
       {ownOpen && (
-        <OwnPictureDialog settings={state.settings} say={key => narrate([lumi(key)])}
+        <OwnPictureDialog say={key => narrate([lumi(key)])}
           onTake={takeOwnPage} onClose={() => setOwnOpen(false)} />
       )}
 
@@ -1118,7 +1080,6 @@ export default function ColoringGame({ onComplete }) {
                 </div>
               )}
               <ParentGate quizOnly sideways={low}
-                pinIsDefault={state.settings?.pinIsDefault ?? true} correctPin={state.settings?.parentPin}
                 onUnlock={removeOwnPage} onCancel={() => setRemoving(null)} />
             </div>
           </div>

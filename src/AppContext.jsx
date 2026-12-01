@@ -6,6 +6,7 @@ import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex } from './li
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
+import { hashPin, withoutPin, pinFields } from './lib/pin.js'
 
 export const AppContext = createContext(null)
 
@@ -216,7 +217,20 @@ function freshProfile(overrides = {}) {
   }
 }
 
-const DEFAULT_SETTINGS = { parentPin: '1234', pinIsDefault: true, voiceVolume: 1, dailyLimitMin: 0 }
+// No PIN until the parents choose one (the gate asks a question until
+// then); a chosen PIN is kept only as a salted hash (settings.pinHash,
+// lib/pin.js). Old saves had parentPin '1234' here, and a chosen PIN as it
+// was typed: see cleanSettings and MIGRATE_PIN.
+const DEFAULT_SETTINGS = { pinIsDefault: true, voiceVolume: 1, dailyLimitMin: 0 }
+
+// Settings as loaded: the default PIN of old saves ('1234', never asked
+// for) goes; an own PIN typed in plain stays until MIGRATE_PIN hashes it.
+function cleanSettings(settings) {
+  const out = { ...DEFAULT_SETTINGS, ...(settings || {}) }
+  if (out.pinIsDefault !== false || typeof out.parentPin !== 'string' || out.pinHash) delete out.parentPin
+  if (out.pinIsDefault !== false) delete out.pinHash
+  return out
+}
 
 export const initialState = {
   screen:          'welcome',
@@ -668,8 +682,21 @@ export function reducer(state, action) {
       }
     }
 
-    case 'SET_PARENT_PIN':
-      return { ...state, settings: { ...state.settings, parentPin: action.payload, pinIsDefault: false } }
+    // the payload is the PIN's hash (lib/pin.js hashPin), never the PIN
+    case 'SET_PARENT_PIN': {
+      if (typeof action.payload !== 'string' || !action.payload.includes(':')) return state
+      const { parentPin: _old, ...settings } = state.settings
+      return { ...state, settings: { ...settings, pinHash: action.payload, pinIsDefault: false } }
+    }
+
+    // An own PIN of an old save, typed in plain, replaced by its hash
+    // (AppProvider, once at the start). Only if it is still that PIN.
+    case 'MIGRATE_PIN': {
+      const { plain, hash } = action.payload ?? {}
+      if (!hash || state.settings?.parentPin !== plain) return state
+      const { parentPin: _old, ...settings } = state.settings
+      return { ...state, settings: { ...settings, pinHash: hash, pinIsDefault: false } }
+    }
 
     case 'SET_SETTING':
       return { ...state, settings: { ...state.settings, ...action.payload } }
@@ -679,11 +706,14 @@ export function reducer(state, action) {
 
     // Spielstand aus einer Sicherung (Elternbereich). Läuft durch dieselbe
     // Migration wie das Laden beim Start.
+    // The PIN stays this device's: a backup has none (backupData), and the
+    // one of an older backup file is not taken over.
     case 'IMPORT_SAVE': {
       const migrated = migrateToV2(action.payload)
       const ids = Object.keys(migrated.profiles)
       if (!ids.length) return state
-      return { ...state, ...migrated, screen: ids.length > 1 ? 'profile' : 'home' }
+      const settings = { ...withoutPin(migrated.settings), ...pinFields(state.settings) }
+      return { ...state, ...migrated, settings, screen: ids.length > 1 ? 'profile' : 'home' }
     }
 
     case 'LOAD_SAVE':
@@ -785,7 +815,7 @@ export function migrateToV2(data) {
     return {
       ...data,
       language: savedLanguage(data.language),
-      settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
+      settings: cleanSettings(data.settings),
       profiles,
     }
   }
@@ -850,7 +880,7 @@ export function migrateToV2(data) {
     version: 2,
     screen: 'welcome',
     language: savedLanguage(data.language),
-    settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
+    settings: cleanSettings(data.settings),
     activeProfileId,
     profiles,
     currentGame: null,
@@ -869,6 +899,12 @@ export function saveData(state) {
     activeProfileId: state.activeProfileId,
     profiles: state.profiles,
   }
+}
+
+/** What goes into a backup file: as saveData, without the PIN. */
+export function backupData(state) {
+  const data = saveData(state)
+  return { ...data, settings: withoutPin(data.settings) }
 }
 
 export function AppProvider({ children }) {
@@ -899,6 +935,15 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (state.activeProfileId) dispatch({ type: 'ENSURE_DAILY_MISSION' })
   }, [state.activeProfileId, state.screen])
+
+  // An own PIN of an old save, typed in plain: kept as a hash from now on
+  const plainPin = state.settings?.parentPin
+  useEffect(() => {
+    if (typeof plainPin !== 'string') return
+    let live = true
+    hashPin(plainPin).then(hash => { if (live) dispatch({ type: 'MIGRATE_PIN', payload: { plain: plainPin, hash } }) }).catch(() => {})
+    return () => { live = false }
+  }, [plainPin])
 
   // Lumi's voice volume (parent area)
   useEffect(() => {

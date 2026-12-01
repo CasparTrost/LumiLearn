@@ -56,15 +56,22 @@ describe('recordings', () => {
     }
     expect(missing).toEqual([])
   })
-  it('every number and letter question clip exists', () => {
-    for (const n of ['eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'])
-      expect(existsSync(join(PUBLIC, 'audio', 'zahlen-entdecken', n + '.mp3')), n).toBe(true)
-    // ABC-Abenteuer asks "Welches Wort beginnt mit …" for the letters it uses
-    const abc = readFileSync(join(ROOT, 'src/games/LetterIntroGame.jsx'), 'utf8')
-    const letters = new Set([...abc.matchAll(/letter:\s*'([A-Z])'/g)].map(m => m[1].toLowerCase()))
-    const missing = [...letters].filter(l => !existsSync(join(PUBLIC, 'audio', 'abc-abenteuer', `welches-wort-beginnt-mit-${l}.mp3`)))
-    // letters without a recording fall back to speech; there must not be more than before
-    expect(missing.sort()).toEqual(missing.filter(l => 'cqxy'.includes(l)).sort())
+  // Only recordings the app plays are shipped: Lumi's sentences
+  // (src/lib/lumiLines.js, public/audio/lumi/<key>.mp3) and the animal
+  // sounds (src/lib/animalSounds.js, public/audio/tiere). The older
+  // narrator recordings (abc-abenteuer, allgemein, gefuehlswelt,
+  // zahlen-entdecken) were silenced by narrator.js and are gone.
+  it('every recording in public/audio is one the app plays', async () => {
+    const { LINES } = await import('../../src/lib/lumiLines.js')
+    const animals = readFileSync(join(ROOT, 'src/lib/animalSounds.js'), 'utf8')
+    const playable = new Set([
+      ...Object.keys(LINES).map(k => `audio/lumi/${k}.mp3`),
+      ...[...animals.matchAll(/: '([a-z]+)'/g)].map(m => `audio/tiere/${m[1]}.mp3`),
+    ])
+    const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })
+    const files = walk(join(PUBLIC, 'audio')).map(p => p.slice(PUBLIC.length + 1).split('\\').join('/'))
+    expect(files.filter(f => !playable.has(f))).toEqual([])
+    expect([...playable].filter(f => !files.includes(f))).toEqual([])
   })
 })
 

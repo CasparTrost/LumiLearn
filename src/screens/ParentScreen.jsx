@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useApp, MAX_LEVELS, hasLevels, liveStreak, todayStr, saveData } from '../AppContext.jsx'
+import { useApp, MAX_LEVELS, hasLevels, liveStreak, todayStr, backupData } from '../AppContext.jsx'
 import { PxIcon } from '../components/PixelUI.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useMusic } from '../components/MusicControls.jsx'
@@ -13,6 +13,17 @@ import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import LearningReport from '../components/LearningReport.jsx'
 import Gate, { useSideways } from '../components/ParentGate.jsx'
+import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
+import { albumDeleteProfile } from '../lib/album.js'
+import { wipeDevice } from '../lib/deviceData.js'
+
+// The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the app
+const LEGAL = [
+  ['impressum.html', 'Impressum'],
+  ['datenschutz.html', 'Datenschutzerklärung'],
+  ['lizenzen.html', 'Lizenzen (Schriften und Programmteile)'],
+]
+const legalHref = f => `${import.meta.env.BASE_URL}${f}`
 
 // ── Styles of the parent area: pixel panels, ink text, ≥4.5:1 contrast ──
 const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
@@ -75,8 +86,7 @@ export default function ParentScreen({ onClose }) {
   const [viewId, setViewId] = useState(state.activeProfileId ?? profiles[0]?.id)
   const view = state.profiles[viewId] ?? profiles[0]
   const progress = view?.progress ?? {}
-  const currentPin = state.settings?.parentPin ?? '1234'
-  const pinIsDefault = state.settings?.pinIsDefault ?? true
+  const pinIsDefault = !hasOwnPin(state.settings)
   const [unlocked, setUnlocked] = useState(false)
   const [toast, setToast] = useState(null)
   const [confirm, setConfirm] = useState(null)   // { title, text, yesLabel, onYes }
@@ -129,11 +139,16 @@ export default function ParentScreen({ onClose }) {
     showToast(`${moduleTitle(id)}: Start bei Level ${level}`)
   }
 
+  // A child's pictures in the Mal-Atelier (the wall and the own pages made
+  // from photos) go with it: they live in IndexedDB, not in the save
+  const deletePictures = id => albumDeleteProfile(id).catch(() => showToast('Die Bilder im Mal-Atelier konnten nicht gelöscht werden'))
+
   const deleteProfile = (p) => setConfirm({
     title: `${p.name} löschen?`,
-    text: `Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht. Das lässt sich nicht rückgängig machen.`,
+    text: `Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht, dazu alle Bilder von ${p.name} im Mal-Atelier: die gemalten Bilder an der Wand und die eigenen Vorlagen aus Fotos. Das lässt sich nicht rückgängig machen.`,
     yesLabel: 'Löschen',
     onYes: () => {
+      deletePictures(p.id)
       dispatch({ type: 'DELETE_PROFILE', payload: p.id })
       showToast(`${p.name} gelöscht`)
       if (p.id === viewId) setViewId(profiles.find(x => x.id !== p.id)?.id)
@@ -143,25 +158,42 @@ export default function ParentScreen({ onClose }) {
 
   const resetProfile = () => setConfirm({
     title: `${name} komplett zurücksetzen?`,
-    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank und Lumis Figuren von ${name} werden gelöscht; danach sucht sich ${name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.`,
+    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank, Lumis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.`,
     yesLabel: 'Zurücksetzen',
-    onYes: () => { dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
+    onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
   })
 
-  const handlePinChange = () => {
+  // Everything of the family in this browser, then the app starts anew
+  // (the welcome screen). The offline copy of the app stays: it holds no
+  // data of the children (lib/deviceData.js).
+  const wipeAll = () => setConfirm({
+    title: 'Alle Daten auf diesem Gerät löschen?',
+    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log. Danach startet LumiLearn wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+    yesLabel: 'Alles löschen',
+    onYes: async () => {
+      await wipeDevice()
+      window.location.replace(import.meta.env.BASE_URL)
+    },
+  })
+
+  const handlePinChange = async () => {
     setPinError('')
     // without an own PIN yet there is nothing to confirm
-    if (!pinIsDefault && pinCurrent !== currentPin) { setPinError('Falscher aktueller PIN'); return }
+    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError('Falscher aktueller PIN'); return }
     if (!/^\d{4}$/.test(pinNew)) { setPinError('PIN muss 4 Ziffern haben'); return }
     if (pinNew !== pinRepeat) { setPinError('PIN stimmt nicht überein'); return }
-    dispatch({ type: 'SET_PARENT_PIN', payload: pinNew })
+    const hash = await hashPin(pinNew).catch(() => null)
+    if (!hash) { setPinError('Die PIN konnte nicht gespeichert werden'); return }
+    dispatch({ type: 'SET_PARENT_PIN', payload: hash })
     setPinCurrent(''); setPinNew(''); setPinRepeat(''); setShowPinChange(false)
     showToast('PIN geändert')
   }
 
-  // Backup: the progress lives only in this browser
+  // Backup: the progress lives only in this browser. Without the PIN
+  // (a file that is mailed around should not carry it) and without the
+  // Mal-Atelier's pictures (IndexedDB).
   const exportSave = () => {
-    const blob = new Blob([JSON.stringify(saveData(state), null, 1)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(backupData(state), null, 1)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `lumilearn-sicherung-${todayStr()}.json`
@@ -176,7 +208,7 @@ export default function ParentScreen({ onClose }) {
       if (!data?.profiles) { showToast('Die Datei ist keine LumiLearn-Sicherung'); return }
       setConfirm({
         title: 'Sicherung laden?',
-        text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt.',
+        text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt. Die Eltern-PIN dieses Geräts bleibt.',
         yesLabel: 'Laden',
         onYes: () => { dispatch({ type: 'IMPORT_SAVE', payload: data }); onClose() },
       })
@@ -210,9 +242,7 @@ export default function ParentScreen({ onClose }) {
           onClick={e => e.stopPropagation()}
           className="px-panel"
           style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
-          <Gate sideways={sideways} pinIsDefault={pinIsDefault} correctPin={currentPin}
-            onUnlock={() => setUnlocked(true)} onCancel={onClose}
-            onNewPin={pin => dispatch({ type: 'SET_PARENT_PIN', payload: pin })} />
+          <Gate sideways={sideways} onUnlock={() => setUnlocked(true)} onCancel={onClose} />
         </motion.div>
       </div>,
       document.body,
@@ -419,7 +449,7 @@ export default function ParentScreen({ onClose }) {
         {/* Sicherung */}
         <div className="px-panel" style={SECTION}>
           <div style={H2}>💾 Sicherung</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät.</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät. Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier und nicht die Eltern-PIN.</div>
           <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
@@ -471,11 +501,34 @@ export default function ParentScreen({ onClose }) {
           <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
             <div style={H2}>{name} zurücksetzen</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank und Lumis Figuren von {name}; danach sucht sich {name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.
+              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank, Lumis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.
             </div>
             <button className="px-btn px-btn--red px-btn--md" onClick={resetProfile}>{name} zurücksetzen</button>
           </div>
         )}
+
+        {/* Everything on this device */}
+        <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
+          <div style={H2}>Alle Daten auf diesem Gerät löschen</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            Löscht alles, was LumiLearn in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet LumiLearn wie beim ersten Mal.
+          </div>
+          <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
+        </div>
+
+        {/* Rechtliches: plain pages next to the app (no other server) */}
+        <div className="px-panel" style={SECTION}>
+          <div style={H2}>Rechtliches</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            LumiLearn speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.
+          </div>
+          <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {LEGAL.map(([file, label]) => (
+              <a key={file} href={legalHref(file)} className="px-btn px-btn--parch px-btn--sm"
+                style={{ alignSelf:'flex-start', textDecoration:'none', color:'var(--px-ink)' }}>{label}</a>
+            ))}
+          </nav>
+        </div>
       </motion.div>
 
       {confirm && (

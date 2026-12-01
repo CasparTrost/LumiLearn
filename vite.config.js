@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import emojiArt from './build/babel-plugin-emoji-art.js'
+import { contentSecurityPolicy } from './build/csp.js'
 
 // Every picture in public/sprites and public/images, for the service worker
 // to save in the background (offline play, see public/sw.js). Recordings and
@@ -26,8 +27,9 @@ function mediaManifest() {
 
 export default defineConfig({
   base: '/LumiLearn/',
-  // emojiArt: emoji in the UI become pictures (see the plugin)
-  plugins: [react({ babel: { plugins: [emojiArt] } }), mediaManifest()],
+  // emojiArt: emoji in the UI become pictures (see the plugin);
+  // contentSecurityPolicy: only the app's own server (build/csp.js)
+  plugins: [react({ babel: { plugins: [emojiArt] } }), mediaManifest(), contentSecurityPolicy()],
   // the list of program files the service worker saves for offline play
   build: { manifest: 'asset-manifest.json' },
   server: {

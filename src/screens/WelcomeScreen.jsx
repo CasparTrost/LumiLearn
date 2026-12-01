@@ -8,6 +8,8 @@ import { narrate } from '../narrator.js'
 import { line } from '../lib/lumiLines.js'
 
 const HELLO = line('menue/hallo')
+// small, but a finger still hits it (24 px high at least)
+const LEGAL_LINK = { color: 'inherit', display: 'inline-block', padding: '4px 2px', minHeight: 24 }
 
 export default function WelcomeScreen() {
   const { dispatch } = useApp()
@@ -33,7 +35,7 @@ export default function WelcomeScreen() {
     <div style={{
       minHeight: '100dvh',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      position: 'relative', overflow: 'hidden', padding: 24, isolation: 'isolate',
+      position: 'relative', overflow: 'hidden', padding: '24px 24px max(6px, env(safe-area-inset-bottom))', isolation: 'isolate',
     }}>
       {/* Pixel landscape */}
       <div aria-hidden="true" className="px-art" style={{
@@ -46,7 +48,7 @@ export default function WelcomeScreen() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}
+        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1, margin: 'auto 0' }}
       >
         <div className="px-title" style={{
           fontSize: 'clamp(48px, 11vw, 88px)', lineHeight: 1, marginBottom: 10,
@@ -81,6 +83,20 @@ export default function WelcomeScreen() {
           </Button>
         </motion.div>
       </motion.div>
+
+      {/* For the parents: small plain text at the bottom, without a gate
+          (an Impressum must be reachable at once); pages next to the app.
+          In the flow below Lumi, so it never lies over the button. */}
+      <nav aria-label="Rechtliches" style={{ marginTop: 16, zIndex: 1 }}>
+        <span style={{
+          display: 'inline-block', background: 'rgba(255, 245, 223, 0.88)', borderRadius: 8, padding: '2px 10px',
+          fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, color: 'var(--px-ink)',
+        }}>
+          <a href={`${import.meta.env.BASE_URL}impressum.html`} style={LEGAL_LINK}>Impressum</a>
+          {' · '}
+          <a href={`${import.meta.env.BASE_URL}datenschutz.html`} style={LEGAL_LINK}>Datenschutz</a>
+        </span>
+      </nav>
     </div>
   )
 }

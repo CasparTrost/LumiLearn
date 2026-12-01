@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8A4F22" />
+  <title>Datenschutz · LumiLearn</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="rechtliches.css" />
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Zurück zu LumiLearn</a>
+
+  <h1>Datenschutzerklärung</h1>
+  <p class="stand">für die Lern-App LumiLearn</p>
+
+  <!-- Vor der Veröffentlichung ausfüllen: jedes [[…]] ersetzen. Die
+       Beschreibung der App (was wo gespeichert wird) entspricht dem Code;
+       wer etwas daran ändert, ändert diese Seite mit. -->
+
+  <div class="card">
+    <h2>Kurz gesagt</h2>
+    <ul>
+      <li>Alles, was LumiLearn über dein Kind speichert, bleibt <strong>auf diesem Gerät</strong>, im Browser. Wir bekommen davon nichts.</li>
+      <li>Es gibt <strong>kein Konto</strong>, keine Anmeldung, <strong>keine Werbung</strong>, <strong>kein Tracking</strong>, keine Analyse-Dienste und <strong>keine Cookies</strong>.</li>
+      <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Andere Server fragt sie nicht.</li>
+      <li>Ein eigenes Foto im Mal-Atelier gibt es nur nach dem Elterntor. Es wird auf dem Gerät in eine Linienzeichnung umgewandelt und nirgends hochgeladen.</li>
+      <li>Löschen kannst du alles selbst, im Elternbereich.</li>
+    </ul>
+  </div>
+
+  <h2>1. Wer ist verantwortlich?</h2>
+  <p>
+    <span class="todo">[[NAME]]</span><br />
+    <span class="todo">[[ANSCHRIFT]]</span><br />
+    E-Mail: <span class="todo">[[E-MAIL]]</span>
+  </p>
+  <p>Weitere Angaben stehen im <a href="impressum.html">Impressum</a>.</p>
+
+  <h2>2. Was LumiLearn auf deinem Gerät speichert</h2>
+  <p>
+    Damit dein Kind dort weiterspielen kann, wo es aufgehört hat, speichert LumiLearn einiges im Speicher des Browsers
+    auf diesem Gerät. Diese Daten werden <strong>nicht übertragen</strong>: nicht an uns und nicht an andere.
+    Sie sind nötig, damit die App so funktioniert, wie du sie benutzt.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Wo im Browser</th><th>Was</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Lokaler Speicher (<code>localStorage</code>), Eintrag <code>lumilearn_save</code></td>
+        <td>
+          Je Kind: ein Name (freiwillig, sonst „Kind“), das Alter (4 bis 7), die gewählte Lumi-Figur, der Fortschritt in
+          jedem Spiel (Level, Sterne), Sticker, Lumis Kleiderschrank, die Tagesserie, die Spielzeit pro Tag der letzten
+          fünf Wochen und welches Spiel zuletzt gespielt wurde.<br />
+          Dazu die Einstellungen aus dem Elternbereich: Lautstärke, Spielzeit-Grenze, ausgeblendete Spiele und die
+          Eltern-PIN. Die PIN wird nicht selbst gespeichert, nur ein gesalzener Prüfwert (SHA-256), aus dem man sie nicht
+          ablesen kann.
+        </td>
+      </tr>
+      <tr>
+        <td>Lokaler Speicher, Eintrag <code>lumilearn_errors</code></td>
+        <td>Die letzten 20 Fehlermeldungen der App (was nicht geklappt hat, wann und in welchem Spiel). Du siehst und
+          leerst sie im Elternbereich unter „Fehler-Log“. Sie werden nirgends hingeschickt.</td>
+      </tr>
+      <tr>
+        <td>Lokaler Speicher, weitere kleine Einträge (<code>lumi…</code>)</td>
+        <td>Musik an oder aus und ihre Lautstärke, wie oft Lumi schon begrüßt hat, welche Geschichten im
+          Gefühlsdetektiv zuletzt dran waren, die Wartezeit des Elterntors nach falschen Antworten.</td>
+      </tr>
+      <tr>
+        <td>Browser-Datenbank (<code>IndexedDB</code>) <code>lumilearn-album</code></td>
+        <td>Die Bilder, die dein Kind im Mal-Atelier an die Wand hängt (höchstens 30 je Kind), und eigene Vorlagen aus
+          Fotos oder Bildern des Geräts als Linienzeichnung (höchstens 12 je Kind, siehe Abschnitt 3).</td>
+      </tr>
+      <tr>
+        <td>Sitzungsspeicher (<code>sessionStorage</code>)</td>
+        <td>Ein technischer Merker, damit die App nach einem Update einmal neu lädt.</td>
+      </tr>
+      <tr>
+        <td>Offline-Speicher (<code>Cache Storage</code>, Service Worker)</td>
+        <td>Eine Kopie der App selbst: Programmdateien, Bilder, Töne und Schriften, damit LumiLearn auch ohne Internet
+          startet. Darin stehen <strong>keine</strong> Daten deines Kindes.</td>
+      </tr>
+      <tr>
+        <td>Cookies</td>
+        <td>Keine.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Wie lange, und wie du es löschst</h3>
+  <p>Die Daten bleiben auf dem Gerät, bis du sie löschst. Dafür gibt es im Elternbereich (hinter dem Elterntor):</p>
+  <ul>
+    <li><strong>Kind löschen</strong> oder <strong>Kind zurücksetzen</strong>: löscht die Spielstände dieses Kindes und
+      auch seine Bilder im Mal-Atelier, mit den eigenen Vorlagen aus Fotos.</li>
+    <li><strong>Alle Daten auf diesem Gerät löschen</strong>: löscht alles oben Genannte außer der Offline-Kopie der App
+      (die enthält keine Daten deines Kindes).</li>
+  </ul>
+  <p>
+    Du kannst die Daten auch über die Einstellungen deines Browsers löschen („Websitedaten löschen“). Der Browser kann
+    sie bei vollem Speicher auch von sich aus löschen; eine Sicherung (Abschnitt 5) schützt davor.
+  </p>
+
+  <h2>3. Eigenes Bild im Mal-Atelier (Foto oder Kamera)</h2>
+  <p>
+    Im Mal-Atelier können Eltern ein eigenes Bild zum Ausmalen machen. Das geht nur nach dem Elterntor (Eltern-PIN oder
+    eine Rechenaufgabe). Das Bild wählst du über die normale Dateiauswahl des Geräts; auf Handy und Tablet bietet das
+    Gerät dort auch die Kamera an. LumiLearn selbst greift nicht auf Kamera oder Mikrofon zu.
+  </p>
+  <ul>
+    <li>Das Bild wird <strong>auf dem Gerät im Browser</strong> in eine Schwarz-Weiß-Linienzeichnung umgerechnet. Es
+      wird nirgends hochgeladen.</li>
+    <li>Gespeichert wird nur die Linienzeichnung, zusammen mit dem Kind (Abschnitt 2). Das Originalfoto wird nicht
+      gespeichert. Weil die Zeichnung neu entsteht, enthält sie keine Zusatzangaben des Fotos (etwa den Aufnahmeort).</li>
+    <li>Zeigt ein Foto Personen, kann die Linienzeichnung sie erkennbar zeigen. Am besten eignen sich Zeichnungen und
+      Ausmalvorlagen.</li>
+    <li>Löschen: im Mal-Atelier über den Papierkorb an der Vorlage (hinter dem Elterntor) oder mit dem Kind (Abschnitt 2).</li>
+  </ul>
+
+  <h2>4. Bilder speichern und drucken</h2>
+  <p>
+    Ein fertiges Bild kann als PNG-Datei auf dem Gerät gespeichert (heruntergeladen) oder gedruckt werden. Dabei geht
+    nichts an uns. Eine Teilen-Funktion (etwa an Messenger) bietet die App nicht an.
+  </p>
+
+  <h2>5. Sicherung</h2>
+  <p>
+    Im Elternbereich kannst du eine Sicherung herunterladen: eine Datei mit den Kindern und ihren Spielständen. Sie
+    enthält die Eltern-PIN nicht und auch nicht die Bilder im Mal-Atelier. Die Datei liegt danach bei dir; wohin du sie
+    kopierst, entscheidest du. Beim Laden einer Sicherung bleibt die Eltern-PIN des Geräts.
+  </p>
+
+  <h2>6. Beim Aufruf: Hosting</h2>
+  <p>
+    LumiLearn wird über <strong>GitHub Pages</strong> ausgeliefert, einen Dienst der GitHub, Inc., USA. Wenn das Gerät
+    die App lädt (beim ersten Start und, solange Internet da ist, wenn LumiLearn nach Updates schaut), bekommt der
+    Server von GitHub dabei technisch notwendig die <strong>IP-Adresse</strong> des Geräts, die Uhrzeit, die
+    angefragte Datei und Angaben zum Browser. Nach eigenen Angaben speichert GitHub die IP-Adressen der Besucher aus
+    Sicherheitsgründen.
+  </p>
+  <p>
+    Zweck ist, die App sicher und zuverlässig auszuliefern; Rechtsgrundlage ist unser berechtigtes Interesse daran
+    (Art. 6 Abs. 1 lit. f DSGVO).
+    <span class="todo">[[HOSTING: Angaben zu GitHub ergänzen – Datenschutzhinweise von GitHub, Übermittlung in die USA und ihre Grundlage, ggf. Vertrag zur Auftragsverarbeitung; bei einem anderen Hoster diesen Abschnitt anpassen]]</span>
+  </p>
+
+  <h2>7. Was es nicht gibt</h2>
+  <ul>
+    <li>Keine Schriften, Skripte oder Bilder von anderen Servern (auch nicht von Google): alles kommt mit der App.</li>
+    <li>Keine Analyse- oder Statistik-Dienste, keine Werbung, keine Social-Media-Knöpfe, keine Fehlerberichte an uns.</li>
+    <li>Keine Konten, keine E-Mail-Adresse, kein Geburtsdatum.</li>
+    <li>Lumis Stimme besteht aus Aufnahmen, die mit der App kommen. Es wird kein Text an einen Sprachdienst geschickt.</li>
+    <li>Keine Käufe in der App.</li>
+  </ul>
+
+  <h2>8. Deine Rechte</h2>
+  <p>
+    Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
+    Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Weil die Daten deines Kindes nur
+    auf deinem Gerät liegen, kannst du sie dort selbst ansehen, ändern, sichern und löschen (Elternbereich); wir haben
+    keinen Zugriff darauf. Fragen beantworten wir gern unter <span class="todo">[[E-MAIL]]</span>.
+  </p>
+  <p>
+    Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für uns zuständigen:
+    <span class="todo">[[AUFSICHTSBEHÖRDE: Name und Anschrift der Landesdatenschutzbehörde]]</span>.
+  </p>
+
+  <h2>9. Kinder</h2>
+  <p>
+    LumiLearn ist für Kinder von 4 bis 7 Jahren gemacht und wird von den Eltern eingerichtet. Wir erheben keine Daten
+    von Kindern: Was die App speichert, bleibt auf dem Gerät der Familie.
+  </p>
+
+  <p class="stand">Stand: <span class="todo">[[STAND-DATUM]]</span></p>
+
+  <a class="back" href="./">← Zurück zu LumiLearn</a>
+</main>
+</body>
+</html>

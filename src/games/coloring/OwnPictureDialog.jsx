@@ -22,12 +22,11 @@ const DETAIL = ['Weniger Linien', 'Normal', 'Mehr Linien']
  * traces it (lineArt.js, in a worker; nothing leaves the device) and shows
  * the page before it is taken, with one choice: fewer or more lines.
  *
- *   settings  the app's settings (parent PIN)
  *   say       (key) Lumi says one of the Mal-Atelier's lines
  *   onTake    (blob, w, h) the page is taken
  *   onClose   closed without a page
  */
-export default function OwnPictureDialog({ settings, say, onTake, onClose }) {
+export default function OwnPictureDialog({ say, onTake, onClose }) {
   const [step, setStep] = useState('gate')          // gate | pick | working | preview | fail
   const [detail, setDetail] = useState(1)
   const [pages, setPages] = useState({})             // detail -> { url, blob, w, h, ok, reason }
@@ -121,7 +120,7 @@ export default function OwnPictureDialog({ settings, say, onTake, onClose }) {
           onChange={e => picked(e.target.files?.[0])} />
 
         {step === 'gate' && (
-          <ParentGate quizOnly sideways={sideways} pinIsDefault={settings?.pinIsDefault ?? true} correctPin={settings?.parentPin}
+          <ParentGate quizOnly sideways={sideways}
             onUnlock={() => setStep('pick')} onCancel={onClose} />
         )}
 

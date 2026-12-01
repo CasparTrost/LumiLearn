@@ -6,7 +6,6 @@ import Confetti from '../components/Confetti.jsx'
 import { journeyArt } from '../lib/assets.js'
 import LumiFigure from '../components/LumiFigure.jsx'
 import { narrate, stopNarration } from '../narrator.js'
-import { sayNumber } from '../tts.js'
 import { sfx } from '../sfx.js'
 import { startStop } from '../lib/journeyNav.js'
 import { nextStopIndex } from '../lib/learning.js'
@@ -37,8 +36,6 @@ const MOVES = [
   { id: 'stamp',  say: line('bewegung/elefant'),   pic: 'stamp', count: 4, beat: 1100 },
 ]
 const BREATH = { id: 'breath', say: line('bewegung/atmen'), pic: 'breath', hold: 7000 }
-// counting along in the recorded number words (public/audio/zahlen-entdecken)
-const NUMBER_CLIP = ['', 'eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
 
 /** Three moves for today (a different mix each day), then the calm breath. */
 export function movesFor(seedText) {
@@ -128,7 +125,7 @@ export default function MoveBreakScreen() {
     narrate([m.say], { onEnd: () => {
       if (m.count) {
         for (let i = 1; i <= m.count; i++) {
-          later(() => { setCount(i); sfx.pop(); narrate([{ src: `audio/zahlen-entdecken/${NUMBER_CLIP[i]}.mp3`, text: sayNumber(i) }]) }, i * m.beat - m.beat / 2)
+          later(() => { setCount(i); sfx.pop() }, i * m.beat - m.beat / 2)
         }
         later(() => setStep(s => s + 1), m.count * m.beat + 900)
       } else {

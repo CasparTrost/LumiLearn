@@ -351,29 +351,7 @@ const Board = memo(function Board({ maze, cellSize, coll, theme, tint, lights })
                   justifyContent: 'center',
                   zIndex:         5,
                 }}>
-                  <img
-                    src={spr('potion.png')}
-                    alt="Trank"
-                    className="mz-coin"
-                    draggable={false}
-                    style={{
-                      // the bottle fills only the middle of its picture:
-                      // drawn a little larger than the cell, it reads on a phone too
-                      // (and never below 22 px: in the whole-maze preview of
-                      // a big maze on a phone the cells are 13 px)
-                      width:          Math.round(Math.max(22, cellSize * 0.96)),
-                      height:         Math.round(Math.max(22, cellSize * 0.96)),
-                      flexShrink:     0,
-                      maxWidth:       'none',
-                      maxHeight:      'none',
-                      imageRendering: 'pixelated',
-                      filter:         potionFilter(potion.type) + 'drop-shadow(0 0 5px rgba(255,255,255,0.8))',
-                    }}
-                    onError={e => {
-                      e.target.style.display = 'none'
-                      e.target.parentNode.innerHTML += '<span style="font-size:' + Math.round(cellSize * 0.55) + 'px" class="mz-coin">🧪</span>'
-                    }}
-                  />
+                  <PotionPic cellSize={cellSize} type={potion.type} />
                 </div>
               )}
             </div>
@@ -383,6 +361,35 @@ const Board = memo(function Board({ maze, cellSize, coll, theme, tint, lights })
     </div>
   )
 })
+
+// A potion on the board; the test tube emoji where the picture does not
+// load (state, not innerHTML written into the board)
+function PotionPic({ cellSize, type }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <span className="mz-coin" style={{ fontSize: Math.round(cellSize * 0.55) }}>🧪</span>
+  return (
+    <img
+      src={spr('potion.png')}
+      alt="Trank"
+      className="mz-coin"
+      draggable={false}
+      style={{
+        // the bottle fills only the middle of its picture:
+        // drawn a little larger than the cell, it reads on a phone too
+        // (and never below 22 px: in the whole-maze preview of
+        // a big maze on a phone the cells are 13 px)
+        width:          Math.round(Math.max(22, cellSize * 0.96)),
+        height:         Math.round(Math.max(22, cellSize * 0.96)),
+        flexShrink:     0,
+        maxWidth:       'none',
+        maxHeight:      'none',
+        imageRendering: 'pixelated',
+        filter:         potionFilter(type) + 'drop-shadow(0 0 5px rgba(255,255,255,0.8))',
+      }}
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 // ──────────────────────────────────────────────────────────────────
 // SPARKLE BURST on potion pickup
