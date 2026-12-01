@@ -342,12 +342,12 @@ export default function ParentScreen({ onClose, focus = null }) {
                 {music.enabled ? 'An' : 'Aus'}
               </button>
               <input type="range" min={0} max={0.5} step={0.01} value={music.volume} aria-label="Lautstärke der Musik"
-                onChange={e => music.setVolume(parseFloat(e.target.value))} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
+                onChange={e => music.setVolume(parseFloat(e.target.value))} style={{ flex:1, minWidth:120, height:44, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
               <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Tolubis Stimme</span>
               <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
-                onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
+                onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} style={{ flex:1, minWidth:120, height:44, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
               <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>⏱️ Spielzeit am Tag</span>
