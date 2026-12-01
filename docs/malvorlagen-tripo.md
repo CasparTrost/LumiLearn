@@ -42,19 +42,19 @@ A children's coloring book page for ages 4 to 6, portrait. Black line art on pur
 
 ## Checkliste
 
-- [ ] feuerwehr
-- [ ] dinos
-- [ ] einhorn
-- [ ] piraten
-- [ ] zirkus
-- [ ] baustelle
-- [ ] wal
-- [ ] eisbaeren
-- [ ] zug
-- [ ] dschungel
-- [ ] wiese
-- [ ] roboter
-- [ ] drachenei
-- [ ] ponyhof
-- [ ] geburtstag
-- [ ] herbst
+- [x] feuerwehr
+- [x] dinos
+- [x] einhorn
+- [x] piraten
+- [x] zirkus
+- [x] baustelle
+- [x] wal
+- [x] eisbaeren
+- [x] zug
+- [x] dschungel
+- [x] wiese
+- [x] roboter
+- [x] drachenei
+- [x] ponyhof
+- [x] geburtstag
+- [x] herbst
