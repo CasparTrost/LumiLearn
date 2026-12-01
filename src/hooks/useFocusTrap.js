@@ -21,7 +21,21 @@ const FOCUSABLE = [
 
 const stack = []
 
-const focusables = el => [...el.querySelectorAll(FOCUSABLE)].filter(n => n.getClientRects().length > 0)
+// (into open shadow roots too: the legal pages in LegalView live in one)
+function deepFocusables(el) {
+  const out = []
+  for (const n of el.querySelectorAll('*')) {
+    if (n.matches(FOCUSABLE)) out.push(n)
+    if (n.shadowRoot) out.push(...deepFocusables(n.shadowRoot))
+  }
+  return out
+}
+const focusables = el => deepFocusables(el).filter(n => n.getClientRects().length > 0)
+const activeElement = () => {
+  let a = document.activeElement
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement
+  return a
+}
 
 export function useFocusTrap(active = true, { onEscape } = {}) {
   const ref = useRef(null)
@@ -51,7 +65,7 @@ export function useFocusTrap(active = true, { onEscape } = {}) {
         const list = focusables(box)
         e.preventDefault()
         if (!list.length) return
-        const i = list.indexOf(document.activeElement)
+        const i = list.indexOf(activeElement())
         const next = e.shiftKey
           ? list[i <= 0 ? list.length - 1 : i - 1]
           : list[i < 0 || i === list.length - 1 ? 0 : i + 1]

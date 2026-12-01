@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { useT, LANGUAGES_OFFERED } from '../i18n.js'
@@ -6,8 +6,11 @@ import Button from '../components/Button.jsx'
 import { PixelLumi, uiSpr } from '../components/PixelUI.jsx'
 import { narrate } from '../narrator.js'
 import { line } from '../lib/lumiLines.js'
+import { useSideways } from '../components/ParentGate.jsx'
+import { openLegal } from '../components/LegalView.jsx'
 
 const HELLO = line('menue/hallo')
+const SIDEWAYS = '(orientation: landscape) and (max-height: 640px)'
 // small, but a finger still hits it (24 px high at least)
 const LEGAL_LINK = { color: 'inherit', display: 'inline-block', padding: '4px 2px', minHeight: 24 }
 
@@ -31,11 +34,69 @@ export default function WelcomeScreen() {
     dispatch({ type: 'NAVIGATE', payload: 'profile' })
   }
 
+  // A phone held sideways (844×390, 740×360, 667×375; also a small tablet
+  // at 1024×600): one column of title, Tolubi, text and button needs about
+  // 610 px, and the button fell below the fold. On a screen lower than that
+  // and wider than high, Tolubi stands beside the words and the button, and
+  // everything fits without scrolling.
+  const low = useSideways(SIDEWAYS)
+  // sideways Tolubi grows with the height (150 px on 568×320, 230 on 1024×600)
+  const [lowH, setLowH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 400))
+  useEffect(() => {
+    if (!low) return
+    const on = () => setLowH(window.innerHeight)
+    on()
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [low])
+  const lumiSize = low ? Math.round(Math.min(230, Math.max(150, lowH * 0.46))) : 176
+
+  const title = (
+    <div className="px-title" style={{
+      fontSize: low ? 'clamp(44px, 15vh, 72px)' : 'clamp(48px, 11vw, 88px)', lineHeight: 1, marginBottom: low ? 6 : 10,
+      color: 'var(--px-gold)',
+      textShadow: '-3px -3px 0 var(--px-ink), 3px -3px 0 var(--px-ink), -3px 3px 0 var(--px-ink), 3px 3px 0 var(--px-ink), 0 8px 0 var(--px-ink)',
+    }}>
+      Tolubi
+    </div>
+  )
+  const tagline = (
+    <div className="px-ribbon" style={{ fontSize: low ? 15 : 'clamp(15px, 3vw, 19px)', marginBottom: low ? 12 : 26, ...(low && { padding: '5px 20px 7px' }) }}>
+      {t('welcome.tagline')}
+    </div>
+  )
+  const lumi = (
+    <button onClick={() => narrate([HELLO])} aria-label="Tolubi sprechen lassen"
+      style={{ padding: 0, background: 'none', border: 'none', flexShrink: 0 }}>
+      <PixelLumi size={lumiSize} happy />
+    </button>
+  )
+  const words = (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.4 }}
+      style={{ marginTop: low ? 0 : 26, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: low ? 12 : 18 }}
+    >
+      <div className="px-panel" style={{
+        fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: low ? 16 : 'clamp(15px, 3.5vw, 19px)',
+        color: 'var(--px-ink)', textAlign: 'center', maxWidth: low ? 340 : 360, padding: low ? '6px 14px' : '10px 18px',
+      }}>
+        {t('welcome.subtitle')}
+      </div>
+      <Button size="lg" variant="gold" onClick={start}>
+        {t('welcome.cta')}
+      </Button>
+    </motion.div>
+  )
+
   return (
     <div style={{
       minHeight: '100dvh',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      position: 'relative', overflow: 'hidden', padding: '24px 24px max(6px, env(safe-area-inset-bottom))', isolation: 'isolate',
+      position: 'relative', overflow: 'hidden', isolation: 'isolate',
+      padding: low ? '10px max(16px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))'
+        : '24px 24px max(6px, env(safe-area-inset-bottom))',
     }}>
       {/* Pixel landscape */}
       <div aria-hidden="true" className="px-art" style={{
@@ -48,53 +109,32 @@ export default function WelcomeScreen() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1, margin: 'auto 0' }}
+        style={{ display: 'flex', flexDirection: low ? 'row' : 'column', alignItems: 'center', gap: low ? 'clamp(16px, 4vw, 40px)' : 0, zIndex: 1, margin: 'auto 0' }}
       >
-        <div className="px-title" style={{
-          fontSize: 'clamp(48px, 11vw, 88px)', lineHeight: 1, marginBottom: 10,
-          color: 'var(--px-gold)',
-          textShadow: '-3px -3px 0 var(--px-ink), 3px -3px 0 var(--px-ink), -3px 3px 0 var(--px-ink), 3px 3px 0 var(--px-ink), 0 8px 0 var(--px-ink)',
-        }}>
-          Tolubi
-        </div>
-        <div className="px-ribbon" style={{ fontSize: 'clamp(15px, 3vw, 19px)', marginBottom: 26 }}>
-          {t('welcome.tagline')}
-        </div>
-
-        <button onClick={() => narrate([HELLO])} aria-label="Tolubi sprechen lassen"
-          style={{ padding: 0, background: 'none', border: 'none' }}>
-          <PixelLumi size={176} happy />
-        </button>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          style={{ marginTop: 26, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}
-        >
-          <div className="px-panel" style={{
-            fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 'clamp(15px, 3.5vw, 19px)',
-            color: 'var(--px-ink)', textAlign: 'center', maxWidth: 360, padding: '10px 18px',
-          }}>
-            {t('welcome.subtitle')}
-          </div>
-          <Button size="lg" variant="gold" onClick={start}>
-            {t('welcome.cta')}
-          </Button>
-        </motion.div>
+        {low ? (
+          <>
+            {lumi}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              {title}{tagline}{words}
+            </div>
+          </>
+        ) : (
+          <>{title}{tagline}{lumi}{words}</>
+        )}
       </motion.div>
 
       {/* For the parents: small plain text at the bottom, without a gate
-          (an Impressum must be reachable at once); pages next to the app.
-          In the flow below Lumi, so it never lies over the button. */}
-      <nav aria-label="Rechtliches" style={{ marginTop: 16, zIndex: 1 }}>
+          (an Impressum must be reachable at once). The pages open inside
+          the app (LegalView); the links stay real links to the pages. In
+          the flow below Tolubi, so it never lies over the button. */}
+      <nav aria-label="Rechtliches" style={{ marginTop: low ? 6 : 16, zIndex: 1 }}>
         <span style={{
           display: 'inline-block', background: 'rgba(255, 245, 223, 0.88)', borderRadius: 8, padding: '2px 10px',
           fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, color: 'var(--px-ink)',
         }}>
-          <a href={`${import.meta.env.BASE_URL}impressum.html`} style={LEGAL_LINK}>Impressum</a>
+          <a href={`${import.meta.env.BASE_URL}impressum.html`} onClick={openLegal} style={LEGAL_LINK}>Impressum</a>
           {' · '}
-          <a href={`${import.meta.env.BASE_URL}datenschutz.html`} style={LEGAL_LINK}>Datenschutz</a>
+          <a href={`${import.meta.env.BASE_URL}datenschutz.html`} onClick={openLegal} style={LEGAL_LINK}>Datenschutz</a>
         </span>
       </nav>
     </div>

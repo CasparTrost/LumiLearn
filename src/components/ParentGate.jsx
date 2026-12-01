@@ -21,15 +21,16 @@ const INPUT = {
  * pad (it scrolled), so the pad goes beside it (Gate `sideways`).
  */
 const LOW = '(orientation: landscape) and (max-height: 499px)'
-export function useSideways() {
-  const [low, setLow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(LOW).matches)
+export function useSideways(query = LOW) {
+  const [low, setLow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches)
   useEffect(() => {
-    const m = window.matchMedia?.(LOW)
+    const m = window.matchMedia?.(query)
     if (!m) return
     const on = () => setLow(m.matches)
+    on()
     m.addEventListener?.('change', on)
     return () => m.removeEventListener?.('change', on)
-  }, [])
+  }, [query])
   return low
 }
 

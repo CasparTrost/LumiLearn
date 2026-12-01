@@ -6,7 +6,8 @@
 // (no paywall: every game open, no padlock, no "Vollversion" in the parent
 // area); the free version (locked games ask for Mama or Papa, the free ones
 // play, no price anywhere a child looks) and the full version unlocked with
-// a code in the parent area.
+// a code in the parent area; the welcome screen on a phone held sideways,
+// and the legal pages opened inside the app from the parent area.
 // Fails on page errors, pictures that don't load, sideways scrolling and
 // buttons off the screen. Every run tests the build as it ships, without a
 // paywall (FULL_VERSION_CONFIG.paywall false) and so without any padlock;
@@ -1153,6 +1154,49 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: locked again offline`)
   } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
   problems.push(...page.errors.filter(e => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)).map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 11. A phone held sideways: the welcome screen fits, "Los geht's!" and the
+// legal links without scrolling. From the parent area a legal page opens
+// inside the app; "Zurück" leads back into the parent area, still open (no
+// second gate), and the page's link to another legal page stays inside.
+for (const dim of [[844, 390], [740, 360], [667, 375]]) {
+  const where = `welcome sideways (${dim.join('×')})`
+  const page = await newPage(dim)
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    const r = await page.evaluate(() => {
+      const cta = [...document.querySelectorAll('button')].find(b => /Los geht/.test(b.textContent)).getBoundingClientRect()
+      const nav = document.querySelector('nav[aria-label="Rechtliches"]').getBoundingClientRect()
+      return { scroll: document.documentElement.scrollHeight - innerHeight, cta: Math.round(cta.bottom - innerHeight), nav: Math.round(nav.bottom - innerHeight), ctaH: Math.round(cta.height) }
+    })
+    if (r.scroll > 1 || r.cta > 0 || r.nav > 0) problems.push(`${where}: scrolls (${JSON.stringify(r)})`)
+    if (r.ctaH < 56) problems.push(`${where}: "Los geht's!" only ${r.ctaH} px high`)
+    await check(page, where)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+{
+  const where = 'legal pages from the parent area'
+  const page = await newPage([390, 844], freeSave())
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
+    await passGate(page)
+    await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
+    const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
+    if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
+    await page.locator('[data-legal]').locator('a[href="datenschutz.html"]').click(); await page.waitForTimeout(1000)
+    if (await shown() !== 'datenschutz.html:Datenschutzerklärung') problems.push(`${where}: the link to the Datenschutz left the view (${await shown()}, ${page.url()})`)
+    await check(page, `${where}, Datenschutz`)
+    await page.getByRole('button', { name: /Zurück/ }).first().click(); await page.waitForTimeout(900)
+    if (await shown()) problems.push(`${where}: still open after "Zurück"`)
+    if (!(await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Datenschutzerklärung').isVisible())) problems.push(`${where}: "Zurück" did not lead back into the parent area`)
+    if (await page.getByText(/Wie viel ist/).count()) problems.push(`${where}: the gate again after "Zurück"`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
   await page.context().close()
 }
 

@@ -1,6 +1,8 @@
 /* The pages Impressum, Datenschutz and Lizenzen: plain pages next to the
-   app, in its fonts and colours (src/index.css, src/styles/pixel.css). */
-:root {
+   app, in its fonts and colours (src/index.css, src/styles/pixel.css).
+   The app shows the same pages inside itself, in a shadow root
+   (src/components/LegalView.jsx): there :host stands for :root and body. */
+:root, :host {
   --ink: #2a1b3d;
   --text: #2A1B3D;
   --muted: #6A4B3A;
@@ -12,14 +14,23 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body {
+body, :host {
+  display: block;
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: 'Nunito', sans-serif;
   font-size: 17px;
   line-height: 1.55;
-  overflow-wrap: anywhere;
+  /* a word is broken only when it fits nowhere (anywhere broke "Datenbank"
+     in the narrow table column); German words hyphenate where they can */
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphenate-limit-chars: 10 4 4; /* only long words, no "ei-nem" */
+  text-align: left;
+  user-select: text;
+  -webkit-user-select: text;
 }
 main { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
 .back {
@@ -51,7 +62,19 @@ a { color: var(--wood); }
 table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--paper); }
 th, td { border: 2px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
 th { background: #fff1c2; font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; }
-code { font-size: 14px; background: #fff1c2; padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
+/* names of stored entries: short, kept whole (no "lumilea-rn_save") */
+code { font-size: 14px; background: #fff1c2; padding: 0 2px; border-radius: 4px; white-space: nowrap; hyphens: manual; -webkit-hyphens: manual; }
+/* On a phone the two columns were too narrow for "Datenbank" and the
+   entry names: each row becomes a card, where it is stored on top, what
+   below, both the full width. */
+@media (max-width: 560px) {
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-wrap table { background: none; }
+  .table-wrap tr { background: var(--paper); border: 2px solid var(--border); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
+  .table-wrap td { border: 0; padding: 8px 12px; }
+  .table-wrap td:first-child { background: #fff1c2; font-weight: 700; border-bottom: 2px solid var(--border); }
+}
 pre {
   white-space: pre-wrap; font-size: 13px; line-height: 1.4; background: var(--paper);
   border: 2px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto;

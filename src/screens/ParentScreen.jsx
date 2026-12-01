@@ -17,9 +17,11 @@ import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
 import { albumDeleteProfile } from '../lib/album.js'
 import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
+import { openLegal } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
 
-// The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the app
+// The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the
+// app; tapped here they open inside the app over the parent area (LegalView)
 const LEGAL = [
   ['impressum.html', 'Impressum'],
   ['datenschutz.html', 'Datenschutzerklärung'],
@@ -167,7 +169,7 @@ export default function ParentScreen({ onClose, focus = null }) {
 
   const resetProfile = () => setConfirm({
     title: `${name} komplett zurücksetzen?`,
-    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} seinen Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
+    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
     yesLabel: 'Zurücksetzen',
     onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
   })
@@ -518,7 +520,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
             <div style={H2}>{name} zurücksetzen</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} seinen Tolubi neu aus. Andere Kinder sind nicht betroffen.
+              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} Tolubi neu aus. Andere Kinder sind nicht betroffen.
             </div>
             <button className="px-btn px-btn--red px-btn--md" onClick={resetProfile}>{name} zurücksetzen</button>
           </div>
@@ -543,7 +545,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           </div>
           <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {LEGAL.map(([file, label]) => (
-              <a key={file} href={legalHref(file)} className="px-btn px-btn--parch px-btn--sm"
+              <a key={file} href={legalHref(file)} onClick={openLegal} className="px-btn px-btn--parch px-btn--sm"
                 style={{ alignSelf:'flex-start', textDecoration:'none', color:'var(--px-ink)' }}>{label}</a>
             ))}
           </nav>

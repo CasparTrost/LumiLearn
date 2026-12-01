@@ -32,7 +32,7 @@ export const PRINCIPLES = [
   ['Anstrengung loben, nicht Talent',
     'Tolubi lobt, was das Kind getan hat („Gut überlegt!“, „Du hast nicht aufgegeben!“), nie, wie klug es ist. Prozess-Lob lässt Kinder nach Fehlern weitermachen; Lob für Klugheit macht sie vorsichtig (Mueller & Dweck 1998; Gunderson et al. 2013).'],
   ['Tolubi als Begleiter',
-    'Tolubi reagiert in jedem Spiel auf jede Antwort. Kinder lernen mehr von Figuren, zu denen sie eine Beziehung aufbauen (Calvert et al. 2014). Ihr Kind sucht sich aus, wie sein Tolubi aussieht; mit den Sternen kommen weitere Figuren und Sachen für Tolubis Kleiderschrank dazu. Diese Belohnungen kosten nichts und gehen nie verloren.'],
+    'Tolubi reagiert in jedem Spiel auf jede Antwort. Kinder lernen mehr von Figuren, zu denen sie eine Beziehung aufbauen (Calvert et al. 2014). Dein Kind sucht sich aus, wie Tolubi aussieht; mit den Sternen kommen weitere Figuren und Sachen für Tolubis Kleiderschrank dazu. Diese Belohnungen kosten nichts und gehen nie verloren.'],
   ['Bewegung zwischendurch',
     'Kurze Bewegungspausen verbessern danach die Aufmerksamkeit (Mahar et al. 2006). Die Atemübung am Ende beruhigt wieder.'],
   ['Buchstaben mit dem Finger schreiben',
@@ -42,9 +42,9 @@ export const PRINCIPLES = [
 ]
 
 export const TIPS = [
-  'Spielen Sie ab und zu mit, und fragen Sie: „Wie hast du das herausgefunden?“ Gemeinsames Spielen und Darüber-Reden verstärkt den Lerneffekt (Joint Media Engagement, Takeuchi & Stevens 2011).',
-  'Schauen Sie zusammen das Sticker-Album an: Was ist das? Wo lebt es? Welches Geräusch macht es?',
-  'Greifen Sie Gelerntes im Alltag auf: Buchstaben auf Schildern suchen, beim Tischdecken zählen, Gefühle benennen.',
+  'Spiel ab und zu mit und frag: „Wie hast du das herausgefunden?“ Gemeinsames Spielen und Darüber-Reden verstärkt den Lerneffekt (Joint Media Engagement, Takeuchi & Stevens 2011).',
+  'Schau dir mit deinem Kind das Sticker-Album an: Was ist das? Wo lebt es? Welches Geräusch macht es?',
+  'Greif Gelerntes im Alltag auf: Buchstaben auf Schildern suchen, beim Tischdecken zählen, Gefühle benennen.',
   'Tolubis Ideen für einen Tag genügen. 15 bis 20 Minuten sind für Kinder dieses Alters eine gute Menge.',
 ]
 
@@ -89,7 +89,7 @@ export default function LearningReport({ profile }) {
         )
       })}
       <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setWhy(v => !v)} aria-expanded={why}>
-        {why ? '▾' : '▸'} So lernt Ihr Kind mit Tolubi
+        {why ? '▾' : '▸'} So lernt dein Kind mit Tolubi
       </button>
       {why && (
         <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
@@ -99,7 +99,7 @@ export default function LearningReport({ profile }) {
               <div style={SMALL}>{text}</div>
             </div>
           ))}
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 16, marginTop: 4 }}>Was Sie tun können</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 16, marginTop: 4 }}>Was du tun kannst</div>
           <ul style={{ ...SMALL, margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
             {TIPS.map(t => <li key={t}>{t}</li>)}
           </ul>
