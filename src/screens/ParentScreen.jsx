@@ -7,7 +7,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useMusic } from '../components/MusicControls.jsx'
 import { AGES } from './ProfileScreen.jsx'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
-import { MODULES, moduleTitle } from '../modules.js'
+import { MODULES, WORLDS, moduleTitle, sortForAge } from '../modules.js'
 import { ENGLISH_ENABLED } from '../i18n.js'
 import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
@@ -192,9 +192,9 @@ export default function ParentScreen({ onClose, focus = null }) {
   const handlePinChange = async () => {
     setPinError('')
     // without an own PIN yet there is nothing to confirm
-    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError('Falscher aktueller PIN'); return }
-    if (!/^\d{4}$/.test(pinNew)) { setPinError('PIN muss 4 Ziffern haben'); return }
-    if (pinNew !== pinRepeat) { setPinError('PIN stimmt nicht überein'); return }
+    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError('Die aktuelle PIN stimmt nicht'); return }
+    if (!/^\d{4}$/.test(pinNew)) { setPinError('Die PIN muss 4 Ziffern haben'); return }
+    if (pinNew !== pinRepeat) { setPinError('Die beiden PINs sind nicht gleich'); return }
     const hash = await hashPin(pinNew).catch(() => null)
     if (!hash) { setPinError('Die PIN konnte nicht gespeichert werden'); return }
     dispatch({ type: 'SET_PARENT_PIN', payload: hash })
@@ -301,7 +301,7 @@ export default function ParentScreen({ onClose, focus = null }) {
                   </div>
                 </div>
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:6, marginTop:8, ...SMALL, color:'var(--px-ink)' }}>
-                  <span>⏱️ Heute {o.today} Min. ({o.gamesToday} {o.gamesToday === 1 ? 'Runde' : 'Runden'})</span>
+                  <span>⏱️ Heute {o.today} Min. ({o.gamesToday}&nbsp;{o.gamesToday === 1 ? 'Runde' : 'Runden'})</span>
                   <span>📅 7 Tage: {o.week} Min.</span>
                   <span>⭐ {o.stars} Sterne</span>
                   <span>🏆 {o.mastered} von {MODULES.length} gemeistert</span>
@@ -379,7 +379,12 @@ export default function ParentScreen({ onClose, focus = null }) {
               Die Zahl ist das Level, mit dem das Spiel beginnt; Sterne bleiben dabei erhalten. 🔄 setzt ein Spiel ganz zurück.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {MODULES.map(({ id, title }) => {
+              {/* in the worlds and the order of the child's home screen, each under its heading */}
+              {WORLDS.flatMap(w => [
+                <div key={`world-${w.id}`} style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize:16, color:'var(--px-ink)', marginTop: w === WORLDS[0] ? 0 : 6 }}>
+                  {w.emoji} {w.label}
+                </div>,
+                ...sortForAge(MODULES.filter(m => m.world === w.id), view).map(({ id, title }) => {
                 const prog = progress[id]
                 const curLv = prog?.currentLevel ?? 1
                 const maxLv = MAX_LEVELS[id] ?? 10
@@ -426,7 +431,7 @@ export default function ParentScreen({ onClose, focus = null }) {
                     </div>
                   </div>
                 )
-              })}
+              })])}
             </div>
           </div>
         )}
@@ -436,7 +441,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10 }}>
             <div style={{ ...H2, margin:0 }}>🔑 PIN {pinIsDefault ? 'festlegen' : 'ändern'}</div>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setShowPinChange(v => !v); setPinError('') }}>
-              {showPinChange ? 'Abbrechen' : 'Ändern'}
+              {showPinChange ? 'Abbrechen' : pinIsDefault ? 'Festlegen' : 'Ändern'}
             </button>
           </div>
           <AnimatePresence>
@@ -444,9 +449,9 @@ export default function ParentScreen({ onClose, focus = null }) {
               <motion.div initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} style={{ overflow:'hidden' }}>
                 <div style={{ display:'flex', flexDirection:'column', gap:10, marginTop:12 }}>
                   {[
-                    ...(pinIsDefault ? [] : [{ label:'Aktueller PIN', value:pinCurrent, setter:setPinCurrent }]),
-                    { label:'Neuer PIN (4 Ziffern)', value:pinNew, setter:setPinNew },
-                    { label:'Neuen PIN wiederholen', value:pinRepeat, setter:setPinRepeat },
+                    ...(pinIsDefault ? [] : [{ label:'Aktuelle PIN', value:pinCurrent, setter:setPinCurrent }]),
+                    { label:'Neue PIN (4 Ziffern)', value:pinNew, setter:setPinNew },
+                    { label:'Neue PIN wiederholen', value:pinRepeat, setter:setPinRepeat },
                   ].map(({ label, value, setter }) => (
                     <label key={label} style={{ display:'flex', flexDirection:'column', gap:4 }}>
                       <span style={SMALL}>{label}</span>

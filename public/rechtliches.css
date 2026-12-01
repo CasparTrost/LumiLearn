@@ -27,7 +27,7 @@ body, :host {
   overflow-wrap: break-word;
   hyphens: auto;
   -webkit-hyphens: auto;
-  hyphenate-limit-chars: 10 4 4; /* only long words, no "ei-nem" */
+  hyphenate-limit-chars: 12 5 5; /* only long words: no "ei-nem", no "gesal-zener" */
   text-align: left;
   user-select: text;
   -webkit-user-select: text;
@@ -72,7 +72,8 @@ code { font-size: 14px; background: #fff1c2; padding: 0 2px; border-radius: 4px;
   .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .table-wrap table { background: none; }
   .table-wrap tr { background: var(--paper); border: 2px solid var(--border); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
-  .table-wrap td { border: 0; padding: 8px 12px; }
+  /* full width again: no need to hyphenate ("Elternbe-reich", "Programmda-teien") */
+  .table-wrap td { border: 0; padding: 8px 12px; hyphens: manual; -webkit-hyphens: manual; }
   .table-wrap td:first-child { background: #fff1c2; font-weight: 700; border-bottom: 2px solid var(--border); }
 }
 pre {

@@ -233,7 +233,19 @@ export default function ResultsScreen() {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const sideways = vw > vh && vh < 500
-  const lumiSize = sideways ? Math.min(170, Math.round(vh * 0.42), Math.round((vw - 520) * 0.6)) : Math.min(150, Math.round(vh * 0.16))
+  // Beside the card (440 wide: its buttons in rows of two, not stacked and
+  // too high) the party gets what is left, at least 170. It had vw - 520: on
+  // a small phone sideways (568 px) a 48 px sliver with a 20 px Tolubi and
+  // the shapes sticking out of the present.
+  // the music button sits in the top right corner (App.jsx, 48 px at 12/12):
+  // where there is room the card keeps clear of it (below 640 px the card
+  // needs the width more: there it only touches the corner)
+  const musicRoom = sideways && vw >= 640 ? 52 : 0
+  const partyRoom = vw - 32 - 8 - 440 - musicRoom
+  const shapeW = Math.max(170, Math.min(330, partyRoom))
+  const lumiSize = sideways
+    ? (shapeNews ? Math.min(120, Math.round(vh * 0.3)) : Math.max(60, Math.min(170, Math.round(vh * 0.42), Math.round((partyRoom - 40) / 2.2))))
+    : Math.min(150, Math.round(vh * 0.16))
 
   // A phone held sideways is lower than the party and the card together:
   // they shrink to fit instead of scrolling (the buttons were below the
@@ -245,7 +257,8 @@ export default function ResultsScreen() {
     const el = fitRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => {
-      const room = window.innerHeight - 2 * parseFloat(getComputedStyle(el.parentElement).paddingTop || 0)
+      // 8 px to spare: the buttons grow back as the card shrinks (tapH)
+      const room = window.innerHeight - 2 * parseFloat(getComputedStyle(el.parentElement).paddingTop || 0) - 8
       const need = el.offsetHeight
       const scale = need > room ? Math.max(0.6, room / need) : 1
       setFit(f => (f.scale === scale && f.need === need ? f : { scale, need }))
@@ -256,6 +269,14 @@ export default function ResultsScreen() {
     window.addEventListener('resize', measure)
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [])
+  // 52 px buttons at 0.83 were 43 px: below 0.85 they grow back to 45 px on screen
+  const tapH = fit.scale < 0.85 ? { minHeight: Math.ceil(45 / fit.scale), minWidth: Math.ceil(45 / fit.scale) } : undefined
+  const tight = sideways && shapeNews ? { paddingInline: 14 } : undefined
+  const mainBtn = (
+    <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal', ...tapH, ...tight }}>
+      {main.art ? <TileArt mod={main.art} size={36} bare /> : main.play ? <PxIcon name="play" size={22} /> : main.icon} {main.label}
+    </button>
+  )
 
   return (
     <div style={{
@@ -268,19 +289,19 @@ export default function ResultsScreen() {
       {(stars >= 2 || sticker) && <Confetti count={stars === 3 || sticker ? 60 : 28} yFrom="-5vh" yTo="110vh" />}
 
       <div ref={fitRef} style={{
-        position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 8 : 0,
+        position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 8 : 0, boxSizing: 'border-box', paddingRight: musicRoom,
         ...(fit.scale < 1 ? { transform: `scale(${fit.scale})`, marginBlock: -Math.ceil(fit.need * (1 - fit.scale) / 2) } : null),
       }}>
       {/* the party: Lumi and friends dance; the friends are smaller than Lumi on every screen */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, zIndex: 2, flexShrink: 0, width: sideways && shapeNews ? Math.min(330, vw - 520) : undefined }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, zIndex: 2, flexShrink: 0, width: sideways && shapeNews ? shapeW : undefined }}>
       <div aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', gap: 'clamp(4px,2vw,20px)', marginBottom: sideways ? 0 : -12, zIndex: 2, flexShrink: 0 }}>
         {friends[0] && <PartyFriend art={friends[0]} delay={0.5} size={Math.round(lumiSize * 0.6)} />}
-        <Critter art="lumi" size={sideways && shapeNews ? Math.round(lumiSize * 0.7) : lumiSize} mood={lumiMood} />
+        <Critter art="lumi" size={lumiSize} mood={lumiMood} />
         {friends[1] && <PartyFriend art={friends[1]} delay={0.8} size={Math.round(lumiSize * 0.6)} flip />}
       </div>
       {/* a phone held sideways: the new shape beside the card, under Lumi */}
       {shapeNews && sideways && (
-        <ShapeSurprise shapes={shapesToCome(profile)} fresh={newShape} ready={showButtons} wide onOpen={() => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'shapes' }) }} />
+        <ShapeSurprise shapes={shapesToCome(profile)} fresh={newShape} ready={showButtons} wide={shapeW} onOpen={() => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'shapes' }) }} />
       )}
       </div>
 
@@ -289,7 +310,7 @@ export default function ResultsScreen() {
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 18 }}
         className="px-panel"
-        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(8px,1.6dvh,14px)', zIndex: 1, width: '100%', maxWidth: 500, padding: 'clamp(14px,2.4dvh,26px) clamp(14px,4vw,28px)' }}
+        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(8px,1.6dvh,14px)', zIndex: 1, width: '100%', maxWidth: sideways && shapeNews ? Math.min(500, vw - 40 - shapeW - musicRoom) : 500, padding: 'clamp(14px,2.4dvh,26px) clamp(14px,4vw,28px)' }}
       >
         {/* a new shape for Lumi: the big thing of this screen, first */}
         {shapeNews && !sideways && (
@@ -335,18 +356,20 @@ export default function ResultsScreen() {
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: showButtons ? 1 : 0.4, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }}
           aria-hidden={!showButtons}
           style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', alignItems: 'center', pointerEvents: showButtons ? 'auto' : 'none' }}>
-          {/* beside a new shape the way on is a smaller, second button */}
-          <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal' }}>
-            {main.art ? <TileArt mod={main.art} size={36} bare /> : main.play ? <PxIcon name="play" size={22} /> : main.icon} {main.label}
-          </button>
+          {/* beside a new shape the way on is a smaller, second button. Shrunk to
+              fit a low screen, every button keeps 44 px to tap (tapH). Sideways
+              beside a new shape all of them share the rows, two to a row with
+              less padding: one under the other they were too high for the screen */}
+          {!(sideways && shapeNews) && mainBtn}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {sideways && shapeNews && mainBtn}
             {secondary.map(b => (
-              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick}>
+              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick} style={{ ...tapH, ...tight }}>
                 {b.art ? <TileArt mod={b.art} size={28} bare /> : b.icon} {b.label}
               </button>
             ))}
             {main.onClick !== home && (
-              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite">🏠</button>
+              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite" style={{ ...tapH, ...tight }}>🏠</button>
             )}
           </div>
         </motion.div>
@@ -403,7 +426,11 @@ function WearSurprise({ items, ready, onOpen }) {
 function ShapeSurprise({ shapes, fresh, ready, wide, onOpen }) {
   useEffect(() => { const t = setTimeout(() => sfx.sparkle(), 900); return () => clearTimeout(t) }, [])
   const shown = shapes.slice(0, 5)
-  const fig = wide ? 70 : Math.min(96, Math.round(330 / Math.max(3, shown.length)))
+  // `wide`: the width of the column beside the card; the shapes overlap by
+  // an eighth and fit inside it with the present's border and padding
+  const fig = wide
+    ? Math.min(70, Math.floor((wide - 36) / (shown.length - (shown.length - 1) * 0.12)))
+    : Math.min(96, Math.round(330 / Math.max(3, shown.length)))
   return (
     <motion.button type="button" onClick={onOpen} disabled={!ready} data-shape-surprise={shown.map(f => f.id).join(' ')}
       aria-label="Tolubi kann sich verwandeln. Aussuchen"

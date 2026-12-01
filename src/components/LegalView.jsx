@@ -144,7 +144,8 @@ function LegalView({ file, onGo, onClose }) {
           padding: 'max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left))',
           borderBottom: '2px solid #ecd2a0',
         }}>
-          <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex' }}>{back}</div>
+          {/* 728 = the page's 760 less its 16 px sides: "Zurück" lines up with the text */}
+          <div style={{ maxWidth: 728, margin: '0 auto', display: 'flex' }}>{back}</div>
         </div>
         {/* the page's colours and type once more on the host: right after an
             update the service worker may still hand out the old stylesheet
