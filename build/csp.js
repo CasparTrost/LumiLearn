@@ -14,13 +14,14 @@
  *                            starts it from a blob: URL); 'self' for sw.js
  *   style-src 'unsafe-inline' React and Framer Motion set style attributes,
  *                            the print page adds a <style> (keepPicture.js)
- * No other host: the fonts come with the app (public/fonts). The one
- * exception is the full version's licence check (lib/fullVersion.js): the
- * License API's origin from lib/fullVersionConfig.js, in connect-src only,
- * and none when it is routed through the app's own server ('/api/…').
- * It stays allowed while the paywall is off (FULL_VERSION_CONFIG.paywall):
- * the app asks it only with the paywall on, and the smoke test turns the
- * paywall on for its device to try the licence check on the real build.
+ * No other host: the fonts come with the app (public/fonts), and the full
+ * version's licence check (lib/fullVersion.js) goes to the app's own
+ * server too ('/api/licenses', lib/fullVersionConfig.js; the server passes
+ * it on to the licence server). So the policy names no host at all. The
+ * shop is not in it either: the Stripe checkout opens as a page of its own
+ * (a link, window.open), the app loads no Stripe script and sends Stripe
+ * no request. Should licenseApi ever be an https:// address again, its
+ * origin, and only that, is added to connect-src (licenseOrigin below).
  * frame-ancestors only works as a header (not possible on GitHub Pages).
  */
 import { FULL_VERSION_CONFIG } from '../src/lib/fullVersionConfig.js'

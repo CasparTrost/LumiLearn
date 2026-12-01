@@ -1024,6 +1024,24 @@ export function AppProvider({ children }) {
     return () => { live = false; window.removeEventListener('online', check) }
   }, [fv?.key, fv?.lastTry]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Bought in another window: the checkout opens in a new one, and Stripe
+  // sends the parents back into THAT one, where the code is activated and
+  // saved. This window would not know, and its next save would write its
+  // own "no code" over it. So it takes over a code another window of this
+  // device has saved (the same save a reload would read), while it has
+  // none itself. Never the other way round: nothing is removed from here.
+  useEffect(() => {
+    const onStorage = e => {
+      if (e.key !== SAVE_KEY || !e.newValue || hasCode(fv)) return
+      try {
+        const other = cleanFullVersion(JSON.parse(e.newValue)?.fullVersion)
+        if (hasCode(other)) dispatch({ type: 'FULL_VERSION_SET', payload: other })
+      } catch { /* not a save */ }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [fv?.key, fv?.revokedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Lumi's voice volume (parent area)
   useEffect(() => {
     narrator.setVoiceVolume?.(state.settings?.voiceVolume ?? 1)

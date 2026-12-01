@@ -1,50 +1,138 @@
 <!--
-  ENTWURF, NICHT LIVE (Vollversion, Dezember 2026)
+  ENTWURF, NICHT LIVE (Vollversion über Stripe, Dezember 2026)
 
   Dieser Ordner liegt außerhalb von public/: Vite kopiert ihn nicht in den
   Build, die App liefert ihn nicht aus. Die Änderungen unten gehören erst dann
   in public/datenschutz.html, wenn die Vollversion live geht
-  (FULL_VERSION_CONFIG.paywall = true in src/lib/fullVersionConfig.js) und der
-  Anwalt den Text geprüft hat, vor allem die Rechtsgrundlage und die
-  Übermittlung in die USA (Lemon Squeezy, LLC). Der Platzhalter in eckigen
-  Klammern in Abschnitt 7 muss bis dahin ersetzt sein.
+  (FULL_VERSION_CONFIG.paywall = true in src/lib/fullVersionConfig.js) und ein
+  Anwalt den Text geprüft hat.
 
-  Fünf Stellen in public/datenschutz.html:
+  Verkäufer ist der Anbieter aus dem Impressum (kein Zwischenhändler mehr);
+  die Zahlung wickelt Stripe ab; den Code vergibt und prüft ein eigener
+  Lizenzserver (Firebase / Google Cloud Functions im Projekt des Anbieters,
+  Code im Repository training-optimizer, functions/lib/tolubiLicense.js).
+
+  VOM ANWALT / INHABER ZU KLÄREN, bevor irgendetwas hiervon live geht. Jede
+  Stelle in eckigen Klammern [ … ] im Text unten ist ein Platzhalter und muss
+  ersetzt oder gestrichen sein:
+
+   a) Stripe: Rolle (eigener Verantwortlicher für die Zahlungsabwicklung,
+      Auftragsverarbeiter für anderes?), der richtige Vertragspartner
+      (angenommen: Stripe Payments Europe, Limited, Irland) und die Grundlage
+      für die Übermittlung in die USA an Stripe, Inc.
+   b) Google: Der Lizenzserver läuft als Cloud Function in der Region
+      us-central1 (USA). Vertragspartner, Auftragsverarbeitungsvertrag,
+      Grundlage der Übermittlung in die USA; und wo die Datenbank (Firestore)
+      liegt (steht in keinem der beiden Repositories).
+   c) Ob die IP-Adresse des Geräts bei der Code-Prüfung Google erreicht, hängt
+      an der nginx-Einstellung auf dem Server von tolubi.com: Mit
+      „proxy_set_header X-Forwarded-For "";“ (so vorgesehen, training-optimizer
+      LEGAL_TODO.md Punkt 5a) sieht Google nur die Adresse unseres Servers.
+      Der Text unten beschreibt DIESEN Fall. Ist der Proxy anders
+      eingestellt, muss Abschnitt 7 das sagen.
+   d) Speicherdauer der Kaufdaten (E-Mail-Adresse, Stripe-Kennungen): heute
+      unbegrenzt gespeichert; steuerliche Aufbewahrungsfristen und eine
+      Löschfrist festlegen.
+   e) Die Rechtsgrundlagen (Art. 6 Abs. 1 lit. b, c, f DSGVO) so wie unten
+      angenommen.
+   f) Versand der Code-E-Mail über das Postfach des Anbieters (derselbe
+      E-Mail-Anbieter wie bei den anderen Angeboten der GbR): Empfänger und
+      Auftragsverarbeitung benennen.
+   g) Nicht Datenschutz, aber für denselben Termin: Widerrufsbelehrung,
+      Zustimmung zum sofortigen Beginn (§ 356 Abs. 5 BGB; Entwurfstext in
+      src/components/FullVersionPanel.jsx, WAIVER_TEXT_DRAFT), Pflichtangaben
+      im Checkout (§ 312j BGB), Bestätigung auf dauerhaftem Datenträger
+      (§ 312f BGB), AGB bzw. Kaufbedingungen, Umsatzsteuer. Im Impressum von
+      Tolubi fehlt außerdem die Umsatzsteuer-ID, die das Impressum des anderen
+      Angebots der GbR nennt, und die Anschriften der beiden Impressen
+      unterscheiden sich in einer Zeile: abgleichen.
+
+  Sechs Stellen in public/datenschutz.html:
 -->
 
 <!-- 1. "Kurz gesagt", dritter Punkt: ersetzen durch -->
-<li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Einzige Ausnahme: Gibst du im Elternbereich
-  einen Code für die Vollversion ein, prüft die App ihn bei Lemon Squeezy (Abschnitt 7).</li>
+<li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Zwei Ausnahmen gibt es, beide nur für Eltern und
+  nur mit der Vollversion: Gekauft wird auf einer Seite des Zahlungsdienstes Stripe, und der Code der Vollversion wird
+  über unseren Server bei unserem Lizenzserver geprüft (Abschnitt 7).</li>
 
 <!-- 2. Abschnitt 2, Zeile "Spielstände ...", nach "... aus dem man sie nicht ablesen kann." anfügen -->
 <br />
-Mit der Vollversion außerdem: der Code aus der Kauf-E-Mail, die Kennung dieser Freischaltung bei Lemon Squeezy,
-wann sie freigeschaltet und wann sie zuletzt geprüft wurde (Abschnitt 7).
+Mit der Vollversion außerdem: der Code aus der Kauf-E-Mail, die Kennung, die unser Lizenzserver diesem Gerät beim
+Freischalten gegeben hat, wann freigeschaltet und wann der Code zuletzt geprüft wurde (Abschnitt 7).
 
 <!-- 3. Abschnitt 5 "Sicherung": "Sie enthält die Eltern-PIN nicht und auch nicht die Bilder im Mal-Atelier." wird zu -->
 Sie enthält die Eltern-PIN nicht, nicht den Code der Vollversion und auch nicht die Bilder im Mal-Atelier.
 
-<!-- 4. Nach Abschnitt 6 einfügen; die folgenden Abschnitte werden 8, 9 und 10 -->
-<h2>7. Vollversion: Kauf und Code-Prüfung</h2>
+<!-- 4. Abschnitt 6 "Beim Aufruf: Hosting", letzter Satz "Eine Übermittlung in Länder außerhalb der EU findet nicht statt." wird zu -->
+Beim Ausliefern der App findet keine Übermittlung in Länder außerhalb der EU statt. Für den Kauf und die Prüfung des
+Codes der Vollversion gilt Abschnitt 7.
+
+<!-- 5. Nach Abschnitt 6 einfügen; die folgenden Abschnitte werden 8, 9 und 10 -->
+<h2>7. Vollversion: Kauf, Bezahlung und Code-Prüfung</h2>
 <p>
-  Fünf Spiele sind frei. Die Vollversion kaufen Eltern im Elternbereich (hinter dem Elterntor). Der Kauf findet nicht in
-  der App statt, sondern auf einer Seite von <strong>Lemon Squeezy, LLC</strong> (USA), die als Händler den Verkauf und
-  die Bezahlung abwickelt („Merchant of Record“). Für den Kauf gilt die Datenschutzerklärung von Lemon Squeezy;
-  Zahlungsdaten sieht Tolubi nie. Lemon Squeezy schickt einen Code per E-Mail.
-</p>
-<p>
-  Gibst du den Code im Elternbereich ein, schickt die App an Lemon Squeezy (<code>api.lemonsqueezy.com</code>): den Code
-  und als Name der Freischaltung „Tolubi (Web)“. Etwa einmal im Monat, wenn das Gerät online ist, fragt die App mit dem
-  Code und der Kennung der Freischaltung nach, ob der Code noch gilt (zum Beispiel nicht erstattet wurde). Entfernst du
-  den Code auf dem Gerät, meldet die App die Freischaltung dort ab. Dabei erhält Lemon Squeezy technisch notwendig die
-  IP-Adresse des Geräts und Angaben zum Browser. Daten deines Kindes werden nicht übertragen.
-</p>
-<p>
-  Zweck ist die Erfüllung des Kaufvertrags, also die Freischaltung der gekauften Vollversion (Art. 6 Abs. 1 lit. b DSGVO).
-  Lemon Squeezy sitzt in den USA; die Übermittlung dorthin stützt sich auf [vom Anwalt zu ergänzen: etwa das EU-US Data
-  Privacy Framework oder Standardvertragsklauseln]. Ohne Code fragt die App Lemon Squeezy nie.
+  Fünf Spiele sind frei. Die Vollversion kaufen Eltern im Elternbereich (hinter dem Elterntor). Verkäufer sind wir, also
+  der im <a href="impressum.html">Impressum</a> genannte Anbieter. Daten deines Kindes werden weder beim Kauf noch bei der
+  Prüfung des Codes übertragen.
 </p>
 
-<!-- 5. Im bisherigen Abschnitt 7 "Was es nicht gibt" (dann 8): "Keine Käufe in der App." wird zu -->
+<h3>Bezahlung über Stripe</h3>
+<p>
+  Der Kauf findet nicht in der App statt. „Vollversion kaufen“ öffnet in einem neuen Fenster eine Bezahlseite von
+  <strong>Stripe</strong>. Zahlungsdienstleister ist die Stripe Payments Europe, Limited, 1 Grand Canal Street Lower,
+  Grand Canal Dock, Dublin, D02 H210, Irland. Die App selbst lädt nichts von Stripe und schickt nichts dorthin; Stripe
+  erhält erst Daten, wenn du die Bezahlseite öffnest.
+</p>
+<ul>
+  <li><strong>Welche Daten:</strong> deine E-Mail-Adresse, die gewählte Zahlungsart und die dafür nötigen Zahlungsdaten
+    (zum Beispiel Kartennummer oder Bankverbindung), je nach Zahlungsart Name und Rechnungsanschrift, Betrag, Zeitpunkt,
+    und technisch notwendig die IP-Adresse und Angaben zu Gerät und Browser. Die vollständigen Zahlungsdaten gibst du
+    nur bei Stripe ein; wir sehen sie nicht.</li>
+  <li><strong>Was wir von Stripe erhalten:</strong> die Mitteilung, dass bezahlt (oder erstattet) wurde, mit deiner
+    E-Mail-Adresse, dem Betrag, dem Zeitpunkt und Stripes Kennungen für den Kauf und die Zahlung.</li>
+  <li><strong>Zweck:</strong> den Kaufvertrag über die Vollversion abzuschließen und zu erfüllen, also die Zahlung
+    abzuwickeln und dir den Code zu schicken.</li>
+  <li><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Vertrags). Belege zum Kauf bewahren
+    wir auf, soweit Gesetze das verlangen (Art. 6 Abs. 1 lit. c DSGVO).</li>
+  <li><strong>Empfänger und Drittland:</strong> Stripe verarbeitet Daten auch in eigener Verantwortung, etwa um Betrug
+    zu verhindern und eigene gesetzliche Pflichten zu erfüllen, und kann dazu Daten an die Stripe, Inc. in den USA
+    übermitteln. [Vom Anwalt zu ergänzen: Rolle von Stripe und Grundlage der Übermittlung, etwa EU-US Data Privacy
+    Framework und Standardvertragsklauseln.] Näheres steht in der Datenschutzerklärung von Stripe:
+    <a href="https://stripe.com/de/privacy" rel="noopener noreferrer">https://stripe.com/de/privacy</a>.</li>
+</ul>
+
+<h3>Der Code und seine Prüfung</h3>
+<p>
+  Nach der Zahlung erzeugt unser Lizenzserver einen Code und wir schicken ihn an die E-Mail-Adresse, die du bei Stripe
+  angegeben hast. Kommst du nach dem Bezahlen zu Tolubi zurück, holt die App den Code mit der Kennung des Kaufs, die
+  Stripe dabei mitgibt, selbst ab und schaltet dieses Gerät frei. Sonst gibst du den Code im Elternbereich ein.
+</p>
+<ul>
+  <li><strong>Was die App dabei sendet:</strong> den Code und als Name der Freischaltung „Tolubi (Web)“. Der
+    Lizenzserver vergibt dafür eine zufällige Kennung für dieses Gerät. Etwa einmal im Monat, wenn das Gerät online ist,
+    fragt die App mit dem Code und dieser Kennung nach, ob der Code noch gilt (zum Beispiel nicht erstattet wurde).
+    Entfernst du den Code auf dem Gerät, meldet die App die Freischaltung dort ab. Ohne Code fragt die App den
+    Lizenzserver nie.</li>
+  <li><strong>Wohin:</strong> Die Anfragen gehen an unseren eigenen Server bei Hetzner (Abschnitt 6), der dabei wie bei
+    jedem Aufruf die <strong>IP-Adresse</strong> des Geräts und Angaben zum Browser erhält. Er reicht nur den Code und
+    die Kennung an unseren Lizenzserver weiter, nicht die IP-Adresse. Der Lizenzserver läuft bei Google (Google Cloud
+    Functions und die Datenbank Firestore in unserem Firebase-Projekt). [Vom Anwalt zu ergänzen: Vertragspartner, etwa
+    Google Ireland Limited, Vertrag über die Auftragsverarbeitung nach Art. 28 DSGVO, Standort – die Funktion läuft in
+    den USA – und Grundlage der Übermittlung dorthin.]</li>
+  <li><strong>Was dort gespeichert ist:</strong> zu jedem Kauf deine E-Mail-Adresse, Stripes Kennungen für Kauf und
+    Zahlung und der Zeitpunkt; zum Code ein Prüfwert (SHA-256), aus dem man den Code nicht ablesen kann, ob er gültig
+    ist, und zu jedem freigeschalteten Gerät (höchstens fünf) dessen zufällige Kennung, der Name der Freischaltung und
+    ihr Zeitpunkt. Der Code selbst liegt dort nur vorübergehend im Klartext: bis die E-Mail verschickt ist und danach
+    noch etwa einen Tag, damit die App ihn nach dem Bezahlen abholen kann.</li>
+  <li><strong>Die E-Mail mit dem Code</strong> verschicken wir über unser eigenes Postfach. [Vom Anwalt zu ergänzen:
+    E-Mail-Anbieter als Empfänger, Auftragsverarbeitung.]</li>
+  <li><strong>Zweck und Rechtsgrundlage:</strong> die gekaufte Vollversion freizuschalten und freigeschaltet zu halten,
+    also den Kaufvertrag zu erfüllen (Art. 6 Abs. 1 lit. b DSGVO); die Zugriffsprotokolle unseres Servers wie in
+    Abschnitt 6 (Art. 6 Abs. 1 lit. f DSGVO).</li>
+  <li><strong>Wie lange:</strong> [Vom Inhaber und Anwalt festzulegen: Speicherdauer der Kaufdaten und der
+    E-Mail-Adresse, gesetzliche Aufbewahrungsfristen.] Den Code auf dem Gerät löschst du im Elternbereich mit „Code auf
+    diesem Gerät entfernen“ oder mit „Alle Daten auf diesem Gerät löschen“.</li>
+</ul>
+
+<!-- 6. Im bisherigen Abschnitt 7 "Was es nicht gibt" (dann 8): "Keine Käufe in der App." wird zu -->
 <li>Keine Käufe für Kinder: Das Kind sieht keine Preise und kann nichts kaufen. Die Vollversion kaufen Eltern
   hinter dem Elterntor (Abschnitt 7).</li>

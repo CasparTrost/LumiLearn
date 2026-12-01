@@ -13,6 +13,7 @@ import AlbumScreen from './screens/AlbumScreen.jsx'
 import WardrobeScreen from './screens/WardrobeScreen.jsx'
 import ShapesScreen from './screens/ShapesScreen.jsx'
 import { LegalHost } from './components/LegalView.jsx'
+import CheckoutReturn from './components/CheckoutReturn.jsx'
 
 const slideVariants = {
   initial: { opacity: 0, y: 40, scale: 0.97 },
@@ -97,6 +98,8 @@ function Router() {
         <MusicButton style={{ position: 'fixed', top: 12, right: 12, zIndex: 50 }} />
       )}
       <LegalHost />
+      {/* back from the checkout (?kauf=…): nothing without that parameter */}
+      <CheckoutReturn />
     </>
   )
 }
