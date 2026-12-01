@@ -256,6 +256,8 @@ export default function ResultsScreen() {
     window.addEventListener('resize', measure)
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [])
+  // 52 px buttons at 0.83 were 43 px: below 0.85 they grow back to 45 px on screen
+  const tapH = fit.scale < 0.85 ? { minHeight: Math.ceil(45 / fit.scale) } : undefined
 
   return (
     <div style={{
@@ -335,18 +337,19 @@ export default function ResultsScreen() {
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: showButtons ? 1 : 0.4, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }}
           aria-hidden={!showButtons}
           style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', alignItems: 'center', pointerEvents: showButtons ? 'auto' : 'none' }}>
-          {/* beside a new shape the way on is a smaller, second button */}
-          <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal' }}>
+          {/* beside a new shape the way on is a smaller, second button. Shrunk to
+              fit a low screen, every button keeps 44 px to tap (tapH). */}
+          <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal', ...tapH }}>
             {main.art ? <TileArt mod={main.art} size={36} bare /> : main.play ? <PxIcon name="play" size={22} /> : main.icon} {main.label}
           </button>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             {secondary.map(b => (
-              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick}>
+              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick} style={tapH}>
                 {b.art ? <TileArt mod={b.art} size={28} bare /> : b.icon} {b.label}
               </button>
             ))}
             {main.onClick !== home && (
-              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite">🏠</button>
+              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite" style={tapH}>🏠</button>
             )}
           </div>
         </motion.div>

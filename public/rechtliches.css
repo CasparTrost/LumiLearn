@@ -27,7 +27,7 @@ body, :host {
   overflow-wrap: break-word;
   hyphens: auto;
   -webkit-hyphens: auto;
-  hyphenate-limit-chars: 10 4 4; /* only long words, no "ei-nem" */
+  hyphenate-limit-chars: 12 5 5; /* only long words: no "ei-nem", no "gesal-zener" */
   text-align: left;
   user-select: text;
   -webkit-user-select: text;

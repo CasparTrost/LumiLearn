@@ -71,7 +71,7 @@ export function page() {
   </p>
 
   <h2>Schriften</h2>
-${FONTS.map(f => section(f.name, `SIL Open Font License 1.1 · Datei <a href="fonts/${f.file}">fonts/${f.file}</a>`, read(join(ROOT, 'public', 'fonts', f.file)))).join('')}
+${FONTS.map(f => section(f.name, `SIL Open Font License 1.1 · Datei <code>fonts/${f.file}</code> (der Text steht hier darunter)`, read(join(ROOT, 'public', 'fonts', f.file)))).join('')}
   <h2>Programmteile</h2>
 ${PACKAGES.map(p => section(`${p.name} ${version(p.name)}`, `${esc(p.what)} · MIT-Lizenz`, read(nm(p.name, p.file)))).join('')}${section(`Vite ${version('vite')} (Hilfsfunktionen im Programm)`, 'Das Werkzeug, das Tolubi baut; ein paar kleine Hilfsfunktionen davon stecken im Programm · MIT-Lizenz', vite.core)}${section('@rollup/plugin-commonjs (über Vite)', 'Eine kleine Hilfsfunktion zum Einbinden von Programmteilen · MIT-Lizenz', vite.rollup)}
   <a class="back" href="./">← Zurück zu Tolubi</a>
