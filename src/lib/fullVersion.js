@@ -2,8 +2,11 @@
  * The free version and the full version (one-time purchase, 9,99 €).
  *
  * Five games are free, one per world; the full version opens all of them
- * for every child on this device. Bought on the web (Lemon Squeezy, the
- * merchant of record), unlocked with the licence key from the order mail.
+ * for every child on this device. Bought on the web: the seller is the
+ * operator named in the Impressum, the payment runs through Stripe (a
+ * Payment Link, lib/fullVersionConfig.js). Unlocked with the licence key
+ * from the order mail, or at once when Stripe sends the parents back to the
+ * app (completeCheckout below).
  *
  * What is kept (state.fullVersion, saved in lumilearn_save, per device,
  * never in a backup file):
@@ -13,20 +16,26 @@
  *
  * Once activated it works offline for good. When online, the key is
  * checked again at most once a month (a failed try waits a day). Only an
- * explicit "not valid" answer from Lemon Squeezy ends it — a network
+ * explicit "not valid" answer from the licence server ends it — a network
  * error, a server error or a rate limit never locks a child out.
  *
- * License API (no secret key; the docs' requests are form-encoded with
- * "Accept: application/json", which a browser sends without a CORS
- * preflight):
+ * The licence server is our own: a Firebase function of the operator,
+ * reached through the app's own server at /api/licenses (same-origin; see
+ * lib/fullVersionConfig.js). Its answers have the shape of Lemon Squeezy's
+ * License API, which this client was first written against. No secret key;
+ * the requests are form-encoded with "Accept: application/json":
  *   POST {licenseApi}/activate    license_key, instance_name → { activated, error, license_key, instance, meta }
  *   POST {licenseApi}/validate    license_key, instance_id   → { valid, error, license_key, instance, meta }
  *   POST {licenseApi}/deactivate  license_key, instance_id   → { deactivated, error, license_key, meta }
- * license_key.status: inactive | active | expired | disabled.
+ *   POST {licenseApi}/claim       session_id                 → { license_key }
+ * license_key.status: active | disabled (a full refund disables it).
+ * A code works on up to five devices.
  *
  * All of this only while the paywall is on (paywallOn below). Off, every
- * game is open, as if every device had the full version, and the License
- * API is never asked.
+ * game is open, as if every device had the full version, and the licence
+ * server is never asked — with one exception: the app opened with
+ * ?kauf=cs_… (Stripe's way back after a purchase) fetches and activates
+ * that purchase's code whether the paywall is on or not.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
 
@@ -92,7 +101,7 @@ export function cleanFullVersion(raw) {
   }
 }
 
-/** Whether to ask Lemon Squeezy again now: a month after the last answer, a day after the last try. */
+/** Whether to ask the licence server again now: a month after the last answer, a day after the last try. */
 export function needsRevalidate(fv, now) {
   if (!paywallOn() || !hasCode(fv) || fv.test) return false
   return now - (fv.lastCheck || 0) >= REVALIDATE_MS && now - (fv.lastTry || 0) >= RETRY_MS
@@ -147,7 +156,7 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
     return { ok: false, reason: /limit/i.test(err) ? 'limit' : 'invalid' }
   }
   if (!sameId(config.storeId, data.meta?.store_id) || !sameId(config.productId, data.meta?.product_id)) {
-    // a key of another Lemon Squeezy product: let its activation go again
+    // not our licence server's answer for this product: let the activation go again
     if (data.instance?.id) post('deactivate', { license_key: key, instance_id: data.instance.id }, { fetchImpl, config })
     return { ok: false, reason: 'product' }
   }
@@ -178,14 +187,97 @@ export async function revalidate(fv, { fetchImpl, now = Date.now(), config = FUL
 
 /**
  * "Code auf diesem Gerät entfernen": frees this device's activation at
- * Lemon Squeezy, so the code can be used on another device. Best effort:
- * offline it is removed here all the same. → true when Lemon Squeezy said yes.
+ * the licence server, so the code can be used on another device. Best
+ * effort: offline it is removed here all the same. → true when the server
+ * said yes.
  */
 export async function deactivate(fv, { fetchImpl, config = FULL_VERSION_CONFIG } = {}) {
   if (!paywallOn() || !hasCode(fv) || fv.test || !fv.instanceId) return false
   const { status, data } = await post('deactivate', { license_key: fv.key, instance_id: fv.instanceId }, { fetchImpl, config })
   return status >= 200 && status < 300 && data?.deactivated === true
 }
+
+/**
+ * Back from the checkout. The Payment Link sends the parents to
+ * https://tolubi.com/?kauf={CHECKOUT_SESSION_ID}; with that id the licence
+ * server hands out the code of this purchase (for a day; it is also in the
+ * order mail), and the device is unlocked without anyone typing it.
+ */
+export const CHECKOUT_PARAM = 'kauf'
+const SESSION_RE = /^cs_[A-Za-z0-9_]{8,250}$/
+// The code is made when Stripe tells the licence server about the payment,
+// usually a few seconds after the parents are sent back: ask a few times.
+export const CLAIM_TRIES = 6
+export const CLAIM_WAIT_MS = 2500
+
+/** The checkout session id in the address the app was opened with, or null. */
+export function checkoutSessionFromUrl(search) {
+  let id = null
+  try { id = new URLSearchParams(search ?? '').get(CHECKOUT_PARAM) } catch { return null }
+  return typeof id === 'string' && SESSION_RE.test(id) ? id : null
+}
+
+/** The address without the checkout parameter (path, other parameters and hash stay). */
+export function withoutCheckoutParam(href) {
+  try {
+    const url = new URL(href)
+    if (!url.searchParams.has(CHECKOUT_PARAM)) return href
+    url.searchParams.delete(CHECKOUT_PARAM)
+    return url.pathname + url.search + url.hash
+  } catch { return href }
+}
+
+/**
+ * Asks the licence server for the code of a paid checkout.
+ * → { ok: true, key } or { ok: false, reason }
+ *   reason: 'invalid' (not a session id) | 'pending' (not paid yet, or the
+ *   payment has not reached the server yet) | 'gone' (the day is over, or
+ *   refunded) | 'network' | 'server'
+ */
+export async function claim(sessionId, { fetchImpl, config = FULL_VERSION_CONFIG } = {}) {
+  if (typeof sessionId !== 'string' || !SESSION_RE.test(sessionId)) return { ok: false, reason: 'invalid' }
+  const { status, data } = await post('claim', { session_id: sessionId }, { fetchImpl, config })
+  if (!status) return { ok: false, reason: 'network' }
+  if (status === 404 && data) return { ok: false, reason: 'pending' }
+  if (status === 410) return { ok: false, reason: 'gone' }
+  if (status === 400) return { ok: false, reason: 'invalid' }
+  const key = status === 200 && typeof data?.license_key === 'string' ? cleanCode(data.license_key) : ''
+  return key ? { ok: true, key } : { ok: false, reason: 'server' }
+}
+
+/**
+ * The whole way back from the checkout: fetch the code, activate it on this
+ * device. Waits a little for a payment that has not arrived at the server.
+ * It unlocks only through a successful activation, like a typed code, and
+ * locks nothing: a failure leaves the device as it was.
+ * → { ok: true, fullVersion } or { ok: false, reason }
+ *   reason: claim's or activate's
+ */
+export async function completeCheckout(sessionId, { fetchImpl, now = Date.now(), online = true, config = FULL_VERSION_CONFIG,
+  tries = CLAIM_TRIES, waitMs = CLAIM_WAIT_MS, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  if (!online) return { ok: false, reason: 'offline' }
+  let got = { ok: false, reason: 'pending' }
+  for (let i = 0; i < tries; i++) {
+    if (i) await sleep(waitMs)
+    got = await claim(sessionId, { fetchImpl, config })
+    // only "not there yet" and a server hiccup are worth asking again
+    if (got.ok || (got.reason !== 'pending' && got.reason !== 'server')) break
+  }
+  if (!got.ok) return { ok: false, reason: got.reason }
+  // never the dev build's test code: this is a real purchase
+  return activate(got.key, { fetchImpl, now, online, config, allowTest: false })
+}
+
+/** What the parents read when they come back from the checkout. Every failure says where the code is. */
+export const CHECKOUT_DONE_TEXT = 'Danke! Alle Spiele sind jetzt auf diesem Gerät offen. Den Code für weitere Geräte bekommst du per E-Mail.'
+const BY_MAIL = ' Der Code kommt auch per E-Mail: im Elternbereich unter „Vollversion“ bei „Code eingeben“ eintragen.'
+export const CHECKOUT_FAIL_TEXT = {
+  pending: 'Die Zahlung ist bei uns noch nicht angekommen. Das kann einen Moment dauern, bei manchen Zahlungsarten auch ein paar Tage.' + BY_MAIL,
+  limit: 'Der Code ist schon auf zu vielen Geräten aktiv und konnte hier nicht freigeschaltet werden.' + BY_MAIL,
+  offline: 'Das Gerät ist gerade ohne Internet, deshalb konnte es nicht gleich freigeschaltet werden.' + BY_MAIL,
+  other: 'Das Freischalten hat gerade nicht von selbst geklappt.' + BY_MAIL,
+}
+export const checkoutFailText = reason => CHECKOUT_FAIL_TEXT[reason] ?? CHECKOUT_FAIL_TEXT.other
 
 /** What the parent area says when a code was not taken. */
 export const REASON_TEXT = {

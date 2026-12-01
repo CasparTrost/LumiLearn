@@ -15,9 +15,10 @@ import { hasFullVersion, isFree, activate, deactivate, paywallOn, REASON_TEXT, T
 
 // ⚠️ ENTWURF — vom Anwalt zu prüfen. Ausdrückliche Zustimmung und
 // Bestätigung der Kenntnis vom Erlöschen des Widerrufsrechts bei digitalen
-// Inhalten (§ 356 Abs. 5 BGB). Lemon Squeezy ist als Merchant of Record der
-// Verkäufer: ob diese Erklärung hier, im Checkout oder in beiden stehen
-// muss und wem gegenüber sie abzugeben ist, klärt der Anwalt.
+// Inhalten (§ 356 Abs. 5 BGB). Verkäufer ist der Anbieter aus dem Impressum,
+// bezahlt wird auf einer Seite von Stripe (Payment Link): ob diese Erklärung
+// hier, im Checkout (als Pflichtfeld am Payment Link) oder in beiden stehen
+// muss und wie sie nachgewiesen wird, klärt der Anwalt.
 export const WAIVER_TEXT_DRAFT =
   'Ich stimme ausdrücklich zu, dass die Vollversion sofort nach dem Kauf freigeschaltet wird, also vor Ablauf der ' +
   'Widerrufsfrist. Mir ist bekannt, dass ich damit mein Widerrufsrecht verliere.'
@@ -147,7 +148,8 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
                 Vollversion kaufen
               </button>
               <div id="fv-buy-note" style={SMALL}>
-                Der Kauf öffnet sich in einem neuen Fenster bei Lemon Squeezy, unserem Händler für die Bezahlung. Den Code schickt Lemon Squeezy per E-Mail.
+                Verkäufer ist der Anbieter von Tolubi (siehe Impressum). Bezahlt wird in einem neuen Fenster auf einer Seite des Zahlungsdienstes Stripe.
+                Den Code bekommst du danach von uns per E-Mail; kommst du nach dem Bezahlen zu Tolubi zurück, wird dieses Gerät gleich freigeschaltet.
               </div>
             </div>
           ) : (
