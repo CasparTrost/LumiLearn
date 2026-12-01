@@ -3,7 +3,7 @@ import * as narrator from './narrator.js'
 import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
 import { ENGLISH_ENABLED } from './i18n.js'
 import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
-import { isLocked, hasFullVersion, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
+import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
@@ -454,7 +454,7 @@ export function reducer(state, action) {
     // that unlocks counts here.
     case 'FULL_VERSION_SET': {
       const fv = cleanFullVersion(action.payload)
-      if (!hasFullVersion(fv)) return state
+      if (!hasCode(fv)) return state
       return { ...state, fullVersion: fv, lockedGame: null, profiles: replanAll(state.profiles, fv) }
     }
 
@@ -466,13 +466,13 @@ export function reducer(state, action) {
     // for only: removed or changed in the meantime, the answer is old.
     case 'FULL_VERSION_CHECKED': {
       const { key, outcome, fullVersion } = action.payload ?? {}
-      if (!hasFullVersion(state.fullVersion) || state.fullVersion.key !== key) return state
+      if (!hasCode(state.fullVersion) || state.fullVersion.key !== key) return state
       if (outcome === 'revoked') {
         const fv = cleanFullVersion(fullVersion) ?? { revokedAt: new Date().toISOString() }
         return { ...state, fullVersion: fv, profiles: replanAll(state.profiles, fv) }
       }
       const fv = cleanFullVersion(fullVersion)
-      return hasFullVersion(fv) ? { ...state, fullVersion: fv } : state
+      return hasCode(fv) ? { ...state, fullVersion: fv } : state
     }
 
     // Lumis Kleiderschrank: a tap on a thing puts it on, a second tap takes

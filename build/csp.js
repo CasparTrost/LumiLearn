@@ -18,6 +18,9 @@
  * exception is the full version's licence check (lib/fullVersion.js): the
  * License API's origin from lib/fullVersionConfig.js, in connect-src only,
  * and none when it is routed through the app's own server ('/api/…').
+ * It stays allowed while the paywall is off (FULL_VERSION_CONFIG.paywall):
+ * the app asks it only with the paywall on, and the smoke test turns the
+ * paywall on for its device to try the licence check on the real build.
  * frame-ancestors only works as a header (not possible on GitHub Pages).
  */
 import { FULL_VERSION_CONFIG } from '../src/lib/fullVersionConfig.js'

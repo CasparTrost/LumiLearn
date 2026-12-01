@@ -23,8 +23,35 @@
  *   POST {licenseApi}/validate    license_key, instance_id   → { valid, error, license_key, instance, meta }
  *   POST {licenseApi}/deactivate  license_key, instance_id   → { deactivated, error, license_key, meta }
  * license_key.status: inactive | active | expired | disabled.
+ *
+ * All of this only while the paywall is on (paywallOn below). Off, every
+ * game is open, as if every device had the full version, and the License
+ * API is never asked.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
+
+/**
+ * A device can turn the paywall on for itself (the smoke test does, against
+ * the production build), never off: so the key is harmless where the
+ * config switches the paywall on for everyone.
+ */
+export const PAYWALL_KEY = 'lumilearn_paywall'
+let forced = null
+
+/**
+ * Whether there is a paywall at all: FULL_VERSION_CONFIG.paywall, or the
+ * device's test override. Everything that locks a game or speaks of the
+ * full version asks this (through hasFullVersion, isLocked, playableOnly,
+ * needsRevalidate, the parent area's panel), and nothing else.
+ */
+export function paywallOn() {
+  if (forced !== null) return forced
+  if (FULL_VERSION_CONFIG.paywall === true) return true
+  try { return globalThis.localStorage?.getItem(PAYWALL_KEY) === '1' } catch { return false }
+}
+
+/** Unit tests only: true or false sets the switch, null gives it back to the config and the device. */
+export function setPaywallForTests(on) { forced = on == null ? null : !!on }
 
 /** The free games: one per world. */
 export const FREE_GAMES = ['number-intro', 'letter-intro', 'shapes-land', 'emotions', 'coloring']
@@ -41,7 +68,10 @@ const TIMEOUT_MS = 12000
 export const TEST_CODE = import.meta.env?.DEV ? 'LUMI-TEST-VOLLVERSION' : null
 
 export const isFree = id => FREE.has(id)
-export const hasFullVersion = fv => !!(fv && typeof fv.key === 'string' && fv.key && !fv.revokedAt)
+/** Whether a code was entered on this device and still holds (the paywall aside). */
+export const hasCode = fv => !!(fv && typeof fv.key === 'string' && fv.key && !fv.revokedAt)
+/** Whether every game is open: with a code, or without a paywall. */
+export const hasFullVersion = fv => !paywallOn() || hasCode(fv)
 export const isLocked = (id, fv) => !isFree(id) && !hasFullVersion(fv)
 /** The games of a list that can be played with this entitlement. */
 export const playableOnly = (mods, fv) => (hasFullVersion(fv) ? mods : mods.filter(m => isFree(m.id)))
@@ -64,7 +94,7 @@ export function cleanFullVersion(raw) {
 
 /** Whether to ask Lemon Squeezy again now: a month after the last answer, a day after the last try. */
 export function needsRevalidate(fv, now) {
-  if (!hasFullVersion(fv) || fv.test) return false
+  if (!paywallOn() || !hasCode(fv) || fv.test) return false
   return now - (fv.lastCheck || 0) >= REVALIDATE_MS && now - (fv.lastTry || 0) >= RETRY_MS
 }
 
@@ -134,7 +164,7 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
  * nothing clear) keeps the full version and only notes the try.
  */
 export async function revalidate(fv, { fetchImpl, now = Date.now(), config = FULL_VERSION_CONFIG } = {}) {
-  if (!hasFullVersion(fv) || fv.test) return { outcome: 'valid', fullVersion: fv }
+  if (!hasCode(fv) || fv.test) return { outcome: 'valid', fullVersion: fv }
   const fields = { license_key: fv.key, ...(fv.instanceId ? { instance_id: fv.instanceId } : {}) }
   const { status, data } = await post('validate', fields, { fetchImpl, config })
   const tried = { ...fv, lastTry: now }
@@ -152,7 +182,7 @@ export async function revalidate(fv, { fetchImpl, now = Date.now(), config = FUL
  * offline it is removed here all the same. → true when Lemon Squeezy said yes.
  */
 export async function deactivate(fv, { fetchImpl, config = FULL_VERSION_CONFIG } = {}) {
-  if (!hasFullVersion(fv) || fv.test || !fv.instanceId) return false
+  if (!paywallOn() || !hasCode(fv) || fv.test || !fv.instanceId) return false
   const { status, data } = await post('deactivate', { license_key: fv.key, instance_id: fv.instanceId }, { fetchImpl, config })
   return status >= 200 && status < 300 && data?.deactivated === true
 }

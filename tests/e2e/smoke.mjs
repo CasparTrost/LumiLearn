@@ -2,12 +2,16 @@
 // Fresh child on a phone through onboarding; every game opened at phone,
 // tablet and desktop size; one game played to the results; Lumi's ideas to the sticker; Lumi's
 // wardrobe and Lumi dressed in a game; Lumi's shape chosen on the ring and shown everywhere; the app and
-// unopened games started again without a network; the free version (locked
-// games ask for Mama or Papa, the free ones play, no price anywhere a child
-// looks) and the full version unlocked with a code in the parent area.
+// unopened games started again without a network; the app as it ships
+// (no paywall: every game open, no padlock, no "Vollversion" in the parent
+// area); the free version (locked games ask for Mama or Papa, the free ones
+// play, no price anywhere a child looks) and the full version unlocked with
+// a code in the parent area.
 // Fails on page errors, pictures that don't load, sideways scrolling and
-// buttons off the screen. The runs before the free version's play with the
-// full version on (a code entered on this device).
+// buttons off the screen. Every run tests the build as it ships, without a
+// paywall (FULL_VERSION_CONFIG.paywall false) and so without any padlock;
+// only the runs of the free and the full version (9, 9b, 10) turn the
+// paywall on for their device (localStorage.lumilearn_paywall = '1').
 //
 //   URL=http://localhost:4173/LumiLearn/ node tests/e2e/smoke.mjs
 // CHROMIUM=/path/to/chrome uses a browser other than Playwright's own.
@@ -20,9 +24,7 @@ import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 
 const URL = process.env.URL ?? 'http://localhost:4173/LumiLearn/'
 const SIZES = { phone: [360, 740], tablet: [1024, 768], desktop: [1440, 900] }
-// the full version, entered on this device and checked just now (no check at the start)
-const FULL = { key: 'SMOKE-TEST-KEY', instanceId: 'smoke', activatedAt: new Date().toISOString(), lastCheck: Date.now(), lastTry: Date.now() }
-const save = { version: 2, language: 'de', activeProfileId: 'p1', settings: { parentPin: '1234', pinIsDefault: true }, fullVersion: FULL,
+const save = { version: 2, language: 'de', activeProfileId: 'p1', settings: { parentPin: '1234', pinIsDefault: true },
   profiles: { p1: { id: 'p1', name: 'Mia', age: 7, avatar: '🦊', progress: {}, streak: { count: 0, lastDate: null },
     dailyMission: { date: null, missions: [], completedIds: [] }, lastPlayed: null,
     // Lumi chosen (the chick): the free first choice would open by itself
@@ -41,11 +43,14 @@ const mute = () => {
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {})
 const problems = []
 
-async function newPage([w, h], seed) {
+// paywall: this device turns the paywall on (the free and the full version's runs)
+async function newPage([w, h], seed, { paywall = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000 })
   await ctx.addInitScript(mute)
+  if (paywall) await ctx.addInitScript(() => localStorage.setItem('lumilearn_paywall', '1'))
   if (seed) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lumilearn_save', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(seed))
   const page = await ctx.newPage()
+  page.paywall = paywall
   page.errors = []
   page.on('pageerror', e => page.errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()) })
@@ -66,6 +71,11 @@ async function check(page, where) {
   if (r.sideways) problems.push(`${where}: scrolls sideways`)
   if (r.off.length) problems.push(`${where}: off screen: ${r.off.join(', ')}`)
   if (r.broken.length) problems.push(`${where}: pictures not loading: ${r.broken.join(', ')}`)
+  // the app as it ships has no paywall: nothing locked, anywhere
+  if (!page.paywall) {
+    const locks = await page.locator('[data-lock-badge], [data-locked], [data-locked-game], #vollversion').count()
+    if (locks) problems.push(`${where}: ${locks} padlock(s) or a "Vollversion" without the paywall`)
+  }
 }
 
 async function measure(page) {
@@ -978,6 +988,7 @@ const TITLE = Object.fromEntries(MODULES.map(m => [m.id, m.title]))
 const FREE_TITLES = FREE_GAMES.map(id => TITLE[id])
 const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const freeSave = () => { const s = structuredClone(save); delete s.fullVersion; return s }
+const PAYWALL = { paywall: true }
 async function childSeesNoPrice(page, where) {
   const text = await page.evaluate(() => document.body.innerText)
   const m = text.match(PRICEY)
@@ -990,9 +1001,49 @@ async function passGate(page) {
   await page.getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Später' }).click(); await page.waitForTimeout(900)
 }
+// 8b. The app as it ships, without the paywall: all 24 games play from the
+// home screen, none locked, no price; the parent area has no "Vollversion",
+// nothing about buying and no Lemon Squeezy, and nothing asks the License API
+for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
+  const where = `no paywall (${size})`
+  const page = await newPage(dim, freeSave())
+  const asked = []
+  page.on('request', r => { if (r.url().includes('lemonsqueezy') || r.url().includes('/licenses/')) asked.push(r.url()) })
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await check(page, `${where} home`)
+    await childSeesNoPrice(page, `${where} home`)
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Lumis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    if (playable.sort().join() !== MODULES.map(m => m.title).sort().join()) problems.push(`${where}: playable on the home screen: ${playable.length} of ${MODULES.length}`)
+    if (labels.some(l => / Noch zu$/.test(l))) problems.push(`${where}: a game says "Noch zu"`)
+    // a game of the full version starts at once
+    await page.getByRole('button', { name: /^Lumi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+    if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: Lumi-Labyrinth did not start`)
+    else {
+      await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
+      await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(800)
+    }
+    // the parent area
+    await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
+    await passGate(page)
+    await check(page, `${where} parent area`)
+    const text = await page.evaluate(() => document.body.innerText)
+    const m = text.match(/Vollversion|Lemon Squeezy|€|kaufen|Freischalten|Code der/i)
+    if (m) problems.push(`${where}: the parent area says "${m[0]}"`)
+    if (!text.includes('schickt nichts an andere Server')) problems.push(`${where}: the parent area lacks "schickt nichts an andere Server"`)
+    if (await page.locator('#vollversion').count()) problems.push(`${where}: a "Vollversion" section`)
+    if (asked.length) problems.push(`${where}: asked the License API: ${asked.join(', ')}`)
+    const flag = await page.evaluate(() => localStorage.getItem('lumilearn_paywall'))
+    if (flag !== null) problems.push(`${where}: lumilearn_paywall is set (${flag})`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
 for (const [size, dim] of Object.entries(SIZES)) {
   const where = `free version (${size})`
-  const page = await newPage(dim, freeSave())
+  const page = await newPage(dim, freeSave(), PAYWALL)
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await check(page, `${where} home`)
@@ -1038,7 +1089,7 @@ for (const [size, dim] of Object.entries(SIZES)) {
 // game, and still no price
 {
   const where = 'free version results'
-  const page = await newPage(SIZES.phone, freeSave())
+  const page = await newPage(SIZES.phone, freeSave(), PAYWALL)
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await page.getByRole('button', { name: /^Zahlen entdecken, Level/ }).last().click()
@@ -1059,7 +1110,7 @@ for (const [size, dim] of Object.entries(SIZES)) {
 // games open at once. A wrong code says so and unlocks nothing.
 for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
   const where = `full version (${size})`
-  const page = await newPage(dim, freeSave())
+  const page = await newPage(dim, freeSave(), PAYWALL)
   const asked = []
   await page.context().route(`${FULL_VERSION_CONFIG.licenseApi.replace(/^\//, '**/')}/**`, async route => {
     const body = Object.fromEntries(new URLSearchParams(route.request().postData() ?? ''))

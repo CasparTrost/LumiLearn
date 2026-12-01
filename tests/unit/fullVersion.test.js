@@ -1,17 +1,23 @@
 // The free version and the full version (lib/fullVersion.js): which games
 // are free, every way into a game gated, the code activated (and what a
 // failure says), the monthly check that never locks a child out on a
-// network error, and a backup without the code.
-import { describe, it, expect, vi } from 'vitest'
+// network error, and a backup without the code. All of it with the paywall
+// on (it is off by default until the shop exists); at the end, the app
+// without the paywall and the device override that can only turn it on.
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   FREE_GAMES, isFree, isLocked, hasFullVersion, playableOnly, cleanFullVersion, needsRevalidate,
   activate, revalidate, deactivate, cleanCode, REVALIDATE_MS, RETRY_MS, DAY_MS, TEST_CODE, REASON_TEXT,
+  paywallOn, setPaywallForTests, hasCode, PAYWALL_KEY,
 } from '../../src/lib/fullVersion.js'
+import FullVersionPanel from '../../src/components/FullVersionPanel.jsx'
 import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
-import { reducer, migrateToV2, initialState, saveData, backupData, todayStr } from '../../src/AppContext.jsx'
+import { reducer, migrateToV2, initialState, saveData, backupData, todayStr, AppContext } from '../../src/AppContext.jsx'
 import { MODULES, WORLDS, recommend, playableModules } from '../../src/modules.js'
 import { planJourney } from '../../src/lib/learning.js'
 import { startStop } from '../../src/lib/journeyNav.js'
@@ -31,6 +37,14 @@ const LOCKED_IDS = MODULES.map(m => m.id).filter(id => !FREE_GAMES.includes(id))
 // a fetch that answers like the License API
 const answer = (status, body) => vi.fn(async () => ({ status, ok: status < 300, json: async () => body }))
 const meta = { store_id: 11, product_id: 22, variant_id: 33 }
+
+// the panel as the parent area renders it
+const renderPanel = (fullVersion = null) => renderToStaticMarkup(
+  createElement(AppContext.Provider, { value: { state: stateWith(fullVersion), dispatch: () => {} } }, createElement(FullVersionPanel, {})))
+
+// everything above the last describe: the paywall on
+beforeAll(() => setPaywallForTests(true))
+afterAll(() => setPaywallForTests(null))
 
 describe('the free games', () => {
   it('are five, one per world, the ones the owner chose', () => {
@@ -354,5 +368,105 @@ describe('no price and no buying on the child\'s side', () => {
   })
   it('the shop is not set up yet: no checkout URL, so no buy button', () => {
     expect(FULL_VERSION_CONFIG.checkoutUrl).toBe('')
+  })
+})
+
+describe('without the paywall (the default until the shop exists)', () => {
+  // the real switch: the config and the device, no test helper
+  beforeEach(() => setPaywallForTests(null))
+  afterEach(() => setPaywallForTests(true))
+
+  it('is off by default', () => {
+    expect(FULL_VERSION_CONFIG.paywall).toBe(false)
+    expect(paywallOn()).toBe(false)
+  })
+  it('nothing is locked and every game is suggested, without any code', () => {
+    for (const m of MODULES) expect(isLocked(m.id, null), m.id).toBe(false)
+    expect(hasFullVersion(null)).toBe(true)
+    expect(hasCode(null)).toBe(false)
+    expect(playableOnly(MODULES, null)).toHaveLength(24)
+    expect(playableModules(kid('p1'), null)).toHaveLength(24)
+    const s = stateWith(null)
+    for (const id of LOCKED_IDS) {
+      const r = reducer(s, { type: 'START_GAME', payload: { moduleId: id, level: 1 } })
+      expect(r.screen, id).toBe('game')
+      expect(r.lockedGame).toBe(null)
+    }
+    const picks = recommend({ progress: {}, profile: kid('p1', { age: 7 }), count: 6 }).map(p => p.mod.id)
+    expect(picks.some(id => !FREE_GAMES.includes(id))).toBe(true)
+    // today's ideas from all games
+    const seen = new Set()
+    for (const age of [4, 5, 6, 7]) {
+      const d = reducer(stateWith(null, { p1: kid('p1', { age }) }), { type: 'ENSURE_DAILY_MISSION' })
+      for (const st of d.profiles.p1.journey.stops) if (st.moduleId) seen.add(st.moduleId)
+    }
+    expect([...seen].some(id => !FREE_GAMES.includes(id))).toBe(true)
+    // and the parents may switch off every free game (one game stays, as before)
+    let h = stateWith(null)
+    for (const id of FREE_GAMES) h = reducer(h, { type: 'SET_GAME_HIDDEN', payload: { id, hidden: true, profileId: 'p1' } })
+    expect(FREE_GAMES.every(id => h.profiles.p1.hiddenGames.includes(id))).toBe(true)
+  })
+  it('the parent area has no "Vollversion" section, and nothing about buying', () => {
+    expect(renderPanel(null)).toBe('')
+    expect(renderPanel(FULL)).toBe('')
+    // with the paywall on it is there (the same component)
+    setPaywallForTests(true)
+    const on = renderPanel(null)
+    expect(on).toMatch(/id="vollversion"/)
+    expect(on).toMatch(/Vollversion/)
+  })
+  it('the License API is never asked', async () => {
+    expect(needsRevalidate({ ...FULL, lastCheck: 0, lastTry: 0 }, NOW)).toBe(false)
+    const fetchImpl = answer(200, { deactivated: true })
+    expect(await deactivate(FULL, { fetchImpl })).toBe(false)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+  it('the parent area\'s texts are the ones from before (Lemon Squeezy only with the paywall)', () => {
+    const parent = read('src/screens/ParentScreen.jsx')
+    expect(parent).toContain(": 'LumiLearn speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'")
+    expect(parent).toContain("{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}")
+  })
+})
+
+describe('the device override (tests only)', () => {
+  const store = {}
+  const fake = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) }, removeItem: k => { delete store[k] } }
+  let had
+  beforeEach(() => {
+    setPaywallForTests(null)
+    had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', { value: fake, configurable: true, writable: true })
+    for (const k of Object.keys(store)) delete store[k]
+  })
+  afterEach(() => {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage
+    FULL_VERSION_CONFIG.paywall = false
+    setPaywallForTests(true)
+  })
+
+  it('lumilearn_paywall = "1" turns the paywall on for this device', () => {
+    expect(PAYWALL_KEY).toBe('lumilearn_paywall')
+    expect(paywallOn()).toBe(false)
+    fake.setItem(PAYWALL_KEY, '1')
+    expect(paywallOn()).toBe(true)
+    expect(isLocked('maze', null)).toBe(true)
+    expect(playableOnly(MODULES, null)).toHaveLength(5)
+    expect(renderPanel(null)).toMatch(/id="vollversion"/)
+    // anything else does nothing
+    for (const v of ['0', 'true', 'on', '']) { fake.setItem(PAYWALL_KEY, v); expect(paywallOn(), v).toBe(false) }
+  })
+  it('it can only turn the paywall on, never off', () => {
+    FULL_VERSION_CONFIG.paywall = true
+    expect(paywallOn()).toBe(true)
+    for (const v of ['0', 'false', 'off', '']) { fake.setItem(PAYWALL_KEY, v); expect(paywallOn(), v).toBe(true) }
+    fake.removeItem(PAYWALL_KEY)
+    expect(paywallOn()).toBe(true)
+    expect(isLocked('maze', null)).toBe(true)
+  })
+  it('a browser that refuses storage: the config decides', () => {
+    Object.defineProperty(globalThis, 'localStorage', { get() { throw new Error('blocked') }, configurable: true })
+    expect(paywallOn()).toBe(false)
+    FULL_VERSION_CONFIG.paywall = true
+    expect(paywallOn()).toBe(true)
   })
 })

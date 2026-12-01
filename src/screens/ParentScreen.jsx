@@ -17,7 +17,7 @@ import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
 import { albumDeleteProfile } from '../lib/album.js'
 import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
-import { deactivate, hasFullVersion, isFree, FREE_GAMES } from '../lib/fullVersion.js'
+import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
 
 // The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the app
 const LEGAL = [
@@ -177,7 +177,7 @@ export default function ParentScreen({ onClose, focus = null }) {
   // data of the children (lib/deviceData.js).
   const wipeAll = () => setConfirm({
     title: 'Alle Daten auf diesem Gerät löschen?',
-    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet LumiLearn wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet LumiLearn wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
     yesLabel: 'Alles löschen',
     onYes: async () => {
       // the code's activation on this device is let go first (best effort)
@@ -324,7 +324,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           </div>
         </div>
 
-        {/* Vollversion: what it holds, the price, buying, the code */}
+        {/* Vollversion: what it holds, the price, buying, the code (only with the paywall on) */}
         <FullVersionPanel ref={fullRef} onToast={showToast} onConfirm={setConfirm} />
 
         {/* Lernbericht des gewählten Kindes */}
@@ -466,7 +466,7 @@ export default function ParentScreen({ onClose, focus = null }) {
         {/* Sicherung */}
         <div className="px-panel" style={SECTION}>
           <div style={H2}>💾 Sicherung</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät. Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier, nicht die Eltern-PIN und nicht den Code der Vollversion.</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät. Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.</div>
           <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
@@ -537,7 +537,9 @@ export default function ParentScreen({ onClose, focus = null }) {
         <div className="px-panel" style={SECTION}>
           <div style={H2}>Rechtliches</div>
           <div style={{ ...SMALL, marginBottom:10 }}>
-            LumiLearn speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.
+            {paywallOn()
+              ? 'LumiLearn speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.'
+              : 'LumiLearn speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
           </div>
           <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {LEGAL.map(([file, label]) => (

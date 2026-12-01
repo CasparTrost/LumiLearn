@@ -3,13 +3,14 @@ import { useApp } from '../AppContext.jsx'
 import { PxIcon } from './PixelUI.jsx'
 import { WORLDS, MODULES } from '../modules.js'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
-import { hasFullVersion, isFree, activate, deactivate, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
+import { hasFullVersion, isFree, activate, deactivate, paywallOn, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
 
 /**
  * "Vollversion" in the parent area (only there: behind the parent gate).
  * What it holds, the price, the buy button (once the shop is set up,
  * lib/fullVersionConfig.js) after the consent to the start before the end
  * of the withdrawal period, the code from the order mail, and the status.
+ * Nothing at all while the paywall is off (lib/fullVersionConfig.js).
  */
 
 // ⚠️ ENTWURF — vom Anwalt zu prüfen. Ausdrückliche Zustimmung und
@@ -32,7 +33,7 @@ const longDate = iso => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('de-DE', { day:'numeric', month:'long', year:'numeric' })
 }
 
-const FullVersionPanel = forwardRef(function FullVersionPanel({ onToast, onConfirm }, ref) {
+const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
   const { state, dispatch } = useApp()
   const fv = state.fullVersion
   const full = hasFullVersion(fv)
@@ -177,6 +178,11 @@ const FullVersionPanel = forwardRef(function FullVersionPanel({ onToast, onConfi
       )}
     </div>
   )
+})
+
+// no paywall: no section, nothing about buying
+const FullVersionPanel = forwardRef(function FullVersionPanel(props, ref) {
+  return paywallOn() ? <Panel {...props} ref={ref} /> : null
 })
 
 export default FullVersionPanel

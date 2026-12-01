@@ -35,6 +35,14 @@
  * "own server only".)
  */
 export const FULL_VERSION_CONFIG = {
+  // The paywall itself. false: every game is open for every child, no
+  // padlocks, no "Vollversion" in the parent area, no licence check: the
+  // app as it was before the free and the full version. Set it to true only
+  // once the shop is live and the Datenschutzerklärung has its section on
+  // Lemon Squeezy (draft: legal-drafts/datenschutz-vollversion.html).
+  // For tests a device can turn it on (never off) with
+  // localStorage.lumilearn_paywall = '1' (lib/fullVersion.js paywallOn).
+  paywall: false,
   // https://<store>.lemonsqueezy.com/buy/<uuid> — empty: "bald erhältlich"
   checkoutUrl: '',
   // checked against the answer's meta.store_id / meta.product_id when a
