@@ -22,7 +22,8 @@
     <ul>
       <li>Alles, was LumiLearn über dein Kind speichert, bleibt <strong>auf diesem Gerät</strong>, im Browser. Wir bekommen davon nichts.</li>
       <li>Es gibt <strong>kein Konto</strong>, keine Anmeldung, <strong>keine Werbung</strong>, <strong>kein Tracking</strong>, keine Analyse-Dienste und <strong>keine Cookies</strong>.</li>
-      <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Andere Server fragt sie nicht.</li>
+      <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Einzige Ausnahme: Gibst du im Elternbereich
+        einen Code für die Vollversion ein, prüft die App ihn bei Lemon Squeezy (Abschnitt 7).</li>
       <li>Ein eigenes Foto im Mal-Atelier gibt es nur nach dem Elterntor. Es wird auf dem Gerät in eine Linienzeichnung umgewandelt und nirgends hochgeladen.</li>
       <li>Löschen kannst du alles selbst, im Elternbereich.</li>
     </ul>
@@ -55,7 +56,9 @@
           fünf Wochen und welches Spiel zuletzt gespielt wurde.<br />
           Dazu die Einstellungen aus dem Elternbereich: Lautstärke, Spielzeit-Grenze, ausgeblendete Spiele und die
           Eltern-PIN. Die PIN wird nicht selbst gespeichert, nur ein gesalzener Prüfwert (SHA-256), aus dem man sie nicht
-          ablesen kann.
+          ablesen kann.<br />
+          Mit der Vollversion außerdem: der Code aus der Kauf-E-Mail, die Kennung dieser Freischaltung bei Lemon Squeezy,
+          wann sie freigeschaltet und wann sie zuletzt geprüft wurde (Abschnitt 7).
         </td>
       </tr>
       <tr>
@@ -128,7 +131,7 @@
   <h2>5. Sicherung</h2>
   <p>
     Im Elternbereich kannst du eine Sicherung herunterladen: eine Datei mit den Kindern und ihren Spielständen. Sie
-    enthält die Eltern-PIN nicht und auch nicht die Bilder im Mal-Atelier. Die Datei liegt danach bei dir; wohin du sie
+    enthält die Eltern-PIN nicht, nicht den Code der Vollversion und auch nicht die Bilder im Mal-Atelier. Die Datei liegt danach bei dir; wohin du sie
     kopierst, entscheidest du. Beim Laden einer Sicherung bleibt die Eltern-PIN des Geräts.
   </p>
 
@@ -147,16 +150,39 @@
     Eine Übermittlung in Länder außerhalb der EU findet nicht statt.
   </p>
 
-  <h2>7. Was es nicht gibt</h2>
+  <!-- ENTWURF (Vollversion, Dezember 2026): Abschnitt 7 vom Anwalt prüfen lassen, vor allem die
+       Rechtsgrundlage und die Übermittlung in die USA (Lemon Squeezy, LLC). -->
+  <h2>7. Vollversion: Kauf und Code-Prüfung</h2>
+  <p>
+    Fünf Spiele sind frei. Die Vollversion kaufen Eltern im Elternbereich (hinter dem Elterntor). Der Kauf findet nicht in
+    der App statt, sondern auf einer Seite von <strong>Lemon Squeezy, LLC</strong> (USA), die als Händler den Verkauf und
+    die Bezahlung abwickelt („Merchant of Record“). Für den Kauf gilt die Datenschutzerklärung von Lemon Squeezy;
+    Zahlungsdaten sieht LumiLearn nie. Lemon Squeezy schickt einen Code per E-Mail.
+  </p>
+  <p>
+    Gibst du den Code im Elternbereich ein, schickt die App an Lemon Squeezy (<code>api.lemonsqueezy.com</code>): den Code
+    und als Name der Freischaltung „LumiLearn (Web)“. Etwa einmal im Monat, wenn das Gerät online ist, fragt die App mit dem
+    Code und der Kennung der Freischaltung nach, ob der Code noch gilt (zum Beispiel nicht erstattet wurde). Entfernst du
+    den Code auf dem Gerät, meldet die App die Freischaltung dort ab. Dabei erhält Lemon Squeezy technisch notwendig die
+    IP-Adresse des Geräts und Angaben zum Browser. Daten deines Kindes werden nicht übertragen.
+  </p>
+  <p>
+    Zweck ist die Erfüllung des Kaufvertrags, also die Freischaltung der gekauften Vollversion (Art. 6 Abs. 1 lit. b DSGVO).
+    Lemon Squeezy sitzt in den USA; die Übermittlung dorthin stützt sich auf [vom Anwalt zu ergänzen: etwa das EU-US Data
+    Privacy Framework oder Standardvertragsklauseln]. Ohne Code fragt die App Lemon Squeezy nie.
+  </p>
+
+  <h2>8. Was es nicht gibt</h2>
   <ul>
     <li>Keine Schriften, Skripte oder Bilder von anderen Servern (auch nicht von Google): alles kommt mit der App.</li>
     <li>Keine Analyse- oder Statistik-Dienste, keine Werbung, keine Social-Media-Knöpfe, keine Fehlerberichte an uns.</li>
     <li>Keine Konten, keine E-Mail-Adresse, kein Geburtsdatum.</li>
     <li>Lumis Stimme besteht aus Aufnahmen, die mit der App kommen. Es wird kein Text an einen Sprachdienst geschickt.</li>
-    <li>Keine Käufe in der App.</li>
+    <li>Keine Käufe für Kinder: Das Kind sieht keine Preise und kann nichts kaufen. Die Vollversion kaufen Eltern
+      hinter dem Elterntor (Abschnitt 7).</li>
   </ul>
 
-  <h2>8. Deine Rechte</h2>
+  <h2>9. Deine Rechte</h2>
   <p>
     Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
     Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Weil die Daten deines Kindes nur
@@ -168,7 +194,7 @@
     der Sächsischen Datenschutz- und Transparenzbeauftragten, Devrientstraße 5, 01067 Dresden (<a href="https://www.datenschutz.sachsen.de">www.datenschutz.sachsen.de</a>).
   </p>
 
-  <h2>9. Kinder</h2>
+  <h2>10. Kinder</h2>
   <p>
     LumiLearn ist für Kinder von 4 bis 7 Jahren gemacht und wird von den Eltern eingerichtet. Wir erheben keine Daten
     von Kindern: Was die App speichert, bleibt auf dem Gerät der Familie.

@@ -161,11 +161,19 @@ export function planJourney({ mods, progress = {}, age = 5, maxLevels = {}, toda
   return stops
 }
 
-/** The journey stored for today, or a new one. */
+/** Whether a stored journey leads to a game that is locked now (ctx.locked, the free version). */
+export const journeyHasLocked = (j, locked) => !!locked && (j?.stops ?? []).some(st => st.moduleId && locked(st.moduleId))
+
+/**
+ * The journey stored for today, or a new one. A journey of today that
+ * leads to a locked game (the full version's code was removed on this
+ * device) is planned again; a sticker already won today stays won.
+ */
 export function journeyFor(profile, ctx) {
   const j = profile?.journey
-  if (j?.date === ctx.today && Array.isArray(j.stops) && j.stops.length) return j
-  return { date: ctx.today, stops: planJourney({ ...ctx, progress: profile?.progress ?? {}, age: profile?.age ?? 5 }), done: [], chest: null }
+  if (j?.date === ctx.today && Array.isArray(j.stops) && j.stops.length && !journeyHasLocked(j, ctx.locked)) return j
+  const chest = j?.date === ctx.today ? j.chest ?? null : null
+  return { date: ctx.today, stops: planJourney({ ...ctx, progress: profile?.progress ?? {}, age: profile?.age ?? 5 }), done: [], chest }
 }
 
 /** Index of the first stop not done yet, or -1 when the journey is over. */

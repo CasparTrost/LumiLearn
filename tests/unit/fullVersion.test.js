@@ -1,0 +1,347 @@
+// The free version and the full version (lib/fullVersion.js): which games
+// are free, every way into a game gated, the code activated (and what a
+// failure says), the monthly check that never locks a child out on a
+// network error, and a backup without the code.
+import { describe, it, expect, vi } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  FREE_GAMES, isFree, isLocked, hasFullVersion, playableOnly, cleanFullVersion, needsRevalidate,
+  activate, revalidate, deactivate, cleanCode, REVALIDATE_MS, RETRY_MS, DAY_MS, TEST_CODE, REASON_TEXT,
+} from '../../src/lib/fullVersion.js'
+import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
+import { reducer, migrateToV2, initialState, saveData, backupData, todayStr } from '../../src/AppContext.jsx'
+import { MODULES, WORLDS, recommend, playableModules } from '../../src/modules.js'
+import { planJourney } from '../../src/lib/learning.js'
+import { startStop } from '../../src/lib/journeyNav.js'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const read = p => readFileSync(join(ROOT, p), 'utf8')
+
+const NOW = Date.UTC(2026, 11, 1, 10)
+const FULL = { key: 'ABCD-1234', instanceId: 'inst-1', activatedAt: '2026-11-01T10:00:00.000Z', lastCheck: NOW, lastTry: NOW }
+const kid = (id, more = {}) => ({ id, name: 'Mia', age: 6, avatar: '🦊', progress: {}, ...more })
+const stateWith = (fullVersion = null, profiles = { p1: kid('p1') }) => {
+  const m = migrateToV2({ version: 2, language: 'de', activeProfileId: Object.keys(profiles)[0], settings: {}, profiles, fullVersion })
+  return { ...initialState, ...m, screen: 'home' }
+}
+const LOCKED_IDS = MODULES.map(m => m.id).filter(id => !FREE_GAMES.includes(id))
+
+// a fetch that answers like the License API
+const answer = (status, body) => vi.fn(async () => ({ status, ok: status < 300, json: async () => body }))
+const meta = { store_id: 11, product_id: 22, variant_id: 33 }
+
+describe('the free games', () => {
+  it('are five, one per world, the ones the owner chose', () => {
+    expect(FREE_GAMES).toEqual(['number-intro', 'letter-intro', 'shapes-land', 'emotions', 'coloring'])
+    for (const id of FREE_GAMES) expect(MODULES.some(m => m.id === id), id).toBe(true)
+    const worlds = FREE_GAMES.map(id => MODULES.find(m => m.id === id).world)
+    expect(new Set(worlds).size).toBe(5)
+    expect(new Set(worlds)).toEqual(new Set(WORLDS.map(w => w.id)))
+  })
+  it('the other 19 are locked without the full version, none with it', () => {
+    expect(LOCKED_IDS).toHaveLength(19)
+    for (const id of LOCKED_IDS) { expect(isLocked(id, null)).toBe(true); expect(isLocked(id, FULL)).toBe(false) }
+    for (const id of FREE_GAMES) { expect(isFree(id)).toBe(true); expect(isLocked(id, null)).toBe(false) }
+    expect(playableOnly(MODULES, null).map(m => m.id).sort()).toEqual([...FREE_GAMES].sort())
+    expect(playableOnly(MODULES, FULL)).toHaveLength(24)
+  })
+  it('a revoked or broken entitlement unlocks nothing; an old one works offline for good', () => {
+    expect(hasFullVersion({ revokedAt: '2026-12-01' })).toBe(false)
+    expect(hasFullVersion({ key: '' })).toBe(false)
+    expect(hasFullVersion(null)).toBe(false)
+    // checked last three years ago: still the full version (no network needed)
+    expect(hasFullVersion({ ...FULL, lastCheck: NOW - 3 * 365 * DAY_MS })).toBe(true)
+  })
+  it('cleans what a save says', () => {
+    expect(cleanFullVersion({ key: '  K-1 ', instanceId: 7, lastCheck: 'x' })).toMatchObject({ key: 'K-1', instanceId: null, lastCheck: 0 })
+    expect(cleanFullVersion({ key: 5 })).toBe(null)
+    expect(cleanFullVersion('yes')).toBe(null)
+    expect(cleanFullVersion({ revokedAt: 'then', key: 'K' })).toEqual({ revokedAt: 'then' })
+  })
+})
+
+describe('every way into a game is gated', () => {
+  it('START_GAME of a locked game opens no game but "Frag Mama oder Papa" on the home screen', () => {
+    const s = stateWith(null)
+    for (const id of LOCKED_IDS) {
+      const r = reducer({ ...s, screen: 'results' }, { type: 'START_GAME', payload: { moduleId: id, level: 3 } })
+      expect(r.screen, id).toBe('home')
+      expect(r.lockedGame).toBe(id)
+      expect(r.currentGame).toBe(null)
+    }
+    for (const id of FREE_GAMES) expect(reducer(s, { type: 'START_GAME', payload: { moduleId: id, level: 1 } }).screen).toBe('game')
+    const full = stateWith(FULL)
+    for (const id of LOCKED_IDS) expect(reducer(full, { type: 'START_GAME', payload: { moduleId: id, level: 1 } }).screen).toBe('game')
+    // closed again
+    const shown = reducer(s, { type: 'START_GAME', payload: { moduleId: 'maze', level: 1 } })
+    expect(reducer(shown, { type: 'LOCKED_CLOSE' }).lockedGame).toBe(null)
+  })
+  it('a journey stop (Lumi\'s idea, the results, the movement break) goes through START_GAME', () => {
+    const calls = []
+    startStop(a => calls.push(a), { stops: [{ kind: 'new', moduleId: 'maze', level: 1 }] }, 0)
+    expect(calls[0].type).toBe('START_GAME')
+    expect(reducer(stateWith(null), calls[0]).lockedGame).toBe('maze')
+  })
+  it('nothing else in the app opens the game screen', () => {
+    const walk = d => readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(js|jsx)$/.test(e.name) ? [`${d}/${e.name}`] : [])
+    const opens = []
+    for (const f of walk('src')) {
+      const code = read(f)
+      if (/screen:\s*'game'/.test(code) || /NAVIGATE',\s*payload:\s*'game'/.test(code)) opens.push(f)
+    }
+    expect(opens).toEqual(['src/AppContext.jsx'])
+    // and there only in START_GAME, after the lock check
+    const ctx = read('src/AppContext.jsx')
+    expect(ctx.match(/screen: 'game'/g)).toHaveLength(1)
+    expect(ctx).toMatch(/case 'START_GAME':\n\s+if \(isLocked\(action\.payload\?\.moduleId, state\.fullVersion\)\)/)
+    // the places that start games
+    const starters = walk('src').filter(f => /type:\s*'START_GAME'/.test(read(f))).sort()
+    expect(starters).toEqual(['src/lib/journeyNav.js', 'src/screens/HomeScreen.jsx', 'src/screens/ResultsScreen.jsx'])
+  })
+})
+
+describe('only playable games are suggested in the free version', () => {
+  it('recommend (the home screen\'s picks)', () => {
+    const profile = kid('p1')
+    for (let i = 0; i < 3; i++) {
+      const picks = recommend({ progress: {}, profile, count: 6, lastPlayed: { moduleId: 'maze' } })
+      expect(picks.length).toBeGreaterThan(0)
+      for (const { mod } of picks) expect(FREE_GAMES, mod.id).toContain(mod.id)
+    }
+    const all = recommend({ progress: {}, profile, count: 6, fullVersion: FULL }).map(p => p.mod.id)
+    expect(all.some(id => !FREE_GAMES.includes(id))).toBe(true)
+    expect(playableModules({ hiddenGames: ['emotions'] }, null).map(m => m.id)).not.toContain('emotions')
+  })
+  it('today\'s ideas (journey) and the missions, for every age', () => {
+    for (const age of [4, 5, 6, 7]) {
+      let s = stateWith(null, { p1: kid('p1', { age }) })
+      s = reducer(s, { type: 'ENSURE_DAILY_MISSION' })
+      const stops = s.profiles.p1.journey.stops
+      expect(stops.filter(st => st.moduleId).length, `age ${age}`).toBeGreaterThan(0)
+      for (const st of stops) if (st.moduleId) expect(FREE_GAMES, `age ${age}: ${st.moduleId}`).toContain(st.moduleId)
+      expect(stops.some(st => st.kind === 'move')).toBe(true)
+    }
+  })
+  it('a journey of today with a locked game in it (code removed) is planned again', () => {
+    let s = stateWith(FULL)
+    s = reducer(s, { type: 'ENSURE_DAILY_MISSION' })
+    s.profiles.p1.journey = { date: todayStr(), stops: [{ kind: 'warmup', moduleId: 'maze', level: 1 }, { kind: 'move' }, { kind: 'new', moduleId: 'emotions', level: 1 }], done: [0], chest: null }
+    s = reducer(s, { type: 'FULL_VERSION_REMOVE' })
+    expect(s.fullVersion).toBe(null)
+    for (const st of s.profiles.p1.journey.stops) if (st.moduleId) expect(FREE_GAMES).toContain(st.moduleId)
+    // and when the save already had one (an old save, another tab): on the next look
+    s.profiles.p1.journey = { date: todayStr(), stops: [{ kind: 'new', moduleId: 'clock', level: 1 }], done: [], chest: null }
+    s = reducer(s, { type: 'ENSURE_DAILY_MISSION' })
+    expect(s.profiles.p1.journey.stops.some(st => st.moduleId === 'clock')).toBe(false)
+  })
+  it('with the code entered, a journey not started yet gets the new games at once', () => {
+    let s = reducer(stateWith(null, { p1: kid('p1', { age: 7 }) }), { type: 'ENSURE_DAILY_MISSION' })
+    expect(s.profiles.p1.journey.stops.every(st => !st.moduleId || FREE_GAMES.includes(st.moduleId))).toBe(true)
+    s = reducer(s, { type: 'FULL_VERSION_SET', payload: FULL })
+    expect(s.profiles.p1.journey.stops.some(st => st.moduleId && !FREE_GAMES.includes(st.moduleId))).toBe(true)
+  })
+  it('planJourney itself only uses the games it is given', () => {
+    const mods = playableOnly(MODULES, null)
+    const stops = planJourney({ mods, progress: {}, age: 7, maxLevels: {}, today: '2026-12-01' })
+    for (const st of stops) if (st.moduleId) expect(FREE_GAMES).toContain(st.moduleId)
+  })
+  it('no "new game" mission once all free games were played', () => {
+    const progress = Object.fromEntries(FREE_GAMES.map(id => [id, { currentLevel: 2, levelStars: { 1: 3 }, plays: 3 }]))
+    for (let d = 0; d < 20; d++) {
+      const s = reducer(stateWith(null, {}), { type: 'ADD_PROFILE', payload: { name: `K${d}`, age: 5 } })
+      const id = s.activeProfileId
+      const p = { ...s.profiles[id], progress: { ...s.profiles[id].progress, ...progress }, dailyMission: null }
+      const s2 = reducer({ ...s, profiles: { [id]: p } }, { type: 'ENSURE_DAILY_MISSION' })
+      expect(s2.profiles[id].dailyMission.missions.map(m => m.id)).not.toContain('newgame')
+    }
+  })
+})
+
+describe('activating a code', () => {
+  const config = { ...FULL_VERSION_CONFIG, storeId: '11', productId: '22', licenseApi: 'https://api.lemonsqueezy.com/v1/licenses' }
+  it('sends the License API request a browser can make without a preflight', async () => {
+    const fetchImpl = answer(200, { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'inst-9' }, meta })
+    const r = await activate('  ABCD-1234\n', { fetchImpl, now: NOW, config, allowTest: false })
+    expect(r).toEqual({ ok: true, fullVersion: { key: 'ABCD-1234', instanceId: 'inst-9', activatedAt: new Date(NOW).toISOString(), lastCheck: NOW, lastTry: NOW } })
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(url).toBe('https://api.lemonsqueezy.com/v1/licenses/activate')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ Accept: 'application/json' })
+    expect(init.body).toBeInstanceOf(URLSearchParams)
+    expect(Object.fromEntries(init.body)).toEqual({ license_key: 'ABCD-1234', instance_name: 'LumiLearn (Web)' })
+    expect(init.credentials).toBe('omit')
+  })
+  it('says why a code was not taken', async () => {
+    const run = (status, body) => activate('ABCD', { fetchImpl: answer(status, body), now: NOW, config, allowTest: false })
+    expect(await run(404, { activated: false, error: 'license_key not found.' })).toEqual({ ok: false, reason: 'invalid' })
+    expect(await run(400, { activated: false, error: 'This license key has reached the activation limit.' })).toEqual({ ok: false, reason: 'limit' })
+    expect(await run(500, null)).toEqual({ ok: false, reason: 'server' })
+    expect(await run(429, { error: 'Too many' })).toEqual({ ok: false, reason: 'server' })
+    const thrower = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    expect(await activate('ABCD', { fetchImpl: thrower, config, allowTest: false })).toEqual({ ok: false, reason: 'network' })
+    const never = vi.fn()
+    expect(await activate('ABCD', { fetchImpl: never, online: false, config, allowTest: false })).toEqual({ ok: false, reason: 'offline' })
+    expect(never).not.toHaveBeenCalled()
+    expect(await activate('   ', { fetchImpl: never, config })).toEqual({ ok: false, reason: 'empty' })
+    for (const k of ['empty', 'offline', 'network', 'server', 'invalid', 'limit', 'product']) expect(REASON_TEXT[k]).toBeTruthy()
+  })
+  it('refuses a key of another product and lets its activation go again', async () => {
+    const calls = []
+    const fetchImpl = vi.fn(async (url, init) => {
+      calls.push([url, Object.fromEntries(init.body)])
+      return url.endsWith('/activate')
+        ? { status: 200, json: async () => ({ activated: true, instance: { id: 'inst-x' }, meta: { ...meta, product_id: 99 } }) }
+        : { status: 200, json: async () => ({ deactivated: true }) }
+    })
+    expect(await activate('ABCD', { fetchImpl, config, allowTest: false })).toEqual({ ok: false, reason: 'product' })
+    expect(calls[1]).toEqual(['https://api.lemonsqueezy.com/v1/licenses/deactivate', { license_key: 'ABCD', instance_id: 'inst-x' }])
+    // ids not configured yet: not checked
+    const open = answer(200, { activated: true, instance: { id: 'i' }, meta: { store_id: 1, product_id: 2 } })
+    expect((await activate('ABCD', { fetchImpl: open, config: { ...config, storeId: '', productId: '' }, allowTest: false })).ok).toBe(true)
+  })
+  it('the test code works only where allowed (dev builds), without the network', async () => {
+    const never = vi.fn()
+    expect(TEST_CODE).toBe('LUMI-TEST-VOLLVERSION') // vitest runs as a dev build
+    const r = await activate('lumi-test-vollversion', { fetchImpl: never, online: false, now: NOW, allowTest: true })
+    expect(r.ok).toBe(true)
+    expect(r.fullVersion).toMatchObject({ key: TEST_CODE, test: true })
+    expect(needsRevalidate(r.fullVersion, NOW + 400 * DAY_MS)).toBe(false)
+    expect(never).not.toHaveBeenCalled()
+    const off = await activate(TEST_CODE, { fetchImpl: answer(404, { activated: false, error: 'license_key not found.' }), allowTest: false, config })
+    expect(off).toEqual({ ok: false, reason: 'invalid' })
+    // the build drops it: the constant is behind import.meta.env.DEV
+    expect(read('src/lib/fullVersion.js')).toMatch(/export const TEST_CODE = import\.meta\.env\.DEV \?/)
+  })
+  it('cleans a pasted code', () => {
+    expect(cleanCode(' ab cd\n-12 ')).toBe('abcd-12')
+  })
+})
+
+describe('the monthly check', () => {
+  it('asks a month after the last answer, then at most once a day', () => {
+    expect(needsRevalidate(FULL, NOW + REVALIDATE_MS - 1)).toBe(false)
+    expect(needsRevalidate(FULL, NOW + REVALIDATE_MS)).toBe(true)
+    const tried = { ...FULL, lastTry: NOW + REVALIDATE_MS }
+    expect(needsRevalidate(tried, NOW + REVALIDATE_MS + RETRY_MS - 1)).toBe(false)
+    expect(needsRevalidate(tried, NOW + REVALIDATE_MS + RETRY_MS)).toBe(true)
+    expect(needsRevalidate(null, NOW)).toBe(false)
+    expect(needsRevalidate({ revokedAt: 'x' }, NOW + REVALIDATE_MS * 3)).toBe(false)
+  })
+  const later = NOW + REVALIDATE_MS + 1
+  it('a good answer moves the next check a month on', async () => {
+    const fetchImpl = answer(200, { valid: true, license_key: { status: 'active' }, instance: { id: 'inst-1' }, meta })
+    const r = await revalidate(FULL, { fetchImpl, now: later })
+    expect(r.outcome).toBe('valid')
+    expect(r.fullVersion).toMatchObject({ key: 'ABCD-1234', lastCheck: later, lastTry: later })
+    expect(Object.fromEntries(fetchImpl.mock.calls[0][1].body)).toEqual({ license_key: 'ABCD-1234', instance_id: 'inst-1' })
+    expect(fetchImpl.mock.calls[0][0]).toMatch(/\/validate$/)
+  })
+  it('no network, a server error, a rate limit or an unclear answer never lock a child out', async () => {
+    const runs = [
+      vi.fn(async () => { throw new TypeError('Failed to fetch') }),
+      answer(500, null), answer(502, { error: 'Bad gateway' }), answer(429, { error: 'Too Many Attempts.' }),
+      answer(200, 'not json'), answer(422, { valid: false, error: 'The license key field is required.' }),
+    ]
+    for (const fetchImpl of runs) {
+      const r = await revalidate(FULL, { fetchImpl, now: later })
+      expect(r.outcome).toBe('unknown')
+      expect(hasFullVersion(r.fullVersion)).toBe(true)
+      expect(r.fullVersion.lastTry).toBe(later)
+      expect(r.fullVersion.lastCheck).toBe(NOW)
+      const s = reducer(stateWith(FULL), { type: 'FULL_VERSION_CHECKED', payload: { key: FULL.key, ...r } })
+      expect(isLocked('maze', s.fullVersion)).toBe(false)
+    }
+  })
+  it('only an explicit "not valid" (refunded, disabled, unknown key) ends it', async () => {
+    const explicit = [
+      answer(404, { valid: false, error: 'license_key not found.', license_key: null }),
+      answer(200, { valid: false, error: null, license_key: { status: 'disabled' } }),
+      answer(400, { valid: false, error: 'This license key is disabled.' }),
+      answer(200, { valid: false, error: null, license_key: { status: 'expired' } }),
+    ]
+    for (const fetchImpl of explicit) {
+      const r = await revalidate(FULL, { fetchImpl, now: later })
+      expect(r.outcome).toBe('revoked')
+      const s = reducer(stateWith(FULL), { type: 'FULL_VERSION_CHECKED', payload: { key: FULL.key, ...r } })
+      expect(hasFullVersion(s.fullVersion)).toBe(false)
+      expect(s.fullVersion.revokedAt).toBeTruthy()
+      expect(s.fullVersion.key).toBeUndefined()
+      expect(isLocked('maze', s.fullVersion)).toBe(true)
+    }
+  })
+  it('an answer for a code removed in the meantime changes nothing', () => {
+    const s = stateWith(null)
+    expect(reducer(s, { type: 'FULL_VERSION_CHECKED', payload: { key: FULL.key, outcome: 'valid', fullVersion: FULL } })).toBe(s)
+    const other = stateWith({ ...FULL, key: 'NEW-KEY' })
+    expect(reducer(other, { type: 'FULL_VERSION_CHECKED', payload: { key: FULL.key, outcome: 'revoked', fullVersion: { revokedAt: 'x' } } })).toBe(other)
+  })
+  it('the app checks when online, on start and when the connection comes back', () => {
+    const ctx = read('src/AppContext.jsx')
+    expect(ctx).toMatch(/needsRevalidate\(fv, Date\.now\(\)\) \|\| navigator\.onLine === false/)
+    expect(ctx).toMatch(/addEventListener\('online', check\)/)
+  })
+  it('"Code auf diesem Gerät entfernen" lets this device\'s activation go (best effort)', async () => {
+    const fetchImpl = answer(200, { deactivated: true })
+    expect(await deactivate(FULL, { fetchImpl })).toBe(true)
+    expect(Object.fromEntries(fetchImpl.mock.calls[0][1].body)).toEqual({ license_key: 'ABCD-1234', instance_id: 'inst-1' })
+    expect(await deactivate(FULL, { fetchImpl: vi.fn(async () => { throw new Error('offline') }) })).toBe(false)
+    expect(await deactivate({ ...FULL, test: true }, { fetchImpl })).toBe(false)
+    const s = reducer(stateWith(FULL), { type: 'FULL_VERSION_REMOVE' })
+    expect(s.fullVersion).toBe(null)
+  })
+})
+
+describe('the entitlement in the save', () => {
+  it('is kept per device in lumilearn_save, and survives a reload', () => {
+    const s = reducer(stateWith(null), { type: 'FULL_VERSION_SET', payload: FULL })
+    expect(saveData(s).fullVersion).toEqual(FULL)
+    const again = migrateToV2(JSON.parse(JSON.stringify(saveData(s))))
+    expect(again.fullVersion).toEqual(FULL)
+    // not a child's: a new child has it too, and resetting everything keeps it
+    const s2 = reducer(s, { type: 'ADD_PROFILE', payload: { name: 'Ben', age: 4 } })
+    expect(reducer(s2, { type: 'START_GAME', payload: { moduleId: 'clock', level: 1 } }).screen).toBe('game')
+    expect(reducer(s2, { type: 'RESET_ALL' }).fullVersion).toEqual(FULL)
+    // only an unlocking entitlement can be set
+    expect(reducer(stateWith(null), { type: 'FULL_VERSION_SET', payload: { revokedAt: 'x' } }).fullVersion).toBe(null)
+  })
+  it('a backup has no code, and loading one keeps this device\'s', () => {
+    const s = stateWith(FULL)
+    const file = backupData(s)
+    expect(file.fullVersion).toBeUndefined()
+    expect(JSON.stringify(file)).not.toContain(FULL.key)
+    expect(JSON.stringify(file)).not.toContain(FULL.instanceId)
+    // loaded on a device without the full version: still free
+    expect(reducer(stateWith(null), { type: 'IMPORT_SAVE', payload: file }).fullVersion).toBe(null)
+    // a file with a code written into it by hand unlocks nothing
+    const forged = { ...file, fullVersion: FULL }
+    expect(reducer(stateWith(null), { type: 'IMPORT_SAVE', payload: forged }).fullVersion).toBe(null)
+    // on a device with the full version it stays
+    expect(reducer(stateWith(FULL), { type: 'IMPORT_SAVE', payload: file }).fullVersion).toEqual(FULL)
+  })
+})
+
+describe('no price and no buying on the child\'s side', () => {
+  const childFiles = ['src/screens/HomeScreen.jsx', 'src/components/LockedGame.jsx', 'src/screens/ResultsScreen.jsx',
+    'src/screens/MoveBreakScreen.jsx', 'src/screens/GameScreen.jsx', 'src/screens/AlbumScreen.jsx', 'src/screens/WardrobeScreen.jsx', 'src/screens/ShapesScreen.jsx']
+  it('no price, no "kaufen", no checkout outside the parent area', () => {
+    for (const f of childFiles) {
+      const code = read(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(code, f).not.toMatch(/€|kaufen|Kauf|checkout|Vollversion|FULL_VERSION_CONFIG|lemonsqueezy/i)
+    }
+  })
+  it('the buy button is in the parent area only, behind the consent box', () => {
+    const panel = read('src/components/FullVersionPanel.jsx')
+    expect(panel).toMatch(/disabled=\{!agreed\}/)
+    expect(panel).toMatch(/if \(!agreed \|\| !shopOpen\) return/)
+    expect(panel).toMatch(/Vollversion bald erhältlich/)
+    expect(panel).toMatch(/inkl\. MwSt\., kein Abo/)
+    expect(read('src/screens/ParentScreen.jsx')).toMatch(/<FullVersionPanel /)
+    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
+    expect(users).toEqual(['components/FullVersionPanel.jsx', 'screens/ParentScreen.jsx'])
+  })
+  it('the shop is not set up yet: no checkout URL, so no buy button', () => {
+    expect(FULL_VERSION_CONFIG.checkoutUrl).toBe('')
+  })
+})

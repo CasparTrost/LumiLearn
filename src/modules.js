@@ -1,3 +1,5 @@
+import { playableOnly } from './lib/fullVersion.js'
+
 // The games, in one place.
 //
 // Names, pictures and colours were kept in four lists (HomeScreen,
@@ -61,6 +63,14 @@ export function visibleModules(profile) {
   return shown.length ? shown : MODULES
 }
 
+/**
+ * The games a child can start now: the visible ones, and without the full
+ * version only the free ones (lib/fullVersion.js). Everything that picks a
+ * game for the child (Lumi's ideas, the recommendations, the missions)
+ * picks from these; the home screen still shows the others, locked.
+ */
+export const playableModules = (profile, fullVersion) => playableOnly(visibleModules(profile), fullVersion)
+
 // The order in which a child new to the app meets the games: first
 // counting, letters and feelings, the clock and the number line last.
 const PATH = [
@@ -87,9 +97,9 @@ export function sortForAge(mods, profile) {
  * all 24 at once: the game the child played last, games it has started and
  * not finished, then new games that suit its age — at most two from the
  * same world, so the row stays varied. Games the parents switched off are
- * left out.
+ * left out, and so are the locked ones of the free version.
  */
-export function recommend({ progress = {}, profile, lastPlayed, playedToday = [], count = 4 }) {
+export function recommend({ progress = {}, profile, lastPlayed, playedToday = [], count = 4, fullVersion = null }) {
   const age = ageOf(profile)
   const fits = m => m.minAge <= age
   const started = m => Object.values(progress[m.id]?.levelStars ?? {}).some(s => s >= 1)
@@ -97,7 +107,7 @@ export function recommend({ progress = {}, profile, lastPlayed, playedToday = []
   // how close a game is to the age (a 7-year-old gets the 6+ games first)
   const nearness = m => Math.abs(age - (m.minAge + 1))
   const byPath = (a, b) => pathIndex(a.id) - pathIndex(b.id)
-  const mods = visibleModules(profile)
+  const mods = playableModules(profile, fullVersion)
 
   const picked = []
   const perWorld = {}

@@ -23,6 +23,8 @@ import { ShapesIcon, ChildLumi, childOverhang } from '../components/ShapeFigure.
 import { WORLDS, MODULE_BY_ID, recommend, sortForAge, visibleModules } from '../modules.js'
 import { prefetchGame, isGameLoaded, ensureGame } from './GameScreen.jsx'
 import { line, gameLine } from '../lib/lumiLines.js'
+import { isLocked } from '../lib/fullVersion.js'
+import LockedGame, { LockBadge } from '../components/LockedGame.jsx'
 
 // Rarely opened (only via the settings gear) and pulls in its own sizeable
 // UI (PIN gate, stats, error log, profile management) — no reason to ship
@@ -88,39 +90,47 @@ const tileTitle = title => title.replace(JOINT, '$1\u00ad')
 // All tiles the same size, in rows: the round picture says what the game is
 // (most children here can't read). The tile starts the game at the current
 // level; the small ★ button under it picks another level.
-function GameTile({ mod, p, index, onPlay, onLevels }) {
+// A game of the full version in the free version (`locked`) stays on its
+// row, so the parents see everything there is, but quieter: paler, a small
+// padlock, no level button, and Lumi doesn't call out its name.
+function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
   const maxLvl    = MAX_LEVELS[mod.id] ?? 10
   const curLevel  = p.currentLevel ?? 1
-  const canPick   = unlockedUpTo(p, maxLvl) > 1
+  const canPick   = !locked && unlockedUpTo(p, maxLvl) > 1
   const bestTotal = Object.values(p.levelStars ?? {}).reduce((a, b) => a + (b ?? 0), 0)
 
   return (
     <motion.div custom={index} initial="hidden" animate="visible" variants={cardVariants}
+      data-locked={locked ? '1' : undefined}
       style={{
         display:'flex', flexDirection:'column', alignItems:'center', gap:6, padding:'12px 8px 8px',
-        background:'#fffdf7', border:'3px solid var(--px-ink)', borderRadius:16,
-        boxShadow:'0 4px 0 rgba(42,27,61,0.3)', minWidth:0,
+        background: locked ? 'rgba(255,253,247,0.72)' : '#fffdf7', border:'3px solid var(--px-ink)', borderRadius:16,
+        boxShadow: locked ? '0 2px 0 rgba(42,27,61,0.22)' : '0 4px 0 rgba(42,27,61,0.3)', minWidth:0,
       }}>
       <motion.button
-        whileHover={{ y:-3 }} whileTap={{ scale:0.94 }}
+        whileHover={locked ? undefined : { y:-3 }} whileTap={{ scale:0.94 }}
         onClick={() => onPlay(mod)}
-        onPointerEnter={() => prefetchGame(mod.id)}
-        onFocus={() => prefetchGame(mod.id)}
-        {...hearable(mod.say, { src: gameLine(mod.id)?.src })}
-        aria-label={hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
+        onPointerEnter={locked ? undefined : () => prefetchGame(mod.id)}
+        onFocus={locked ? undefined : () => prefetchGame(mod.id)}
+        {...(locked ? {} : hearable(mod.say, { src: gameLine(mod.id)?.src }))}
+        aria-label={locked ? `${mod.title}. Noch zu` : hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
         style={{ all:'unset', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:8, width:'100%' }}>
         <div style={{
+          position:'relative',
           width:'min(84px, 100%)', aspectRatio:'1', borderRadius:'50%', flexShrink:0,
           background:`radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 55%), ${mod.color}`,
           border:'3px solid var(--px-ink)', boxShadow:'inset 0 -5px 0 rgba(0,0,0,0.16)',
           display:'flex', alignItems:'center', justifyContent:'center',
         }}>
-          <TileArt mod={mod} size={58} bare />
+          <span style={{ display:'flex', opacity: locked ? 0.55 : 1, filter: locked ? 'saturate(0.35)' : undefined }}>
+            <TileArt mod={mod} size={58} bare />
+          </span>
+          {locked && <LockBadge size={30} style={{ position:'absolute', right:-6, bottom:-4 }} />}
         </div>
         {/* two lines' room for every title, so the rows line up */}
         <span style={{
           fontFamily:'var(--font-heading)', fontWeight:700, fontSize:14, lineHeight:1.15, minHeight:'2.3em', hyphens:'manual', overflowWrap:'anywhere',
-          color:'var(--px-ink)', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center',
+          color:'var(--px-ink)', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center', opacity: locked ? 0.62 : 1,
         }}>{tileTitle(mod.title)}</span>
       </motion.button>
       {/* another level, once there is more than one to choose from */}
@@ -184,7 +194,7 @@ const SMALL_CHIP = { minHeight:26, fontSize:15, gap:3, padding:'1px 6px 1px 4px'
 const WORLD_TINT = { zahlen: '#fff0c4', buchstaben: '#dcefff', denken: '#ebe3ff', gefuehle: '#ffe1ec', malen: '#e2f5d6' }
 
 // One world: a full-width row, its name to tap (Lumi says it), its games
-function WorldRow({ world, mods, progress, onPlay, onLevels, offset }) {
+function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
   return (
     <section aria-label={world.label} style={{
       background: WORLD_TINT[world.id] ?? '#fffdf7', border:'3px solid var(--px-ink)', borderRadius:20,
@@ -197,7 +207,7 @@ function WorldRow({ world, mods, progress, onPlay, onLevels, offset }) {
       </button>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(clamp(94px, 26vw, 118px), 1fr))', gap:'clamp(8px,1.2vw,12px)' }}>
         {mods.map((mod, i) => (
-          <GameTile key={mod.id} mod={mod} p={progress[mod.id] ?? {}} index={offset + i} onPlay={onPlay} onLevels={onLevels} />
+          <GameTile key={mod.id} mod={mod} p={progress[mod.id] ?? {}} index={offset + i} onPlay={onPlay} onLevels={onLevels} locked={locked(mod.id)} />
         ))}
       </div>
     </section>
@@ -306,6 +316,8 @@ export default function HomeScreen() {
   const { state, dispatch } = useApp()
   const { profile: activeProfile, progress, streak, dailyMission, lastPlayed } = useProfile()
   const profile = activeProfile ?? { name: 'Kind', avatar: '😊' }
+  // false, true, or 'fullversion' (opened from a locked game: the parent
+  // area goes to its "Vollversion" part)
   const [showParent, setShowParent] = useState(false)
   const [showSwitcher, setShowSwitcher] = useState(false)
   const [pickerMod, setPickerMod]       = useState(null)
@@ -321,15 +333,20 @@ export default function HomeScreen() {
   const hiddenKey = (activeProfile?.hiddenGames ?? []).join()
   const shown = useMemo(() => visibleModules(activeProfile), [hiddenKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The free version: the games of the full version are shown, locked
+  const fullVersion = state.fullVersion
+  const locked = id => isLocked(id, fullVersion)
+
   // Lumi's idea: the next game of today's plan; with the plan played
   // through, a game the child would like next (age and progress)
   const journey = activeProfile?.journey
   const planned = nextIdea(journey)
   const picks = useMemo(() => recommend({
     progress, profile: activeProfile, lastPlayed,
-    playedToday: day.playedIds ?? [],
-  }), [activeProfile?.id, hiddenKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const idea = planned?.mod ? planned : null
+    playedToday: day.playedIds ?? [], fullVersion,
+  }), [activeProfile?.id, hiddenKey, fullVersion?.key, fullVersion?.revokedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (a stored plan with a locked game is planned again: AppContext; never shown)
+  const idea = planned?.mod && !locked(planned.mod.id) ? planned : null
   const gameStops = (journey?.stops ?? []).map((st, i) => [st, i]).filter(([st]) => st.moduleId)
   const plan = { total: gameStops.length, done: gameStops.filter(([, i]) => (journey?.done ?? []).includes(i)).length }
 
@@ -388,6 +405,12 @@ export default function HomeScreen() {
   }, [journey?.date, picks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startModule = (mod, level, journeyStop) => {
+    // a locked game: the reducer shows "Frag Mama oder Papa" instead
+    if (locked(mod.id)) {
+      stopNarration()
+      dispatch({ type:'START_GAME', payload:{ moduleId: mod.id, level: 1 } })
+      return
+    }
     // Without a connection a game's code may still be saved for offline play
     // (public/sw.js): try it, and only if it isn't there say so — the page
     // used to reload silently and then show "Fehler im Spiel".
@@ -525,7 +548,7 @@ export default function HomeScreen() {
           maxWidth:1100, width:'100%', alignSelf:'center',
         }}>
           {worlds.map(({ world, mods }, wi) => (
-            <WorldRow key={world.id} world={world} mods={mods} progress={progress}
+            <WorldRow key={world.id} world={world} mods={mods} progress={progress} locked={locked}
               offset={wi * 3} onPlay={m => startModule(m)} onLevels={setPickerMod} />
           ))}
         </div>
@@ -545,10 +568,16 @@ export default function HomeScreen() {
         </div>
       )}
 
+      {state.lockedGame && !showParent && (
+        <LockedGame moduleId={state.lockedGame} flat={flat}
+          onClose={() => dispatch({ type:'LOCKED_CLOSE' })}
+          onParents={() => { dispatch({ type:'LOCKED_CLOSE' }); setShowParent('fullversion') }} />
+      )}
+
       {showParent && (
         <ErrorBoundary moduleId="parent" onHome={() => setShowParent(false)} onRetry={() => setShowParent(false)}>
           <Suspense fallback={<div className="px-backdrop"><LumiCharacter size={96} /></div>}>
-            <ParentScreen onClose={() => setShowParent(false)} />
+            <ParentScreen focus={showParent === 'fullversion' ? 'fullversion' : null} onClose={() => setShowParent(false)} />
           </Suspense>
         </ErrorBoundary>
       )}

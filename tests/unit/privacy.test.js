@@ -12,7 +12,7 @@ import { reducer, migrateToV2, initialState, saveData, backupData } from '../../
 import { parseLock, afterFail, waitLeft, MAX_FAILS, LOCK_MS } from '../../src/lib/gateLock.js'
 import { albumDeleteProfile, albumPut, pagesPut, albumList, pagesList, deleteAlbumDb, DB_NAME } from '../../src/lib/album.js'
 import { ownKeys, wipeDevice } from '../../src/lib/deviceData.js'
-import { CSP, contentSecurityPolicy } from '../../build/csp.js'
+import { CSP, contentSecurityPolicy, licenseOrigin } from '../../build/csp.js'
 import { page as licensePage, PACKAGES } from '../../scripts/write-licenses.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -283,7 +283,13 @@ describe('no other server', () => {
   it('the built page carries a Content-Security-Policy of its own server only', () => {
     expect(CSP).toMatch(/default-src 'self'/)
     expect(CSP).toMatch(/script-src 'self'(;|$)/)
-    expect(CSP).not.toMatch(/https?:|\*|unsafe-eval/)
+    // the one other host: the full version's licence check, in connect-src only
+    const origin = licenseOrigin()
+    expect(origin === null || origin === 'https://api.lemonsqueezy.com').toBe(true)
+    expect(CSP.replace(` ${origin}`, '')).not.toMatch(/https?:|\*|unsafe-eval/)
+    if (origin) expect(CSP).toMatch(new RegExp(`connect-src 'self' data: blob: ${origin};`))
+    expect(licenseOrigin('/api/licenses')).toBe(null)
+    expect(licenseOrigin('http://example.org/x')).toBe(null)
     const html = contentSecurityPolicy().transformIndexHtml.handler('<head>\n    <meta charset="UTF-8" />\n    <title>x</title>')
     expect(html).toMatch(/<meta charset="UTF-8" \/>\n {4}<meta http-equiv="Content-Security-Policy" content="default-src 'self';/)
   })

@@ -14,9 +14,19 @@
  *                            starts it from a blob: URL); 'self' for sw.js
  *   style-src 'unsafe-inline' React and Framer Motion set style attributes,
  *                            the print page adds a <style> (keepPicture.js)
- * No other host: the fonts come with the app (public/fonts).
+ * No other host: the fonts come with the app (public/fonts). The one
+ * exception is the full version's licence check (lib/fullVersion.js): the
+ * License API's origin from lib/fullVersionConfig.js, in connect-src only,
+ * and none when it is routed through the app's own server ('/api/…').
  * frame-ancestors only works as a header (not possible on GitHub Pages).
  */
+import { FULL_VERSION_CONFIG } from '../src/lib/fullVersionConfig.js'
+
+/** The origin the licence checks go to, when it is not the app's own. */
+export function licenseOrigin(api = FULL_VERSION_CONFIG.licenseApi) {
+  try { return /^https:\/\//.test(api) ? new URL(api).origin : null } catch { return null }
+}
+
 export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -24,7 +34,7 @@ export const CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self'",
-  "connect-src 'self' data: blob:",
+  `connect-src 'self' data: blob:${licenseOrigin() ? ' ' + licenseOrigin() : ''}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
