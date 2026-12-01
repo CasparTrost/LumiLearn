@@ -104,17 +104,21 @@ const FullVersionPanel = forwardRef(function FullVersionPanel({ onToast, onConfi
 
           {/* what it holds: every game, by world; the free ones marked */}
           <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:12 }}>
+            <div style={{ ...SMALL, display:'flex', flexWrap:'wrap', gap:'2px 14px' }}>
+              <span><PxIcon name="check" size={11} color="var(--px-ink)" /> schon frei</span>
+              <span><PxIcon name="lock" size={11} color="var(--px-ink)" /> mit der Vollversion</span>
+            </div>
             {WORLDS.map(w => (
               <div key={w.id}>
                 <div style={{ fontFamily:'var(--font-heading)', fontSize:15, fontWeight:700, color:'var(--px-ink)', marginBottom:4 }}>{w.emoji} {w.label}</div>
                 <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-                  {MODULES.filter(m => m.world === w.id).map(m => (
+                  {MODULES.filter(m => m.world === w.id).sort((a, b) => isFree(b.id) - isFree(a.id)).map(m => (
                     <span key={m.id} style={{
                       display:'inline-flex', alignItems:'center', gap:4, padding:'2px 8px', borderRadius:999, fontSize:14, fontWeight:700,
                       fontFamily:'var(--font-body)', color:'var(--px-ink)', border:'2px solid var(--px-ink)',
                       background: isFree(m.id) ? '#dff3cf' : 'var(--px-parch-light)',
                     }}>
-                      {isFree(m.id) ? 'frei' : <PxIcon name="lock" size={11} color="var(--px-ink)" />} {m.title}
+                      <PxIcon name={isFree(m.id) ? 'check' : 'lock'} size={11} color="var(--px-ink)" /> {m.title}
                     </span>
                   ))}
                 </div>

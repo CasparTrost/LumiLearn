@@ -38,7 +38,7 @@ const TIMEOUT_MS = 12000
 // A code that unlocks without asking anyone, for trying the app out. Only
 // in a dev build (npm run dev): Vite replaces import.meta.env.DEV by false
 // in the build, and the code is gone from it.
-export const TEST_CODE = import.meta.env.DEV ? 'LUMI-TEST-VOLLVERSION' : null
+export const TEST_CODE = import.meta.env?.DEV ? 'LUMI-TEST-VOLLVERSION' : null
 
 export const isFree = id => FREE.has(id)
 export const hasFullVersion = fv => !!(fv && typeof fv.key === 'string' && fv.key && !fv.revokedAt)

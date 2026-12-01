@@ -3,7 +3,7 @@ import * as narrator from './narrator.js'
 import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
 import { ENGLISH_ENABLED } from './i18n.js'
 import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
-import { isLocked, hasFullVersion, cleanFullVersion, needsRevalidate, revalidate } from './lib/fullVersion.js'
+import { isLocked, hasFullVersion, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
@@ -418,6 +418,8 @@ export function reducer(state, action) {
         const was = p.hiddenGames ?? []
         const next = hidden ? Array.from(new Set([...was, id])) : was.filter(x => x !== id)
         if (MODULES.every(m => next.includes(m.id))) return p
+        // the free version: one free game always stays, so there is something to play
+        if (!hasFullVersion(state.fullVersion) && FREE_GAMES.every(g => next.includes(g))) return p
         let q = { ...p, hiddenGames: next }
         // today's journey not started yet and one of its games is now off:
         // plan it again with the games left

@@ -115,16 +115,16 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
         {...(locked ? {} : hearable(mod.say, { src: gameLine(mod.id)?.src }))}
         aria-label={locked ? `${mod.title}. Noch zu` : hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
         style={{ all:'unset', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:8, width:'100%' }}>
-        <div style={{
-          position:'relative',
-          width:'min(84px, 100%)', aspectRatio:'1', borderRadius:'50%', flexShrink:0,
-          background:`radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 55%), ${mod.color}`,
-          border:'3px solid var(--px-ink)', boxShadow:'inset 0 -5px 0 rgba(0,0,0,0.16)',
-          display:'flex', alignItems:'center', justifyContent:'center',
-        }}>
-          <span style={{ display:'flex', opacity: locked ? 0.55 : 1, filter: locked ? 'saturate(0.35)' : undefined }}>
+        <div style={{ position:'relative', width:'min(84px, 100%)', aspectRatio:'1', flexShrink:0 }}>
+          <div style={{
+            width:'100%', height:'100%', borderRadius:'50%', boxSizing:'border-box',
+            background:`radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 55%), ${mod.color}`,
+            border:'3px solid var(--px-ink)', boxShadow:'inset 0 -5px 0 rgba(0,0,0,0.16)',
+            display:'flex', alignItems:'center', justifyContent:'center',
+            ...(locked ? { filter:'saturate(0.3) brightness(1.08)', opacity:0.7 } : null),
+          }}>
             <TileArt mod={mod} size={58} bare />
-          </span>
+          </div>
           {locked && <LockBadge size={30} style={{ position:'absolute', right:-6, bottom:-4 }} />}
         </div>
         {/* two lines' room for every title, so the rows line up */}
@@ -351,7 +351,8 @@ export default function HomeScreen() {
   const plan = { total: gameStops.length, done: gameStops.filter(([, i]) => (journey?.done ?? []).includes(i)).length }
 
   // every world that has a game left in it, its games in learning order
-  const worlds = WORLDS.map(w => ({ world: w, mods: sortForAge(shown.filter(m => m.world === w.id), activeProfile) }))
+  // (the free version: the games the child can play first in each row)
+  const worlds = WORLDS.map(w => ({ world: w, mods: sortForAge(shown.filter(m => m.world === w.id), activeProfile).sort((a, b) => locked(a.id) - locked(b.id)) }))
     .filter(w => w.mods.length)
 
   const totalStarsCount = Object.values(progress)

@@ -17,7 +17,7 @@ import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
 import { albumDeleteProfile } from '../lib/album.js'
 import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
-import { deactivate } from '../lib/fullVersion.js'
+import { deactivate, hasFullVersion, isFree, FREE_GAMES } from '../lib/fullVersion.js'
 
 // The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the app
 const LEGAL = [
@@ -137,6 +137,7 @@ export default function ParentScreen({ onClose, focus = null }) {
   // Switched-off games disappear from the child's home screen and missions
   const hiddenGames = view?.hiddenGames ?? []
   const shownCount = MODULES.length - MODULES.filter(m => hiddenGames.includes(m.id)).length
+  const full = hasFullVersion(state.fullVersion)
   const setGameShown = (id, shown) => {
     dispatch({ type: 'SET_GAME_HIDDEN', payload: { id, hidden: !shown, profileId: view.id } })
     showToast(shown ? `${moduleTitle(id)} wird wieder gezeigt` : `${moduleTitle(id)} ausgeblendet`)
@@ -372,7 +373,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div className="px-panel" style={SECTION}>
             <div style={H2}>Spiele von {name}</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              An oder Aus: ob {name} das Spiel auf der Startseite sieht. Mindestens ein Spiel bleibt an.
+              An oder Aus: ob {name} das Spiel auf der Startseite sieht. Mindestens ein Spiel bleibt an{full ? '' : ', ohne Vollversion ein freies'}.
               Die Zahl ist das Level, mit dem das Spiel beginnt; Sterne bleiben dabei erhalten. 🔄 setzt ein Spiel ganz zurück.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -382,7 +383,10 @@ export default function ParentScreen({ onClose, focus = null }) {
                 const maxLv = MAX_LEVELS[id] ?? 10
                 const stars = Object.values(prog?.levelStars ?? {}).reduce((a,b) => a+b, 0)
                 const shown = !hiddenGames.includes(id)
-                const last = shown && shownCount <= 1
+                // one game always stays on; in the free version one free game
+                const lastFree = !full && isFree(id) && FREE_GAMES.filter(g => !hiddenGames.includes(g)).length <= 1
+                const last = shown && (shownCount <= 1 || lastFree)
+                const needsFull = !full && !isFree(id)
                 return (
                   // wraps on a phone: switch and name on top, level and reset below
                   <div key={id} style={{
@@ -392,7 +396,7 @@ export default function ParentScreen({ onClose, focus = null }) {
                   }}>
                     <button className={`px-btn px-btn--sm ${shown ? 'px-btn--green' : 'px-btn--parch'}`}
                       role="switch" aria-checked={shown} aria-label={`${title} anzeigen`}
-                      disabled={last} title={last ? 'Ein Spiel bleibt immer an' : undefined}
+                      disabled={last} title={last ? (lastFree ? 'Ein freies Spiel bleibt immer an' : 'Ein Spiel bleibt immer an') : undefined}
                       onClick={() => setGameShown(id, !shown)} style={{ width:64, flexShrink:0 }}>
                       {shown ? 'An' : 'Aus'}
                     </button>
@@ -401,7 +405,7 @@ export default function ParentScreen({ onClose, focus = null }) {
                         {title}{prog?.completed && hasLevels(id) ? ' 🏆' : ''}
                       </div>
                       <div style={{ ...SMALL, fontSize:14, color: shown ? SMALL.color : 'var(--px-ink)' }}>
-                        {shown ? '' : 'Ausgeblendet · '}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
+                        {shown ? '' : 'Ausgeblendet · '}{needsFull ? 'Vollversion · ' : ''}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
                       </div>
                     </div>
                     <div style={{ display:'flex', gap:8, marginLeft:'auto' }}>

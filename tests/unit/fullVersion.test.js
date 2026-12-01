@@ -147,6 +147,17 @@ describe('only playable games are suggested in the free version', () => {
     const stops = planJourney({ mods, progress: {}, age: 7, maxLevels: {}, today: '2026-12-01' })
     for (const st of stops) if (st.moduleId) expect(FREE_GAMES).toContain(st.moduleId)
   })
+  it('the parents can\'t switch off every free game in the free version (nothing would be left to play)', () => {
+    let s = stateWith(null)
+    for (const id of FREE_GAMES) s = reducer(s, { type: 'SET_GAME_HIDDEN', payload: { id, hidden: true, profileId: 'p1' } })
+    const left = FREE_GAMES.filter(id => !s.profiles.p1.hiddenGames.includes(id))
+    expect(left).toHaveLength(1)
+    expect(playableModules(s.profiles.p1, null)).toHaveLength(1)
+    // with the full version they can
+    let f = stateWith(FULL)
+    for (const id of FREE_GAMES) f = reducer(f, { type: 'SET_GAME_HIDDEN', payload: { id, hidden: true, profileId: 'p1' } })
+    expect(FREE_GAMES.every(id => f.profiles.p1.hiddenGames.includes(id))).toBe(true)
+  })
   it('no "new game" mission once all free games were played', () => {
     const progress = Object.fromEntries(FREE_GAMES.map(id => [id, { currentLevel: 2, levelStars: { 1: 3 }, plays: 3 }]))
     for (let d = 0; d < 20; d++) {
@@ -212,7 +223,7 @@ describe('activating a code', () => {
     const off = await activate(TEST_CODE, { fetchImpl: answer(404, { activated: false, error: 'license_key not found.' }), allowTest: false, config })
     expect(off).toEqual({ ok: false, reason: 'invalid' })
     // the build drops it: the constant is behind import.meta.env.DEV
-    expect(read('src/lib/fullVersion.js')).toMatch(/export const TEST_CODE = import\.meta\.env\.DEV \?/)
+    expect(read('src/lib/fullVersion.js')).toMatch(/export const TEST_CODE = import\.meta\.env\?\.DEV \?/)
   })
   it('cleans a pasted code', () => {
     expect(cleanCode(' ab cd\n-12 ')).toBe('abcd-12')

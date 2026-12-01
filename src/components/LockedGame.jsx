@@ -50,9 +50,11 @@ export default function LockedGame({ moduleId, onClose, onParents, flat }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: flat ? 8 : 12, minWidth: 0 }}>
           {/* Mama and Papa: the words for those who can't read them */}
-          <div aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: flat ? 78 : 96 }}>
-            <img src={asset('sprites/emoji/custom/mensch-mama.webp')} alt="" draggable={false} style={{ height: '100%', width: 'auto' }} />
-            <img src={asset('sprites/emoji/custom/mensch-papa.webp')} alt="" draggable={false} style={{ height: '100%', width: 'auto' }} />
+          <div aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', height: flat ? 78 : 96 }}>
+            {['mama', 'papa'].map(who => (
+              <img key={who} src={asset(`sprites/emoji/custom/mensch-${who}.webp`)} alt="" draggable={false}
+                style={{ height: '100%', width: (flat ? 78 : 96) * 0.5, objectFit: 'cover' }} />
+            ))}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: flat ? 24 : 27, fontWeight: 700, color: 'var(--px-ink)', lineHeight: 1.15 }}>
             Frag Mama oder Papa
