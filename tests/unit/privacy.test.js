@@ -283,12 +283,15 @@ describe('no other server', () => {
   it('the built page carries a Content-Security-Policy of its own server only', () => {
     expect(CSP).toMatch(/default-src 'self'/)
     expect(CSP).toMatch(/script-src 'self'(;|$)/)
-    // the one other host: the full version's licence check, in connect-src only
-    const origin = licenseOrigin()
-    expect(origin === null || origin === 'https://api.lemonsqueezy.com').toBe(true)
-    expect(CSP.replace(` ${origin}`, '')).not.toMatch(/https?:|\*|unsafe-eval/)
-    if (origin) expect(CSP).toMatch(new RegExp(`connect-src 'self' data: blob: ${origin};`))
+    // no other host at all: the full version's licence check goes through
+    // the app's own server, and the Stripe checkout is a page of its own
+    expect(licenseOrigin()).toBe(null)
+    expect(CSP).not.toMatch(/https?:|\*|unsafe-eval/)
+    expect(CSP).toMatch(/connect-src 'self' data: blob:;/)
+    expect(CSP).not.toMatch(/stripe|lemon/i)
     expect(licenseOrigin('/api/licenses')).toBe(null)
+    // an https licence server would be the one host added, in connect-src only
+    expect(licenseOrigin('https://licenses.example/v1/licenses')).toBe('https://licenses.example')
     expect(licenseOrigin('http://example.org/x')).toBe(null)
     const html = contentSecurityPolicy().transformIndexHtml.handler('<head>\n    <meta charset="UTF-8" />\n    <title>x</title>')
     expect(html).toMatch(/<meta charset="UTF-8" \/>\n {4}<meta http-equiv="Content-Security-Policy" content="default-src 'self';/)

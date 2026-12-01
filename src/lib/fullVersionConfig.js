@@ -1,56 +1,73 @@
 /**
- * The shop of the full version, in one place. The owner fills this in once
- * the Lemon Squeezy store is set up (see the steps below); until then the
- * parent area says "Vollversion bald erhältlich" and shows no buy button.
+ * The shop of the full version, in one place. Until the owner has made the
+ * Stripe Payment Link (below) the parent area says "Vollversion bald
+ * erhältlich" and shows no buy button.
  *
  * Plain values only: build/csp.js reads this file in Node as well.
  *
- * Setting up (Lemon Squeezy dashboard, https://app.lemonsqueezy.com):
- *   1. Store → Settings: the store's id is in the URL / under "Store ID"  → storeId
- *   2. Products → New product, "Single payment", 9,99 € (prices include VAT
- *      in the EU checkout), "Generate license keys" on, activation limit
- *      e.g. 5, "License length: unlimited"; publish.
- *      Its id ("Product ID", in the product's URL or via Share)         → productId
- *   3. The product → Share → "Checkout URL" (the hosted checkout link,
- *      https://<store>.lemonsqueezy.com/buy/<uuid>)                        → checkoutUrl
- *   4. Test mode first: a test purchase gives a test licence key that
- *      works with the same License API.
+ * How it is sold. The seller is the operator named in the Impressum; the
+ * payment runs through Stripe:
  *
- * licenseApi: where the app sends the licence checks (activate, validate,
- * deactivate). Lemon Squeezy's License API needs no secret key. If a
- * browser cannot call it directly (no CORS headers in its answers; this
- * could not be tested from here), route it through the app's own server
- * and put the path here instead, e.g. with nginx on the Hetzner server:
+ *   1. Shop: one Stripe Payment Link (a hosted checkout page; no Stripe
+ *      script and no Stripe request in the app). "Vollversion kaufen" in the
+ *      parent area opens it in a new window.                    → checkoutUrl
+ *      On the link, in the Stripe dashboard:
+ *        - one-time price 9,99 € incl. VAT
+ *        - metadata  app = tolubi,  kind = full_version  (this is how the
+ *          licence server knows the payment is Tolubi's)
+ *        - after payment: redirect to
+ *          https://tolubi.com/?kauf={CHECKOUT_SESSION_ID}
+ *          (Stripe fills in the id; lib/fullVersion.js completeCheckout
+ *          fetches the code with it and unlocks this device at once)
  *
- *   location /api/licenses/ {
- *     proxy_pass https://api.lemonsqueezy.com/v1/licenses/;
- *     proxy_set_header Host api.lemonsqueezy.com;
- *     proxy_ssl_server_name on;
- *     proxy_set_header X-Forwarded-For "";   # the family's IP stays here
- *   }
+ *   2. Licence server: our own. A function in the operator's Firebase
+ *      project (repository training-optimizer: functions/lib/tolubiLicense.js,
+ *      set-up steps in its LEGAL_TODO.md item 5a) makes a code
+ *      (TOLUBI-XXXX-XXXX-XXXX-XXXX, up to five devices) for every paid
+ *      checkout, sends it by e-mail and answers the app's checks:
+ *        POST {licenseApi}/activate | /validate | /deactivate | /claim
  *
- *   licenseApi: '/api/licenses'
+ *   3. The way there: through the app's own server. nginx on the server
+ *      that serves tolubi.com passes /api/licenses/ on to the function:
  *
- * (Same-origin: no CORS at all, and the Content-Security-Policy stays
- * "own server only".)
+ *        location /api/licenses/ {
+ *          proxy_pass https://<the function's host>/;
+ *          proxy_set_header Host <the function's host>;
+ *          proxy_ssl_server_name on;
+ *          proxy_set_header X-Forwarded-For "";   # the family's IP stays here
+ *        }
+ *
+ *      Same-origin: no CORS at all, and the Content-Security-Policy stays
+ *      "own server only" (build/csp.js). The full block, with its rate
+ *      limit, is in training-optimizer's LEGAL_TODO.md item 5a.
+ *      Where there is no such proxy (a preview on GitHub Pages, npm run
+ *      dev) a code cannot be checked: the app says "konnte gerade nicht
+ *      geprüft werden" and locks nothing that was open.
+ *
+ * Going live, in this order: the function and the proxy are deployed and
+ * answer; the Payment Link exists (checkoutUrl below); the
+ * Datenschutzerklärung has its section on Stripe and the licence check
+ * (draft: legal-drafts/datenschutz-vollversion.html, reviewed by a lawyer);
+ * then paywall: true.
  */
 export const FULL_VERSION_CONFIG = {
   // The paywall itself. false: every game is open for every child, no
   // padlocks, no "Vollversion" in the parent area, no licence check: the
   // app as it was before the free and the full version. Set it to true only
   // once the shop is live and the Datenschutzerklärung has its section on
-  // Lemon Squeezy (draft: legal-drafts/datenschutz-vollversion.html).
+  // Stripe and the licence check (draft: legal-drafts/datenschutz-vollversion.html).
   // For tests a device can turn it on (never off) with
   // localStorage.lumilearn_paywall = '1' (lib/fullVersion.js paywallOn).
   paywall: false,
-  // https://<store>.lemonsqueezy.com/buy/<uuid> — empty: "bald erhältlich"
+  // the Stripe Payment Link (https://buy.stripe.com/…) — empty: "bald erhältlich"
   checkoutUrl: '',
   // checked against the answer's meta.store_id / meta.product_id when a
-  // code is entered (a key of another Lemon Squeezy product is refused);
-  // empty: not checked
-  storeId: '',
-  productId: '',
-  licenseApi: 'https://api.lemonsqueezy.com/v1/licenses',
+  // code is entered (an answer that is not our licence server's for this
+  // product is refused); empty: not checked
+  storeId: 'brozilla',
+  productId: 'tolubi-vollversion',
+  // same-origin: the app's own server passes it on (3. above)
+  licenseApi: '/api/licenses',
   // what the parent area says (the checkout itself shows the real price)
   price: '9,99 €',
 }

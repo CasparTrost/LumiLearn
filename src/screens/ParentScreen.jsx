@@ -545,7 +545,7 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div style={H2}>Rechtliches</div>
           <div style={{ ...SMALL, marginBottom:10 }}>
             {paywallOn()
-              ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.'
+              ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'
               : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
           </div>
           <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>

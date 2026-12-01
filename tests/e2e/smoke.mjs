@@ -1004,12 +1004,12 @@ async function passGate(page) {
 }
 // 8b. The app as it ships, without the paywall: all 24 games play from the
 // home screen, none locked, no price; the parent area has no "Vollversion",
-// nothing about buying and no Lemon Squeezy, and nothing asks the License API
+// nothing about buying and no Stripe, and nothing asks the licence server
 for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
   const where = `no paywall (${size})`
   const page = await newPage(dim, freeSave())
   const asked = []
-  page.on('request', r => { if (r.url().includes('lemonsqueezy') || r.url().includes('/licenses/')) asked.push(r.url()) })
+  page.on('request', r => { if (r.url().includes('stripe') || r.url().includes('/licenses/')) asked.push(r.url()) })
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await check(page, `${where} home`)
@@ -1030,11 +1030,11 @@ for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
     await passGate(page)
     await check(page, `${where} parent area`)
     const text = await page.evaluate(() => document.body.innerText)
-    const m = text.match(/Vollversion|Lemon Squeezy|€|kaufen|Freischalten|Code der/i)
+    const m = text.match(/Vollversion|Stripe|Lizenzserver|€|kaufen|Freischalten|Code der/i)
     if (m) problems.push(`${where}: the parent area says "${m[0]}"`)
     if (!text.includes('schickt nichts an andere Server')) problems.push(`${where}: the parent area lacks "schickt nichts an andere Server"`)
     if (await page.locator('#vollversion').count()) problems.push(`${where}: a "Vollversion" section`)
-    if (asked.length) problems.push(`${where}: asked the License API: ${asked.join(', ')}`)
+    if (asked.length) problems.push(`${where}: asked the licence server or the shop: ${asked.join(', ')}`)
     const flag = await page.evaluate(() => localStorage.getItem('lumilearn_paywall'))
     if (flag !== null) problems.push(`${where}: lumilearn_paywall is set (${flag})`)
   } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
@@ -1107,7 +1107,7 @@ for (const [size, dim] of Object.entries(SIZES)) {
 }
 
 // 10. The full version: the parent area (behind the gate) shows the price
-// and takes a code (the License API answered here by the test); the locked
+// and takes a code (the licence server answered here by the test); the locked
 // games open at once. A wrong code says so and unlocks nothing.
 for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
   const where = `full version (${size})`
@@ -1118,7 +1118,7 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     asked.push([route.request().url().split('/').pop(), body.license_key])
     const good = body.license_key === 'GOOD-CODE-1234'
     await route.fulfill({ status: good ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
-      body: JSON.stringify(good ? { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'inst-smoke' }, meta: { store_id: Number(FULL_VERSION_CONFIG.storeId) || 1, product_id: Number(FULL_VERSION_CONFIG.productId) || 2 } }
+      body: JSON.stringify(good ? { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'inst-smoke' }, meta: { store_id: FULL_VERSION_CONFIG.storeId || 1, product_id: FULL_VERSION_CONFIG.productId || 2 } }
         : { activated: false, error: 'license_key not found.' }) })
   })
   try {
@@ -1139,7 +1139,7 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     await page.locator('#fv-code').fill(' GOOD-CODE-1234 ')
     await page.getByRole('button', { name: 'Freischalten' }).click(); await page.waitForTimeout(1000)
     if (!(await page.getByText(/Vollversion aktiv seit/).count())) problems.push(`${where}: the good code did not unlock`)
-    if (asked.map(a => a.join(':')).join() !== 'activate:WRONG-CODE,activate:GOOD-CODE-1234') problems.push(`${where}: asked the License API: ${JSON.stringify(asked)}`)
+    if (asked.map(a => a.join(':')).join() !== 'activate:WRONG-CODE,activate:GOOD-CODE-1234') problems.push(`${where}: asked the licence server: ${JSON.stringify(asked)}`)
     await check(page, `${where} parent area, active`)
     await page.getByRole('button', { name: 'Elternbereich schließen' }).click(); await page.waitForTimeout(1200)
     if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: padlocks left after unlocking`)
@@ -1154,6 +1154,61 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: locked again offline`)
   } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
   problems.push(...page.errors.filter(e => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)).map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 10b. Back from the checkout: the app opened with ?kauf=cs_… fetches the
+// code of that purchase (the licence server answered here by the test, the
+// first time with "not there yet"), activates it and says so; the address
+// is cleaned before anything is asked; the games are open, with the paywall
+// on and without it. A purchase that is not paid unlocks nothing and says
+// that the code also comes by e-mail, without a price and without the code.
+for (const [kind, paywall] of [['paid', true], ['paid', false], ['unpaid', true]]) {
+  const where = `back from the checkout (${kind}, paywall ${paywall ? 'on' : 'off'})`
+  const page = await newPage(SIZES.phone, freeSave(), { paywall })
+  const KEY = 'TOLUBI-ABCD-EFGH-JKLM-NPQR'
+  const asked = []
+  await page.context().route(`${FULL_VERSION_CONFIG.licenseApi.replace(/^\//, '**/')}/**`, async route => {
+    const body = Object.fromEntries(new URLSearchParams(route.request().postData() ?? ''))
+    const what = route.request().url().split('/').pop()
+    asked.push([what, body.session_id ?? body.license_key, page.url().includes('kauf=')])
+    const claims = asked.filter(a => a[0] === 'claim').length
+    const [status, json] = what === 'claim'
+      ? (kind === 'paid' && claims > 1 ? [200, { license_key: KEY }] : [404, { error: 'No license for this checkout session (yet).' }])
+      : [200, { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'c'.repeat(32) }, meta: { store_id: FULL_VERSION_CONFIG.storeId, product_id: FULL_VERSION_CONFIG.productId } }]
+    await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json) })
+  })
+  try {
+    await page.goto(`${URL}?kauf=cs_test_a1B2c3D4e5F6g7H8`)
+    const note = page.locator('[data-checkout-return]')
+    await note.waitFor({ timeout: 8000 })
+    if (page.url().includes('kauf')) problems.push(`${where}: the address still carries the session id`)
+    await page.locator(`[data-checkout-return="${kind === 'paid' ? 'ok' : 'failed'}"]`).waitFor({ timeout: 30000 })
+    const text = await note.innerText()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lumilearn_save')).fullVersion ?? null)
+    if (asked.some(a => a[2])) problems.push(`${where}: the licence server was asked before the address was cleaned`)
+    if (/€|TOLUBI-|kaufen/.test(text)) problems.push(`${where}: the note shows a price, a shop or the code: ${text}`)
+    if (kind === 'paid') {
+      if (saved?.key !== KEY || saved?.instanceId !== 'c'.repeat(32)) problems.push(`${where}: saved ${JSON.stringify(saved)}`)
+      if (asked.map(a => a[0]).join() !== 'claim,claim,activate') problems.push(`${where}: asked ${JSON.stringify(asked)}`)
+      if (!/per E-Mail/.test(text)) problems.push(`${where}: the note does not say the code comes by e-mail`)
+      await page.getByRole('button', { name: 'Alles klar' }).click(); await page.waitForTimeout(600)
+      if (await note.count()) problems.push(`${where}: the note stays`)
+      if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: padlocks left`)
+      await page.getByRole('button', { name: /^Tolubi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+      if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: a game of the full version did not start`)
+      await page.reload(); await page.waitForTimeout(1500)
+      if (await note.count()) problems.push(`${where}: the note again after a reload`)
+    } else {
+      if (saved !== null) problems.push(`${where}: unlocked without a paid purchase: ${JSON.stringify(saved)}`)
+      if (asked.some(a => a[0] !== 'claim')) problems.push(`${where}: asked ${JSON.stringify(asked)}`)
+      if (!/per E-Mail/.test(text) || !/Elternbereich/.test(text)) problems.push(`${where}: the note does not say where the code is: ${text}`)
+      await page.getByRole('button', { name: 'Alles klar' }).click(); await page.waitForTimeout(600)
+      if (!(await page.locator('[data-lock-badge]').count())) problems.push(`${where}: no padlocks although nothing was unlocked`)
+    }
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  // the "not there yet" answers are 404s, which the browser notes as failed resources
+  problems.push(...page.errors.filter(e => !/Failed to load resource/.test(e)).map(e => `${where}: ${e}`))
   await page.context().close()
 }
 

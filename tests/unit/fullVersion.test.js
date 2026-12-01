@@ -1,7 +1,8 @@
 // The free version and the full version (lib/fullVersion.js): which games
 // are free, every way into a game gated, the code activated (and what a
-// failure says), the monthly check that never locks a child out on a
-// network error, and a backup without the code. All of it with the paywall
+// failure says), the way back from the Stripe checkout (the code fetched
+// and activated without typing), the monthly check that never locks a child
+// out on a network error, and a backup without the code. All of it with the paywall
 // on (it is off by default until the shop exists); at the end, the app
 // without the paywall and the device override that can only turn it on.
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
@@ -14,8 +15,11 @@ import {
   FREE_GAMES, isFree, isLocked, hasFullVersion, playableOnly, cleanFullVersion, needsRevalidate,
   activate, revalidate, deactivate, cleanCode, REVALIDATE_MS, RETRY_MS, DAY_MS, TEST_CODE, REASON_TEXT,
   paywallOn, setPaywallForTests, hasCode, PAYWALL_KEY,
+  claim, completeCheckout, checkoutSessionFromUrl, withoutCheckoutParam, CHECKOUT_PARAM, CLAIM_TRIES,
+  CHECKOUT_DONE_TEXT, CHECKOUT_FAIL_TEXT, checkoutFailText,
 } from '../../src/lib/fullVersion.js'
 import FullVersionPanel from '../../src/components/FullVersionPanel.jsx'
+import CheckoutReturn from '../../src/components/CheckoutReturn.jsx'
 import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 import { reducer, migrateToV2, initialState, saveData, backupData, todayStr, AppContext } from '../../src/AppContext.jsx'
 import { MODULES, WORLDS, recommend, playableModules } from '../../src/modules.js'
@@ -34,9 +38,11 @@ const stateWith = (fullVersion = null, profiles = { p1: kid('p1') }) => {
 }
 const LOCKED_IDS = MODULES.map(m => m.id).filter(id => !FREE_GAMES.includes(id))
 
-// a fetch that answers like the License API
+// a fetch that answers like the licence server
 const answer = (status, body) => vi.fn(async () => ({ status, ok: status < 300, json: async () => body }))
 const meta = { store_id: 11, product_id: 22, variant_id: 33 }
+// what our licence server says of itself (training-optimizer functions/lib/tolubiLicense.js META)
+const OURS = { store_id: 'brozilla', product_id: 'tolubi-vollversion' }
 
 // the panel as the parent area renders it
 const renderPanel = (fullVersion = null) => renderToStaticMarkup(
@@ -185,13 +191,35 @@ describe('only playable games are suggested in the free version', () => {
 })
 
 describe('activating a code', () => {
-  const config = { ...FULL_VERSION_CONFIG, storeId: '11', productId: '22', licenseApi: 'https://api.lemonsqueezy.com/v1/licenses' }
-  it('sends the License API request a browser can make without a preflight', async () => {
+  const config = { ...FULL_VERSION_CONFIG, storeId: '11', productId: '22', licenseApi: 'https://licenses.example/v1/licenses' }
+  it('the shop is Stripe and the licence server our own, behind the app\'s own server', () => {
+    expect(FULL_VERSION_CONFIG.licenseApi).toBe('/api/licenses')
+    expect(FULL_VERSION_CONFIG.storeId).toBe('brozilla')
+    expect(FULL_VERSION_CONFIG.productId).toBe('tolubi-vollversion')
+    expect(FULL_VERSION_CONFIG.price).toBe('9,99 €')
+    // no word of the old shop where parents or the next developer read
+    for (const f of ['src/lib/fullVersionConfig.js', 'src/components/FullVersionPanel.jsx', 'src/screens/ParentScreen.jsx', 'src/components/CheckoutReturn.jsx', 'build/csp.js']) {
+      expect(read(f), f).not.toMatch(/lemon/i)
+    }
+    expect(read('src/lib/fullVersionConfig.js')).toMatch(/Stripe Payment Link/)
+    expect(read('src/lib/fullVersionConfig.js')).toMatch(/\?kauf=\{CHECKOUT_SESSION_ID\}/)
+  })
+  it('with the shipped config the check goes to the app\'s own server, and our server\'s answer is taken', async () => {
+    const fetchImpl = answer(200, { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'a'.repeat(32) }, meta: OURS })
+    const r = await activate('TOLUBI-ABCD-EFGH-JKLM-NPQR', { fetchImpl, now: NOW, allowTest: false })
+    expect(r.ok).toBe(true)
+    expect(r.fullVersion).toMatchObject({ key: 'TOLUBI-ABCD-EFGH-JKLM-NPQR', instanceId: 'a'.repeat(32) })
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/licenses/activate')
+    // an answer that is not our licence server's for this product is refused
+    const foreign = answer(200, { activated: true, instance: { id: 'i' }, meta })
+    expect(await activate('ABCD', { fetchImpl: foreign, allowTest: false })).toEqual({ ok: false, reason: 'product' })
+  })
+  it('sends the request a browser can make without a preflight', async () => {
     const fetchImpl = answer(200, { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'inst-9' }, meta })
     const r = await activate('  ABCD-1234\n', { fetchImpl, now: NOW, config, allowTest: false })
     expect(r).toEqual({ ok: true, fullVersion: { key: 'ABCD-1234', instanceId: 'inst-9', activatedAt: new Date(NOW).toISOString(), lastCheck: NOW, lastTry: NOW } })
     const [url, init] = fetchImpl.mock.calls[0]
-    expect(url).toBe('https://api.lemonsqueezy.com/v1/licenses/activate')
+    expect(url).toBe('https://licenses.example/v1/licenses/activate')
     expect(init.method).toBe('POST')
     expect(init.headers).toEqual({ Accept: 'application/json' })
     expect(init.body).toBeInstanceOf(URLSearchParams)
@@ -221,7 +249,7 @@ describe('activating a code', () => {
         : { status: 200, json: async () => ({ deactivated: true }) }
     })
     expect(await activate('ABCD', { fetchImpl, config, allowTest: false })).toEqual({ ok: false, reason: 'product' })
-    expect(calls[1]).toEqual(['https://api.lemonsqueezy.com/v1/licenses/deactivate', { license_key: 'ABCD', instance_id: 'inst-x' }])
+    expect(calls[1]).toEqual(['https://licenses.example/v1/licenses/deactivate', { license_key: 'ABCD', instance_id: 'inst-x' }])
     // ids not configured yet: not checked
     const open = answer(200, { activated: true, instance: { id: 'i' }, meta: { store_id: 1, product_id: 2 } })
     expect((await activate('ABCD', { fetchImpl: open, config: { ...config, storeId: '', productId: '' }, allowTest: false })).ok).toBe(true)
@@ -241,6 +269,145 @@ describe('activating a code', () => {
   })
   it('cleans a pasted code', () => {
     expect(cleanCode(' ab cd\n-12 ')).toBe('abcd-12')
+  })
+})
+
+describe('back from the checkout (?kauf=cs_…)', () => {
+  const SESSION = 'cs_test_a1B2c3D4e5F6g7H8'
+  const KEY = 'TOLUBI-ABCD-EFGH-JKLM-NPQR'
+  const noWait = { sleep: async () => {}, now: NOW }
+  // the licence server, as a fetch: `claims` are its answers to /claim, in order
+  const server = (claims, activation = [200, { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'b'.repeat(32) }, meta: OURS }]) => {
+    const calls = []
+    const fetchImpl = vi.fn(async (url, init) => {
+      const route = url.split('/').pop()
+      calls.push([route, Object.fromEntries(init.body)])
+      const [status, body] = route === 'claim' ? claims[Math.min(calls.filter(c => c[0] === 'claim').length - 1, claims.length - 1)] : activation
+      return { status, json: async () => { if (body === undefined) throw new Error('not json'); return body } }
+    })
+    return { fetchImpl, calls }
+  }
+
+  it('reads the session id from the address, and nothing else', () => {
+    expect(CHECKOUT_PARAM).toBe('kauf')
+    expect(checkoutSessionFromUrl(`?kauf=${SESSION}`)).toBe(SESSION)
+    expect(checkoutSessionFromUrl(`?a=1&kauf=${SESSION}&b=2`)).toBe(SESSION)
+    for (const s of ['', '?', '?kauf=', '?kauf=1', '?kauf=TOLUBI-ABCD-EFGH-JKLM-NPQR', '?kauf=cs_<script>', '?kauf=cs_a/../b', '?session_id=' + SESSION, null, undefined]) {
+      expect(checkoutSessionFromUrl(s), String(s)).toBe(null)
+    }
+  })
+  it('takes the parameter out of the address and leaves the rest', () => {
+    expect(withoutCheckoutParam(`https://tolubi.com/?kauf=${SESSION}`)).toBe('/')
+    expect(withoutCheckoutParam(`https://tolubi.com/LumiLearn/?x=1&kauf=${SESSION}#top`)).toBe('/LumiLearn/?x=1#top')
+    expect(withoutCheckoutParam('https://tolubi.com/?x=1')).toBe('https://tolubi.com/?x=1')
+    expect(withoutCheckoutParam('not an address')).toBe('not an address')
+  })
+  it('claim asks the licence server with the session id and returns the code', async () => {
+    const { fetchImpl, calls } = server([[200, { license_key: KEY }]])
+    expect(await claim(SESSION, { fetchImpl })).toEqual({ ok: true, key: KEY })
+    expect(fetchImpl.mock.calls[0][0]).toBe('/api/licenses/claim')
+    expect(fetchImpl.mock.calls[0][1].method).toBe('POST')
+    expect(fetchImpl.mock.calls[0][1].credentials).toBe('omit')
+    expect(calls).toEqual([['claim', { session_id: SESSION }]])
+  })
+  it('claim says why there is no code', async () => {
+    const run = async (...a) => (await claim(SESSION, { fetchImpl: server([a]).fetchImpl })).reason
+    expect(await run(404, { error: 'No license for this checkout session (yet).' })).toBe('pending')
+    expect(await run(410, { error: 'The key was sent by e-mail and can no longer be claimed here.' })).toBe('gone')
+    expect(await run(400, { error: 'The session id field is required.' })).toBe('invalid')
+    expect(await run(429, { error: 'Too many requests.' })).toBe('server')
+    expect(await run(500, { error: 'Server error.' })).toBe('server')
+    expect(await run(200, { license_key: '' })).toBe('server')
+    expect(await run(200, {})).toBe('server')
+    // a server without the proxy (GitHub Pages, npm run dev) answers with a page, not with JSON
+    expect(await run(404, undefined)).toBe('server')
+    expect(await claim(SESSION, { fetchImpl: vi.fn(async () => { throw new TypeError('Failed to fetch') }) })).toEqual({ ok: false, reason: 'network' })
+    const never = vi.fn()
+    for (const bad of ['', 'cs_', 'pi_123456789', KEY, null, 42]) expect(await claim(bad, { fetchImpl: never })).toEqual({ ok: false, reason: 'invalid' })
+    expect(never).not.toHaveBeenCalled()
+  })
+  it('the whole way: the code is fetched, activated on this device, and the games open', async () => {
+    const { fetchImpl, calls } = server([[200, { license_key: KEY }]])
+    const r = await completeCheckout(SESSION, { fetchImpl, ...noWait })
+    expect(r).toEqual({ ok: true, fullVersion: { key: KEY, instanceId: 'b'.repeat(32), activatedAt: new Date(NOW).toISOString(), lastCheck: NOW, lastTry: NOW } })
+    expect(calls).toEqual([['claim', { session_id: SESSION }], ['activate', { license_key: KEY, instance_name: 'Tolubi (Web)' }]])
+    const s = reducer(stateWith(null), { type: 'FULL_VERSION_SET', payload: r.fullVersion })
+    for (const id of LOCKED_IDS) expect(isLocked(id, s.fullVersion), id).toBe(false)
+    expect(saveData(s).fullVersion.key).toBe(KEY)
+  })
+  it('waits for a payment that has not reached the licence server yet', async () => {
+    const pending = [404, { error: 'No license for this checkout session (yet).' }]
+    const sleeps = []
+    const { fetchImpl, calls } = server([pending, pending, [200, { license_key: KEY }]])
+    const r = await completeCheckout(SESSION, { fetchImpl, now: NOW, sleep: async ms => { sleeps.push(ms) } })
+    expect(r.ok).toBe(true)
+    expect(calls.map(c => c[0])).toEqual(['claim', 'claim', 'claim', 'activate'])
+    expect(sleeps).toHaveLength(2)
+    // …but not for ever: then the parents are told the code comes by mail
+    const slow = server([pending])
+    expect(await completeCheckout(SESSION, { fetchImpl: slow.fetchImpl, ...noWait })).toEqual({ ok: false, reason: 'pending' })
+    expect(slow.calls.map(c => c[0])).toEqual(Array(CLAIM_TRIES).fill('claim'))
+  })
+  it('a failure unlocks nothing, locks nothing, and never activates', async () => {
+    for (const [answerOf, reason] of [[[410, { error: 'gone' }], 'gone'], [[400, { error: 'x' }], 'invalid']]) {
+      const { fetchImpl, calls } = server([answerOf])
+      expect(await completeCheckout(SESSION, { fetchImpl, ...noWait })).toEqual({ ok: false, reason })
+      expect(calls.map(c => c[0])).toEqual(['claim'])
+    }
+    const offline = vi.fn()
+    expect(await completeCheckout(SESSION, { fetchImpl: offline, online: false, ...noWait })).toEqual({ ok: false, reason: 'offline' })
+    expect(offline).not.toHaveBeenCalled()
+    const down = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    expect(await completeCheckout(SESSION, { fetchImpl: down, ...noWait })).toEqual({ ok: false, reason: 'network' })
+    expect(down).toHaveBeenCalledTimes(1)
+    // the code is there, but its five devices are used up
+    const full = server([[200, { license_key: KEY }]], [400, { activated: false, error: 'This license key has reached the activation limit.' }])
+    expect(await completeCheckout(SESSION, { fetchImpl: full.fetchImpl, ...noWait })).toEqual({ ok: false, reason: 'limit' })
+    // a result that is not an entitlement changes nothing in the app
+    const before = stateWith(FULL)
+    expect(reducer(before, { type: 'FULL_VERSION_SET', payload: undefined }).fullVersion).toEqual(FULL)
+  })
+  it('the dev build\'s test code is never taken from a checkout', async () => {
+    const { fetchImpl, calls } = server([[200, { license_key: TEST_CODE }]], [404, { activated: false, error: 'license_key not found.' }])
+    expect(await completeCheckout(SESSION, { fetchImpl, ...noWait })).toEqual({ ok: false, reason: 'invalid' })
+    expect(calls.map(c => c[0])).toEqual(['claim', 'activate'])
+  })
+  it('every failure tells the parents that the code also comes by e-mail, and where to type it', () => {
+    for (const reason of ['pending', 'limit', 'offline', 'gone', 'invalid', 'network', 'server', 'product', 'whatever']) {
+      const text = checkoutFailText(reason)
+      expect(text, reason).toMatch(/per E-Mail/)
+      expect(text, reason).toMatch(/Elternbereich/)
+      expect(text, reason).toMatch(/Code eingeben/)
+    }
+    expect(Object.keys(CHECKOUT_FAIL_TEXT).sort()).toEqual(['limit', 'offline', 'other', 'pending'])
+    expect(CHECKOUT_DONE_TEXT).toMatch(/per E-Mail/)
+    // no price, no shop, nothing to buy in what is shown outside the parent area
+    for (const text of [CHECKOUT_DONE_TEXT, ...Object.values(CHECKOUT_FAIL_TEXT)]) expect(text).not.toMatch(/€|kaufen|Preis|Stripe|https?:/i)
+  })
+  it('the app shows it once, outside the parent area, without price, shop or the code', () => {
+    const src = read('src/components/CheckoutReturn.jsx')
+    const code = src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(code).not.toMatch(/€|kaufen|checkout[Uu]rl|FULL_VERSION_CONFIG|window\.open|href=|\.key\b|license_key/)
+    // the address is cleaned before the licence server is asked
+    expect(code.indexOf('replaceState')).toBeGreaterThan(-1)
+    expect(code.indexOf('replaceState')).toBeLessThan(code.indexOf('completeCheckout(sessionId'))
+    expect(code).toMatch(/window\.history\.replaceState\(window\.history\.state, '', clean\)/)
+    // nothing is asked without the parameter, and only an activation changes the app
+    expect(code).toMatch(/if \(!sessionId\) return/)
+    expect(code.match(/dispatch\(/g)).toHaveLength(1)
+    expect(code).toMatch(/if \(r\.ok\) dispatch\(\{ type: 'FULL_VERSION_SET', payload: r\.fullVersion \}\)/)
+    // rendered without the parameter: nothing at all (node has no window: the address reads as none)
+    const html = renderToStaticMarkup(createElement(AppContext.Provider, { value: { state: stateWith(null), dispatch: () => {} } }, createElement(CheckoutReturn, {})))
+    expect(html).toBe('')
+    expect(read('src/App.jsx')).toMatch(/<CheckoutReturn \/>/)
+    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('CheckoutReturn')).map(f => f.replace(/\\/g, '/')).sort()
+    expect(users).toEqual(['App.jsx', 'components/CheckoutReturn.jsx'])
+  })
+  it('a window left open during the purchase takes over the code the other window saved, and never loses one', () => {
+    const ctx = read('src/AppContext.jsx')
+    expect(ctx).toMatch(/window\.addEventListener\('storage', onStorage\)/)
+    expect(ctx).toMatch(/if \(e\.key !== SAVE_KEY \|\| !e\.newValue \|\| hasCode\(fv\)\) return/)
+    expect(ctx).toMatch(/if \(hasCode\(other\)\) dispatch\(\{ type: 'FULL_VERSION_SET', payload: other \}\)/)
   })
 })
 
@@ -362,6 +529,8 @@ describe('no price and no buying on the child\'s side', () => {
     expect(panel).toMatch(/if \(!agreed \|\| !shopOpen\) return/)
     expect(panel).toMatch(/Vollversion bald erhältlich/)
     expect(panel).toMatch(/inkl\. MwSt\., kein Abo/)
+    // who sells and who takes the payment, said truthfully next to the button
+    expect(panel).toMatch(/Verkäufer ist der Anbieter von Tolubi \(siehe Impressum\)\. Bezahlt wird in einem neuen Fenster auf einer Seite des Zahlungsdienstes Stripe\./)
     expect(read('src/screens/ParentScreen.jsx')).toMatch(/<FullVersionPanel /)
     const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
     expect(users).toEqual(['components/FullVersionPanel.jsx', 'screens/ParentScreen.jsx'])
@@ -421,8 +590,9 @@ describe('without the paywall (the default until the shop exists)', () => {
     expect(await deactivate(FULL, { fetchImpl })).toBe(false)
     expect(fetchImpl).not.toHaveBeenCalled()
   })
-  it('the parent area\'s texts are the ones from before (Lemon Squeezy only with the paywall)', () => {
+  it('the parent area\'s texts are the ones from before (the licence server and Stripe only with the paywall)', () => {
     const parent = read('src/screens/ParentScreen.jsx')
+    expect(parent).toMatch(/\{paywallOn\(\)\s+\? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking\. Nur der Code der Vollversion wird[^']*Lizenzserver geprüft\. Gekauft wird beim Anbieter von Tolubi \(siehe Impressum\), bezahlt über Stripe\.'/)
     expect(parent).toContain(": 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'")
     expect(parent).toContain("{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}")
   })
