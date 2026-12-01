@@ -43,6 +43,25 @@ const IMAGES = [
   { id: 'lumi2-garten',    src: `${BASE}images/coloring/lumi-garten.png`,    label: 'Garten',         emoji: '🌻' },
   { id: 'lumi2-strand',    src: `${BASE}images/coloring/lumi-strand.png`,    label: 'Strand',         emoji: '🏖️' },
   { id: 'lumi2-winter',    src: `${BASE}images/coloring/lumi-winter.png`,    label: 'Winter',         emoji: '⛄' },
+  // More pages, without Lumi (drawn with Tripo, docs/malvorlagen-tripo.md;
+  // finished by scripts/finish-coloring-pages.mjs). Ids stay as they are:
+  // the album remembers which page a picture was painted on.
+  { id: 'bild-feuerwehr',  src: `${BASE}images/coloring/bild-feuerwehr.png`,  label: 'Feuerwehr',          emoji: '🚒' },
+  { id: 'bild-dinos',      src: `${BASE}images/coloring/bild-dinos.png`,      label: 'Dino-Tal',           emoji: '🦕' },
+  { id: 'bild-einhorn',    src: `${BASE}images/coloring/bild-einhorn.png`,    label: 'Regenbogen-Einhorn', emoji: '🦄' },
+  { id: 'bild-piraten',    src: `${BASE}images/coloring/bild-piraten.png`,    label: 'Piratenschiff',      emoji: '⛵' },
+  { id: 'bild-zirkus',     src: `${BASE}images/coloring/bild-zirkus.png`,     label: 'Zirkus',             emoji: '🎪' },
+  { id: 'bild-baustelle',  src: `${BASE}images/coloring/bild-baustelle.png`,  label: 'Baustelle',          emoji: '🏗️' },
+  { id: 'bild-wal',        src: `${BASE}images/coloring/bild-wal.png`,        label: 'Großer Wal',         emoji: '🐳' },
+  { id: 'bild-eisbaeren',  src: `${BASE}images/coloring/bild-eisbaeren.png`,  label: 'Eisbären',           emoji: '🐧' },
+  { id: 'bild-zug',        src: `${BASE}images/coloring/bild-zug.png`,        label: 'Zug in den Bergen',  emoji: '🚂' },
+  { id: 'bild-dschungel',  src: `${BASE}images/coloring/bild-dschungel.png`,  label: 'Dschungel',          emoji: '🐒' },
+  { id: 'bild-wiese',      src: `${BASE}images/coloring/bild-wiese.png`,      label: 'Krabbelwiese',       emoji: '🐞' },
+  { id: 'bild-roboter',    src: `${BASE}images/coloring/bild-roboter.png`,    label: 'Roboter',            emoji: '🤖' },
+  { id: 'bild-drachenei',  src: `${BASE}images/coloring/bild-drachenei.png`,  label: 'Drachenei',          emoji: '🐉' },
+  { id: 'bild-ponyhof',    src: `${BASE}images/coloring/bild-ponyhof.png`,    label: 'Ponyhof',            emoji: '🐴' },
+  { id: 'bild-geburtstag', src: `${BASE}images/coloring/bild-geburtstag.png`, label: 'Geburtstag',         emoji: '🎂' },
+  { id: 'bild-herbst',     src: `${BASE}images/coloring/bild-herbst.png`,     label: 'Herbst',             emoji: '🍂' },
 ]
 
 // 14 colours a child can tell apart. Picking one, Lumi says its name

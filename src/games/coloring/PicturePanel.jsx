@@ -28,8 +28,10 @@ const heading = { fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 
 export default function PicturePanel({ images, current, sheetRatio, album, urls, linesOf, onPick, onAdd, onRemove, onContinue, onEmpty, onClose }) {
   const [viewing, setViewing] = useState(null)
   const canContinue = viewing?.paint && images.some(i => i.id === viewing.imgId)
-  // Sideways the pages stand in a block of three by three beside the wall:
-  // in one long list the wall was below the edge, out of sight
+  // Sideways the pages stand in a block beside the wall (in one long list
+  // the wall was below the edge, out of sight): three rows high, and as many
+  // columns as fit in about three fifths of the panel (three columns made
+  // nine rows of 24 pages, with half the panel an empty wall)
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
     const on = () => setVp({ w: window.innerWidth, h: window.innerHeight })
@@ -45,6 +47,8 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
   ]
   const thumbH = Math.floor(Math.min(160, (Math.min(vp.h, 900) - 2 * Math.min(16, vp.h * 0.03) - 20 - 56 - 2 * 8) / 3))
   const thumbW = Math.floor(thumbH * sheetRatio)
+  const panelW = Math.min(vp.w - 24, 820) - 20
+  const cols = Math.max(3, Math.floor((panelW * 0.62 + 8) / (thumbW + 8)))
 
   return createPortal(
     <div className="px-backdrop" onClick={onClose} style={{ zIndex: 2500, padding: 'min(16px, 3vh) 12px' }}>
@@ -76,7 +80,7 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
             <div style={{
               display: 'grid', gap: 8, flexShrink: 0, alignContent: 'start',
               ...(wide ? { overflow: 'auto', maxHeight: '100%', padding: 6, gridAutoRows: thumbH } : null),
-              gridTemplateColumns: wide ? `repeat(3, ${thumbW}px)` : 'repeat(auto-fill, minmax(clamp(58px, 10.5vw, 96px), 1fr))',
+              gridTemplateColumns: wide ? `repeat(${cols}, ${thumbW}px)` : 'repeat(auto-fill, minmax(clamp(58px, 10.5vw, 96px), 1fr))',
             }}>
               {/* the empty sheet, the way to an own picture, the child's own
                   pictures, then Lumi's pages: on a phone held sideways the
