@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { motion } from 'framer-motion'
 import { ShapeFigure, useDrawnOutfit, useLumiShape } from '../../components/ShapeFigure.jsx'
-import { posesOf, wearsClothes } from '../../lib/shapes.js'
+import { posesOf, wearsClothes, shapeLayers } from '../../lib/shapes.js'
 import { POSES as CHICK_POSES } from '../../lib/wardrobe.js'
 
 /**
@@ -410,15 +410,27 @@ const SHAPE_MOOD = {
 // as the head, turned with it; the horn or antenna (`tuft`) pokes out where
 // it is taller than the cap. Until a shape is measured, by hand: where the
 // brim sits (share of the square), its width, per pose a shift.
+// The anchors are on the picture's own square; dressed in something wide
+// (wings) or tall, the picture is drawn smaller in its square, standing on
+// the same spot (`scale`, ShapeFigure): the cap goes where the head is then
+// (it floated above a robot in wings). The robot's antenna goes under the
+// cap like under the wardrobe's covering hats (`hole`: cut out of the
+// picture), and its brim sits down on the round helmet (`sink`, a share of
+// the head's width), not on the antenna's foot at the very top.
 const ANCHOR_SIZE = 384
-function capFromAnchors(shape, pose) {
+const CAP_SINK = { roboter: 0.07 }
+const CAP_HIDES_TUFT = ['roboter']
+function capFromAnchors(shape, pose, scale = 1) {
   const set = shape === 'chick' ? CHICK_POSES : wearsClothes(shape) ? posesOf(shape) : null
   if (!set) return null
   const P = set[pose] ?? set.idle
   if (!P?.head) return null
   const A = P.head
-  return { x: A.x / ANCHOR_SIZE, y: A.y / ANCHOR_SIZE, w: A.w * 0.92 / ANCHOR_SIZE, rot: A.rot ?? 0, tuft: shape === 'einhorn',
-    hand: P.hold ? [P.hold.x / ANCHOR_SIZE, P.hold.y / ANCHOR_SIZE] : null }
+  const sx = v => 0.5 + (v / ANCHOR_SIZE - 0.5) * scale, sy = v => 1 - (1 - v / ANCHOR_SIZE) * scale
+  const sink = (CAP_SINK[shape] ?? 0) * A.w
+  return { x: sx(A.x), y: sy(A.y + sink), w: A.w * 0.92 / ANCHOR_SIZE * scale, rot: A.rot ?? 0, tuft: shape === 'einhorn',
+    hole: CAP_HIDES_TUFT.includes(shape) && P.tuft ? P.tuft.map(([x, y]) => [sx(x), sy(y)]) : null,
+    hand: P.hold ? [sx(P.hold.x), sy(P.hold.y)] : null }
 }
 const CAP = {
   dino:    { y: 0.2, w: 0.5, pose: { sleep: { dy: 0.08, dx: 0.05 } } },
@@ -448,8 +460,10 @@ function ShapeDetective({ shape, outfit, feel, strength, size, flip, hold, hat, 
   // the picture a little bigger than the box, feet on its floor: the
   // shapes' pictures have more room around them than the drawn chick
   const F = h * 1.22
-  const A = capFromAnchors(shape, pose)
+  const A = capFromAnchors(shape, pose, Math.min(1, shapeLayers(shape, pose, outfit).scale))
   const c = CAP[shape] ?? CAP.dino
+  const pct = v => `${+(v * 100).toFixed(2)}%`
+  const hole = hat && A?.hole ? `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${A.hole.map(([x, y]) => `${pct(x)} ${pct(y)}`).join(', ')}, ${pct(A.hole[0][0])} ${pct(A.hole[0][1])}, 0% 0%)` : undefined
   const t = c.pose?.[pose] ?? {}
   const capW = F * (A ? A.w : c.w), capH = capW * 42 / 92
   const capX = A ? A.x * F : F / 2 + (t.dx ?? 0) * F
@@ -459,7 +473,7 @@ function ShapeDetective({ shape, outfit, feel, strength, size, flip, hold, hat, 
   return (
     <motion.div key={feel} {...m} data-detective={shape} style={{ position: 'relative', width: size, height: h, transformOrigin: '50% 100%' }}>
       <div style={{ position: 'absolute', left: (size - F) / 2, top: h - F * 0.985, width: F, height: F, transform: flip ? 'scaleX(-1)' : undefined }}>
-        <ShapeFigure id={shape} mood={mood} size={F} outfit={outfit} style={{ display: 'block' }} />
+        <ShapeFigure id={shape} mood={mood} size={F} outfit={outfit} style={{ display: 'block', clipPath: hole }} />
         {hat && (<>
           <div data-cap style={{ position: 'absolute', left: capX - capW / 2, top: capY - capH * 0.86, width: capW, height: capH, transform: A?.rot ? `rotate(${A.rot}deg)` : undefined, transformOrigin: '50% 86%' }}>
             <DetectiveCap />

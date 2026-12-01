@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   SHAPES, SHAPE_IDS, CHICK, SHAPE_POSE_IDS, STEPS, shapesEarned, cleanShapes, cleanShape, drawnShape, firstChoiceOwed,
-  shapesOwed, shapesToCome, comingSteps, shapeLayers, shapeSrc, wearsClothes, setCurrentShape, currentShape, offerFirstByItself,
+  shapesOwed, shapesToCome, comingSteps, shapeLayers, shapeSrc, wearsClothes, setCurrentShape, currentShape, offerFirstByItself, firstChoiceWear,
 } from '../../src/lib/shapes.js'
 import { WARDROBE, POSE_IDS } from '../../src/lib/wardrobe.js'
 import { lumiArt } from '../../src/lib/assets.js'
@@ -49,7 +49,7 @@ describe('the shapes and their pictures', () => {
     }
   })
   it('the drawing is layered like the chick\'s; clothes only on a shape with anchors (one switch)', () => {
-    expect(shapeLayers('dino', 'wave')).toEqual({ layers: [{ kind: 'pose', src: 'sprites/shapes/dino-wave.webp' }], scale: 1 })
+    expect(shapeLayers('dino', 'wave')).toEqual({ layers: [{ kind: 'pose', src: 'sprites/shapes/dino-wave.webp' }], scale: 1, reach: { up: 1, left: 0.5, right: 0.5 } })
     expect(shapeLayers('dino', 'nope').layers[0].src).toBe('sprites/shapes/dino-idle.webp')
     expect(wearsClothes(CHICK)).toBe(true)
     expect(wearsClothes(null)).toBe(true)
@@ -239,5 +239,28 @@ describe('the shapes in the reducer', () => {
     const s = first(load(kid(30)), 'roboter')
     const again = migrateToV2({ version: 2, activeProfileId: 'p1', settings: {}, profiles: s.profiles })
     expect([again.profiles.p1.shapes, again.profiles.p1.shape, again.profiles.p1.shapePicked]).toEqual([['roboter'], 'roboter', true])
+  })
+})
+
+describe('the first choice of a dressed child', () => {
+  const full = { head: 'zylinder', face: 'taucherbrille', neck: 'kopfhoerer', back: 'engel', hold: 'ukulele', outfit: 'outfit-astronautenjacke', shoes: 'astronautenstiefel' }
+  it('every shape wears only the hat and the shoes: faces, colours and wings stay in sight', () => {
+    expect(firstChoiceWear(full)).toEqual({ head: 'zylinder', face: null, neck: null, back: null, hold: null, outfit: null, shoes: 'astronautenstiefel' })
+    // nothing on the head or the feet: the thing in the hand; nothing of those: plain
+    expect(firstChoiceWear({ ...full, head: null, shoes: null })).toMatchObject({ hold: 'ukulele', face: null, back: null })
+    expect(firstChoiceWear({ face: 'herzbrille' })).toBe(null)
+    expect(firstChoiceWear(null)).toBe(null)
+  })
+  it('how far the things reach out of the square: a tall hat up, wings to the side', () => {
+    for (const id of SHAPE_IDS) {
+      expect(shapeLayers(id, 'idle', null).reach).toEqual({ up: 1, left: 0.5, right: 0.5 })
+      if (!wearsClothes(id)) continue
+      const r = shapeLayers(id, 'idle', full).reach
+      expect(r.up).toBeGreaterThan(1)
+      expect(Math.max(r.left, r.right)).toBeGreaterThanOrEqual(0.5)
+    }
+    // angel's wings spread wider than the chick's square
+    const wings = shapeLayers(CHICK, 'idle', { back: 'engel' }).reach
+    expect(Math.min(wings.left, wings.right)).toBeGreaterThan(0.5)
   })
 })

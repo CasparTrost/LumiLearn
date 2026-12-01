@@ -23,6 +23,8 @@ import { ShapesIcon, ChildLumi, childOverhang } from '../components/ShapeFigure.
 import { WORLDS, MODULE_BY_ID, recommend, sortForAge, visibleModules } from '../modules.js'
 import { prefetchGame, isGameLoaded, ensureGame } from './GameScreen.jsx'
 import { line, gameLine } from '../lib/lumiLines.js'
+import { isLocked } from '../lib/fullVersion.js'
+import LockedGame, { LockBadge } from '../components/LockedGame.jsx'
 
 // Rarely opened (only via the settings gear) and pulls in its own sizeable
 // UI (PIN gate, stats, error log, profile management) — no reason to ship
@@ -88,39 +90,47 @@ const tileTitle = title => title.replace(JOINT, '$1\u00ad')
 // All tiles the same size, in rows: the round picture says what the game is
 // (most children here can't read). The tile starts the game at the current
 // level; the small ★ button under it picks another level.
-function GameTile({ mod, p, index, onPlay, onLevels }) {
+// A game of the full version in the free version (`locked`) stays on its
+// row, so the parents see everything there is, but quieter: paler, a small
+// padlock, no level button, and Lumi doesn't call out its name.
+function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
   const maxLvl    = MAX_LEVELS[mod.id] ?? 10
   const curLevel  = p.currentLevel ?? 1
-  const canPick   = unlockedUpTo(p, maxLvl) > 1
+  const canPick   = !locked && unlockedUpTo(p, maxLvl) > 1
   const bestTotal = Object.values(p.levelStars ?? {}).reduce((a, b) => a + (b ?? 0), 0)
 
   return (
     <motion.div custom={index} initial="hidden" animate="visible" variants={cardVariants}
+      data-locked={locked ? '1' : undefined}
       style={{
         display:'flex', flexDirection:'column', alignItems:'center', gap:6, padding:'12px 8px 8px',
-        background:'#fffdf7', border:'3px solid var(--px-ink)', borderRadius:16,
-        boxShadow:'0 4px 0 rgba(42,27,61,0.3)', minWidth:0,
+        background: locked ? 'rgba(255,253,247,0.72)' : '#fffdf7', border:'3px solid var(--px-ink)', borderRadius:16,
+        boxShadow: locked ? '0 2px 0 rgba(42,27,61,0.22)' : '0 4px 0 rgba(42,27,61,0.3)', minWidth:0,
       }}>
       <motion.button
-        whileHover={{ y:-3 }} whileTap={{ scale:0.94 }}
+        whileHover={locked ? undefined : { y:-3 }} whileTap={{ scale:0.94 }}
         onClick={() => onPlay(mod)}
-        onPointerEnter={() => prefetchGame(mod.id)}
-        onFocus={() => prefetchGame(mod.id)}
-        {...hearable(mod.say, { src: gameLine(mod.id)?.src })}
-        aria-label={hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
+        onPointerEnter={locked ? undefined : () => prefetchGame(mod.id)}
+        onFocus={locked ? undefined : () => prefetchGame(mod.id)}
+        {...(locked ? {} : hearable(mod.say, { src: gameLine(mod.id)?.src }))}
+        aria-label={locked ? `${mod.title}. Noch zu` : hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
         style={{ all:'unset', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:8, width:'100%' }}>
-        <div style={{
-          width:'min(84px, 100%)', aspectRatio:'1', borderRadius:'50%', flexShrink:0,
-          background:`radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 55%), ${mod.color}`,
-          border:'3px solid var(--px-ink)', boxShadow:'inset 0 -5px 0 rgba(0,0,0,0.16)',
-          display:'flex', alignItems:'center', justifyContent:'center',
-        }}>
-          <TileArt mod={mod} size={58} bare />
+        <div style={{ position:'relative', width:'min(84px, 100%)', aspectRatio:'1', flexShrink:0 }}>
+          <div style={{
+            width:'100%', height:'100%', borderRadius:'50%', boxSizing:'border-box',
+            background:`radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 55%), ${mod.color}`,
+            border:'3px solid var(--px-ink)', boxShadow:'inset 0 -5px 0 rgba(0,0,0,0.16)',
+            display:'flex', alignItems:'center', justifyContent:'center',
+            ...(locked ? { filter:'saturate(0.3) brightness(1.08)', opacity:0.7 } : null),
+          }}>
+            <TileArt mod={mod} size={58} bare />
+          </div>
+          {locked && <LockBadge size={30} style={{ position:'absolute', right:-6, bottom:-4 }} />}
         </div>
         {/* two lines' room for every title, so the rows line up */}
         <span style={{
           fontFamily:'var(--font-heading)', fontWeight:700, fontSize:14, lineHeight:1.15, minHeight:'2.3em', hyphens:'manual', overflowWrap:'anywhere',
-          color:'var(--px-ink)', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center',
+          color:'var(--px-ink)', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center', opacity: locked ? 0.62 : 1,
         }}>{tileTitle(mod.title)}</span>
       </motion.button>
       {/* another level, once there is more than one to choose from */}
@@ -140,7 +150,7 @@ function GameTile({ mod, p, index, onPlay, onLevels }) {
 function WardrobeButton({ fresh, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-wardrobe-new={fresh ? '1' : undefined}
-      aria-label={fresh ? 'Lumis Kleiderschrank, etwas Neues' : 'Lumis Kleiderschrank'} title="Lumis Kleiderschrank"
+      aria-label={fresh ? 'Tolubis Kleiderschrank, etwas Neues' : 'Tolubis Kleiderschrank'} title="Tolubis Kleiderschrank"
       animate={fresh ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={fresh ? { duration: 2.6, repeat: Infinity } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -161,7 +171,7 @@ function WardrobeButton({ fresh, onClick, small }) {
 function ShapesButton({ owed, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-shapes-owed={owed ? '1' : undefined}
-      aria-label={owed ? 'Lumi verwandeln, eine neue Figur wartet' : 'Lumi verwandeln'} title="Lumi verwandeln"
+      aria-label={owed ? 'Tolubi verwandeln, eine neue Figur wartet' : 'Tolubi verwandeln'} title="Tolubi verwandeln"
       animate={owed ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={owed ? { duration: 2.6, repeat: Infinity, delay: 1.3 } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -184,7 +194,7 @@ const SMALL_CHIP = { minHeight:26, fontSize:15, gap:3, padding:'1px 6px 1px 4px'
 const WORLD_TINT = { zahlen: '#fff0c4', buchstaben: '#dcefff', denken: '#ebe3ff', gefuehle: '#ffe1ec', malen: '#e2f5d6' }
 
 // One world: a full-width row, its name to tap (Lumi says it), its games
-function WorldRow({ world, mods, progress, onPlay, onLevels, offset }) {
+function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
   return (
     <section aria-label={world.label} style={{
       background: WORLD_TINT[world.id] ?? '#fffdf7', border:'3px solid var(--px-ink)', borderRadius:20,
@@ -197,7 +207,7 @@ function WorldRow({ world, mods, progress, onPlay, onLevels, offset }) {
       </button>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(clamp(94px, 26vw, 118px), 1fr))', gap:'clamp(8px,1.2vw,12px)' }}>
         {mods.map((mod, i) => (
-          <GameTile key={mod.id} mod={mod} p={progress[mod.id] ?? {}} index={offset + i} onPlay={onPlay} onLevels={onLevels} />
+          <GameTile key={mod.id} mod={mod} p={progress[mod.id] ?? {}} index={offset + i} onPlay={onPlay} onLevels={onLevels} locked={locked(mod.id)} />
         ))}
       </div>
     </section>
@@ -222,7 +232,7 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
     }}>
       <div style={{ paddingTop: narrow ? 62 : 90, paddingLeft: narrow ? 4 : 0, flexShrink: 0, display:'flex', alignItems:'flex-end' }}>
         <div style={{ position:'relative', zIndex:1 }}>
-          <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Lumi"
+          <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Tolubi"
             wish={idea ? <TileArt mod={idea.mod} size={narrow ? 40 : 60} bare /> : <Art art="⭐" size={narrow ? 34 : 52} />}
             wishSide="top" />
         </div>
@@ -240,7 +250,7 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
             </div>
           </div>
           <button className="px-btn px-btn--green px-btn--lg" onClick={onPlay}
-            aria-label={`Lumis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
+            aria-label={`Tolubis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
             <PxIcon name="play" size={22} /> Spielen!
           </button>
         </>) : (<>
@@ -306,6 +316,8 @@ export default function HomeScreen() {
   const { state, dispatch } = useApp()
   const { profile: activeProfile, progress, streak, dailyMission, lastPlayed } = useProfile()
   const profile = activeProfile ?? { name: 'Kind', avatar: '😊' }
+  // false, true, or 'fullversion' (opened from a locked game: the parent
+  // area goes to its "Vollversion" part)
   const [showParent, setShowParent] = useState(false)
   const [showSwitcher, setShowSwitcher] = useState(false)
   const [pickerMod, setPickerMod]       = useState(null)
@@ -321,20 +333,26 @@ export default function HomeScreen() {
   const hiddenKey = (activeProfile?.hiddenGames ?? []).join()
   const shown = useMemo(() => visibleModules(activeProfile), [hiddenKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The free version: the games of the full version are shown, locked
+  const fullVersion = state.fullVersion
+  const locked = id => isLocked(id, fullVersion)
+
   // Lumi's idea: the next game of today's plan; with the plan played
   // through, a game the child would like next (age and progress)
   const journey = activeProfile?.journey
   const planned = nextIdea(journey)
   const picks = useMemo(() => recommend({
     progress, profile: activeProfile, lastPlayed,
-    playedToday: day.playedIds ?? [],
-  }), [activeProfile?.id, hiddenKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const idea = planned?.mod ? planned : null
+    playedToday: day.playedIds ?? [], fullVersion,
+  }), [activeProfile?.id, hiddenKey, fullVersion?.key, fullVersion?.revokedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (a stored plan with a locked game is planned again: AppContext; never shown)
+  const idea = planned?.mod && !locked(planned.mod.id) ? planned : null
   const gameStops = (journey?.stops ?? []).map((st, i) => [st, i]).filter(([st]) => st.moduleId)
   const plan = { total: gameStops.length, done: gameStops.filter(([, i]) => (journey?.done ?? []).includes(i)).length }
 
   // every world that has a game left in it, its games in learning order
-  const worlds = WORLDS.map(w => ({ world: w, mods: sortForAge(shown.filter(m => m.world === w.id), activeProfile) }))
+  // (the free version: the games the child can play first in each row)
+  const worlds = WORLDS.map(w => ({ world: w, mods: sortForAge(shown.filter(m => m.world === w.id), activeProfile).sort((a, b) => locked(a.id) - locked(b.id)) }))
     .filter(w => w.mods.length)
 
   const totalStarsCount = Object.values(progress)
@@ -388,6 +406,12 @@ export default function HomeScreen() {
   }, [journey?.date, picks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startModule = (mod, level, journeyStop) => {
+    // a locked game: the reducer shows "Frag Mama oder Papa" instead
+    if (locked(mod.id)) {
+      stopNarration()
+      dispatch({ type:'START_GAME', payload:{ moduleId: mod.id, level: 1 } })
+      return
+    }
     // Without a connection a game's code may still be saved for offline play
     // (public/sw.js): try it, and only if it isn't there say so — the page
     // used to reload silently and then show "Fehler im Spiel".
@@ -506,7 +530,7 @@ export default function HomeScreen() {
                 Für heute ist Schluss!
               </div>
               <div style={{ fontSize: flat ? 16 : 17, fontWeight:600, color:'var(--text-secondary)', lineHeight:1.4 }}>
-                Lumi ruht sich jetzt aus. Morgen spielen wir weiter!
+                Tolubi ruht sich jetzt aus. Morgen spielen wir weiter!
               </div>
               <button className="px-btn px-btn--gold px-btn--md"
                 onClick={() => narrate([line('menue/spielzeit-vorbei')])}>
@@ -525,7 +549,7 @@ export default function HomeScreen() {
           maxWidth:1100, width:'100%', alignSelf:'center',
         }}>
           {worlds.map(({ world, mods }, wi) => (
-            <WorldRow key={world.id} world={world} mods={mods} progress={progress}
+            <WorldRow key={world.id} world={world} mods={mods} progress={progress} locked={locked}
               offset={wi * 3} onPlay={m => startModule(m)} onLevels={setPickerMod} />
           ))}
         </div>
@@ -538,17 +562,23 @@ export default function HomeScreen() {
             <LumiCharacter mood="thinking" size={96} />
             <div style={{ fontFamily:'var(--font-heading)', fontSize:24, fontWeight:700, color:'var(--px-ink)' }}>Keine Internetverbindung</div>
             <div style={{ fontSize:17, fontWeight:600, color:'var(--text-secondary)' }}>
-              Lumi braucht Internet, um dieses Spiel zu holen. Lumi wartet auf dich!
+              Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!
             </div>
             <button className="px-btn px-btn--green px-btn--md" onClick={() => setOffline(false)}>Alles klar</button>
           </div>
         </div>
       )}
 
+      {state.lockedGame && !showParent && (
+        <LockedGame moduleId={state.lockedGame} flat={flat}
+          onClose={() => dispatch({ type:'LOCKED_CLOSE' })}
+          onParents={() => { dispatch({ type:'LOCKED_CLOSE' }); setShowParent('fullversion') }} />
+      )}
+
       {showParent && (
         <ErrorBoundary moduleId="parent" onHome={() => setShowParent(false)} onRetry={() => setShowParent(false)}>
           <Suspense fallback={<div className="px-backdrop"><LumiCharacter size={96} /></div>}>
-            <ParentScreen onClose={() => setShowParent(false)} />
+            <ParentScreen focus={showParent === 'fullversion' ? 'fullversion' : null} onClose={() => setShowParent(false)} />
           </Suspense>
         </ErrorBoundary>
       )}

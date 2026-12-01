@@ -1,3 +1,5 @@
+import { playableOnly } from './lib/fullVersion.js'
+
 // The games, in one place.
 //
 // Names, pictures and colours were kept in four lists (HomeScreen,
@@ -28,15 +30,15 @@ export const MODULES = [
   { id: 'shadows',       title: 'Schattenrätsel',   sub: 'Taschenlampen-Jagd',     emoji: '🌑', world: 'denken', scene: 'night-sky',   minAge: 4, color: 'var(--px-night)',  say: 'Schattenrätsel. Fang die Schatten mit der Taschenlampe.' },
   { id: 'shapes',        title: 'Farbenreich',      sub: 'Farben mischen',         emoji: '🎨', world: 'malen', scene: 'room',      minAge: 4, color: 'var(--px-blue)',   say: 'Farbenreich. Mische die Farbe, die sich das Monster wünscht.' },
   { id: 'numbers',       title: 'Zahlenland',       sub: 'Punkt für Punkt',        emoji: '🌟', world: 'zahlen', scene: 'night-sky',  minAge: 5, color: 'var(--px-green)',  say: 'Zahlenland. Verbinde die Sterne der Reihe nach.' },
-  { id: 'letters',       title: 'Buchstabenwald',   sub: 'Wörter schreiben',       emoji: '⌨️', world: 'buchstaben', scene: 'night-sky', minAge: 6, color: 'var(--px-teal)',   say: 'Buchstabenwald. Tippe Buchstaben und zaubere mit Lumi.' },
+  { id: 'letters',       title: 'Buchstabenwald',   sub: 'Wörter schreiben',       emoji: '⌨️', world: 'buchstaben', scene: 'night-sky', minAge: 6, color: 'var(--px-teal)',   say: 'Buchstabenwald. Tippe Buchstaben und zaubere mit Tolubi.' },
   { id: 'words2',        title: 'Silben-Spaß',      sub: 'Von Silbe zu Silbe',     emoji: '🐸', world: 'buchstaben', scene: 'pond',   minAge: 5, color: 'var(--px-green)',  say: 'Silben-Spaß. Hüpf mit dem Frosch von Silbe zu Silbe.' },
   { id: 'bubbles',       title: 'Blasen-Blitz',     sub: 'Blasen antippen',        emoji: '🫧', world: 'zahlen', scene: 'sea',     minAge: 5, color: 'var(--px-sky)',    say: 'Blasen-Blitz. Tippe die richtigen Blasen an.' },
   { id: 'words',         title: 'Memo-Welt',        sub: 'Paare finden',           emoji: '🃏', world: 'denken', scene: 'forest',     minAge: 4, color: 'var(--px-pink)',   say: 'Memo-Welt. Finde die Paare.' },
   { id: 'patterns',      title: 'Musterpark',       sub: 'Wer fehlt in der Band?', emoji: '🥁', world: 'denken', scene: 'night-sky', minAge: 4, color: 'var(--px-orange)', say: 'Musterpark. Wer fehlt in der Band?' },
   { id: 'sort',          title: 'Sortier-Spaß',     sub: 'Ab in den Korb',       emoji: '🧺', world: 'denken', scene: 'room',     minAge: 4, color: 'var(--px-wood-light)', say: 'Sortier-Spaß. Leg jede Sache in den richtigen Korb.' },
   { id: 'weight',        title: 'Waage-Welt',       sub: 'Wippe-Katapult',         emoji: '🐭', world: 'zahlen', scene: 'meadow-calm',     minAge: 5, color: 'var(--px-parch-dark)', say: 'Waage-Welt. Schleudere die Maus zum Käse!' },
-  { id: 'clock',         title: 'Kuckucksuhr',      sub: 'Lumis Tag',              emoji: '🕐', world: 'zahlen', scene: 'room',     minAge: 6, color: 'var(--px-red)',    say: 'Kuckucksuhr. Stell die Uhr für Lumis Tag.' },
-  { id: 'maze',          title: 'Lumi-Labyrinth',   sub: 'Den Weg finden',         emoji: '🌀', world: 'denken', scene: 'forest',     minAge: 4, color: 'var(--px-purple)', say: 'Lumi-Labyrinth. Hilf Lumi durch das Labyrinth.' },
+  { id: 'clock',         title: 'Kuckucksuhr',      sub: 'Tolubis Tag',              emoji: '🕐', world: 'zahlen', scene: 'room',     minAge: 6, color: 'var(--px-red)',    say: 'Kuckucksuhr. Stell die Uhr für Tolubis Tag.' },
+  { id: 'maze',          title: 'Tolubi-Labyrinth',   sub: 'Den Weg finden',         emoji: '🌀', world: 'denken', scene: 'forest',     minAge: 4, color: 'var(--px-purple)', say: 'Tolubi-Labyrinth. Hilf Tolubi durch das Labyrinth.' },
   { id: 'rocket-math',   title: 'Rechen-Rakete',    sub: 'Planeten-Hüpfer',        emoji: '🚀', world: 'zahlen', scene: 'space',     minAge: 6, color: 'var(--px-blue)',   say: 'Rechen-Rakete. Hüpf mit der Rakete von Planet zu Planet.' },
   { id: 'shapes-land',   title: 'Formen-Land',      sub: 'Formen finden',          emoji: '🔷', world: 'denken', scene: 'meadow',     minAge: 4, color: 'var(--px-teal)',   say: 'Formen-Land. Finde Kreise, Dreiecke und Quadrate.' },
   { id: 'rhyme',         title: 'Reim-Theater',     sub: 'Was reimt sich?',        emoji: '🎭', world: 'buchstaben', scene: 'room', minAge: 5, color: 'var(--px-pink)',   say: 'Reim-Theater. Finde, was sich reimt.' },
@@ -60,6 +62,14 @@ export function visibleModules(profile) {
   const shown = MODULES.filter(m => !hidden.has(m.id))
   return shown.length ? shown : MODULES
 }
+
+/**
+ * The games a child can start now: the visible ones, and without the full
+ * version only the free ones (lib/fullVersion.js). Everything that picks a
+ * game for the child (Lumi's ideas, the recommendations, the missions)
+ * picks from these; the home screen still shows the others, locked.
+ */
+export const playableModules = (profile, fullVersion) => playableOnly(visibleModules(profile), fullVersion)
 
 // The order in which a child new to the app meets the games: first
 // counting, letters and feelings, the clock and the number line last.
@@ -87,9 +97,9 @@ export function sortForAge(mods, profile) {
  * all 24 at once: the game the child played last, games it has started and
  * not finished, then new games that suit its age — at most two from the
  * same world, so the row stays varied. Games the parents switched off are
- * left out.
+ * left out, and so are the locked ones of the free version.
  */
-export function recommend({ progress = {}, profile, lastPlayed, playedToday = [], count = 4 }) {
+export function recommend({ progress = {}, profile, lastPlayed, playedToday = [], count = 4, fullVersion = null }) {
   const age = ageOf(profile)
   const fits = m => m.minAge <= age
   const started = m => Object.values(progress[m.id]?.levelStars ?? {}).some(s => s >= 1)
@@ -97,7 +107,7 @@ export function recommend({ progress = {}, profile, lastPlayed, playedToday = []
   // how close a game is to the age (a 7-year-old gets the 6+ games first)
   const nearness = m => Math.abs(age - (m.minAge + 1))
   const byPath = (a, b) => pathIndex(a.id) - pathIndex(b.id)
-  const mods = visibleModules(profile)
+  const mods = playableModules(profile, fullVersion)
 
   const picked = []
   const perWorld = {}

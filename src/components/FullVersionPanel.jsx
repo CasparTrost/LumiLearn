@@ -1,0 +1,188 @@
+import { forwardRef, useState } from 'react'
+import { useApp } from '../AppContext.jsx'
+import { PxIcon } from './PixelUI.jsx'
+import { WORLDS, MODULES } from '../modules.js'
+import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
+import { hasFullVersion, isFree, activate, deactivate, paywallOn, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
+
+/**
+ * "Vollversion" in the parent area (only there: behind the parent gate).
+ * What it holds, the price, the buy button (once the shop is set up,
+ * lib/fullVersionConfig.js) after the consent to the start before the end
+ * of the withdrawal period, the code from the order mail, and the status.
+ * Nothing at all while the paywall is off (lib/fullVersionConfig.js).
+ */
+
+// ⚠️ ENTWURF — vom Anwalt zu prüfen. Ausdrückliche Zustimmung und
+// Bestätigung der Kenntnis vom Erlöschen des Widerrufsrechts bei digitalen
+// Inhalten (§ 356 Abs. 5 BGB). Lemon Squeezy ist als Merchant of Record der
+// Verkäufer: ob diese Erklärung hier, im Checkout oder in beiden stehen
+// muss und wem gegenüber sie abzugeben ist, klärt der Anwalt.
+export const WAIVER_TEXT_DRAFT =
+  'Ich stimme ausdrücklich zu, dass die Vollversion sofort nach dem Kauf freigeschaltet wird, also vor Ablauf der ' +
+  'Widerrufsfrist. Mir ist bekannt, dass ich damit mein Widerrufsrecht verliere.'
+
+const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
+const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, color:'var(--text-secondary)' }
+const INPUT = {
+  padding:'8px 10px', minHeight:44, borderRadius:8, border:'3px solid var(--px-ink)',
+  background:'var(--px-parch-light)', color:'var(--px-ink)', fontFamily:'var(--font-heading)', fontSize:16,
+}
+const longDate = iso => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('de-DE', { day:'numeric', month:'long', year:'numeric' })
+}
+
+const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
+  const { state, dispatch } = useApp()
+  const fv = state.fullVersion
+  const full = hasFullVersion(fv)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const shopOpen = !!FULL_VERSION_CONFIG.checkoutUrl
+
+  const unlock = async () => {
+    if (busy) return
+    setError(''); setBusy(true)
+    const r = await activate(code, { online: navigator.onLine !== false }).catch(() => ({ ok: false, reason: 'network' }))
+    setBusy(false)
+    if (!r.ok) { setError(REASON_TEXT[r.reason] ?? REASON_TEXT.invalid); return }
+    dispatch({ type: 'FULL_VERSION_SET', payload: r.fullVersion })
+    setCode('')
+    onToast?.('Vollversion freigeschaltet')
+  }
+
+  const remove = () => onConfirm?.({
+    title: 'Code auf diesem Gerät entfernen?',
+    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
+    yesLabel: 'Entfernen',
+    onYes: async () => {
+      // frees this device's activation (best effort: offline it goes here all the same)
+      await deactivate(fv).catch(() => false)
+      dispatch({ type: 'FULL_VERSION_REMOVE' })
+      onToast?.('Code entfernt')
+    },
+  })
+
+  const buy = () => {
+    if (!agreed || !shopOpen) return
+    window.open(FULL_VERSION_CONFIG.checkoutUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  return (
+    <div ref={ref} id="vollversion" data-full-version={full ? 'on' : 'off'} className="px-panel" style={{ padding:'16px 14px', marginBottom:14, scrollMarginTop:16 }}>
+      <div style={H2}>⭐ Vollversion</div>
+
+      {full ? (
+        <>
+          <div role="status" style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:10, border:'3px solid var(--px-ink)', background:'#dff3cf', marginBottom:10 }}>
+            <span style={{ display:'flex', width:30, height:30, borderRadius:'50%', background:'var(--px-green)', border:'2px solid var(--px-ink)', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+              <PxIcon name="check" size={14} color="var(--px-ink)" />
+            </span>
+            <span style={{ fontFamily:'var(--font-heading)', fontSize:17, fontWeight:700, color:'var(--px-ink)' }}>
+              Vollversion aktiv seit {longDate(fv.activatedAt)}{fv.test ? ' (Test-Code)' : ''}
+            </span>
+          </div>
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            Alle {MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet.
+            Auf einem neuen Gerät hier den Code aus der Kauf-E-Mail eingeben. Eine Sicherung enthält den Code nicht.
+          </div>
+          <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>Code auf diesem Gerät entfernen</button>
+        </>
+      ) : (
+        <>
+          {fv?.revokedAt && (
+            <div role="status" style={{ ...SMALL, color:'var(--px-ink)', padding:'8px 10px', borderRadius:8, border:'2px solid var(--px-ink)', background:'#ffe3c2', marginBottom:10 }}>
+              Der Code der Vollversion gilt nicht mehr (zum Beispiel nach einer Erstattung). Die fünf freien Spiele bleiben offen.
+            </div>
+          )}
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            Fünf Spiele sind frei, eins aus jeder Welt. Die Vollversion öffnet alle {MODULES.length} Spiele für alle Kinder auf diesem Gerät.
+            Spielstände, Sterne und Tolubis Sachen bleiben dabei, wie sie sind.
+          </div>
+
+          {/* what it holds: every game, by world; the free ones marked */}
+          <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:12 }}>
+            <div style={{ ...SMALL, display:'flex', flexWrap:'wrap', gap:'2px 14px' }}>
+              <span><PxIcon name="check" size={11} color="var(--px-ink)" /> schon frei</span>
+              <span><PxIcon name="lock" size={11} color="var(--px-ink)" /> mit der Vollversion</span>
+            </div>
+            {WORLDS.map(w => (
+              <div key={w.id}>
+                <div style={{ fontFamily:'var(--font-heading)', fontSize:15, fontWeight:700, color:'var(--px-ink)', marginBottom:4 }}>{w.emoji} {w.label}</div>
+                <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
+                  {MODULES.filter(m => m.world === w.id).sort((a, b) => isFree(b.id) - isFree(a.id)).map(m => (
+                    <span key={m.id} style={{
+                      display:'inline-flex', alignItems:'center', gap:4, padding:'2px 8px', borderRadius:999, fontSize:14, fontWeight:700,
+                      fontFamily:'var(--font-body)', color:'var(--px-ink)', border:'2px solid var(--px-ink)',
+                      background: isFree(m.id) ? '#dff3cf' : 'var(--px-parch-light)',
+                    }}>
+                      <PxIcon name={isFree(m.id) ? 'check' : 'lock'} size={11} color="var(--px-ink)" /> {m.title}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* the price, plainly */}
+          <div style={{ display:'flex', alignItems:'baseline', flexWrap:'wrap', gap:'4px 12px', padding:'10px 12px', borderRadius:10, border:'3px solid var(--px-ink)', background:'var(--px-parch-light)', marginBottom:12 }}>
+            <span style={{ fontFamily:'var(--font-heading)', fontSize:26, fontWeight:700, color:'var(--px-ink)' }}>{FULL_VERSION_CONFIG.price} einmalig</span>
+            <span style={{ ...SMALL, color:'var(--px-ink)' }}>inkl. MwSt., kein Abo</span>
+          </div>
+
+          {shopOpen ? (
+            <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:14 }}>
+              <label style={{ display:'flex', gap:10, alignItems:'flex-start', cursor:'pointer' }}>
+                <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
+                  style={{ width:24, height:24, marginTop:2, flexShrink:0, accentColor:'var(--px-wood)' }} />
+                <span style={{ ...SMALL, color:'var(--px-ink)' }}>
+                  {WAIVER_TEXT_DRAFT}{import.meta.env.DEV ? ' [Entwurf, vom Anwalt zu prüfen]' : ''}
+                </span>
+              </label>
+              <button className="px-btn px-btn--gold px-btn--md" onClick={buy} disabled={!agreed}
+                aria-describedby="fv-buy-note" style={{ alignSelf:'flex-start' }}>
+                Vollversion kaufen
+              </button>
+              <div id="fv-buy-note" style={SMALL}>
+                Der Kauf öffnet sich in einem neuen Fenster bei Lemon Squeezy, unserem Händler für die Bezahlung. Den Code schickt Lemon Squeezy per E-Mail.
+              </div>
+            </div>
+          ) : (
+            <div data-soon style={{ fontFamily:'var(--font-heading)', fontSize:17, fontWeight:700, color:'var(--px-ink)', padding:'8px 12px', borderRadius:8, border:'2px dashed var(--px-ink)', marginBottom:14, alignSelf:'flex-start', display:'inline-block' }}>
+              Vollversion bald erhältlich
+            </div>
+          )}
+
+          {/* the code from the order mail */}
+          <form onSubmit={e => { e.preventDefault(); unlock() }} style={{ display:'flex', flexDirection:'column', gap:6 }}>
+            <label htmlFor="fv-code" style={{ fontFamily:'var(--font-heading)', fontSize:16, fontWeight:700, color:'var(--px-ink)' }}>Code eingeben</label>
+            <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+              <input id="fv-code" type="text" value={code} onChange={e => { setCode(e.target.value); setError('') }}
+                autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
+                placeholder="Code aus der Kauf-E-Mail" aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
+                style={{ ...INPUT, flex:'1 1 220px', minWidth:0, fontSize:15, letterSpacing:0.5 }} />
+              <button type="submit" className="px-btn px-btn--green px-btn--sm" disabled={busy || !code.trim()} style={{ flex:'0 0 auto' }}>
+                {busy ? 'Wird geprüft …' : 'Freischalten'}
+              </button>
+            </div>
+            {error && <div id="fv-error" role="alert" style={{ ...SMALL, color:'#a02c1f' }}>⚠️ {error}</div>}
+            <div style={SMALL}>
+              Zum Freischalten braucht das Gerät einmal Internet; danach geht alles auch offline.
+              {TEST_CODE ? ` Entwicklung: Test-Code ${TEST_CODE}.` : ''}
+            </div>
+          </form>
+        </>
+      )}
+    </div>
+  )
+})
+
+// no paywall: no section, nothing about buying
+const FullVersionPanel = forwardRef(function FullVersionPanel(props, ref) {
+  return paywallOn() ? <Panel {...props} ref={ref} /> : null
+})
+
+export default FullVersionPanel

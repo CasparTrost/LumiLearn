@@ -14,14 +14,24 @@
 //     clothes painted onto a figure only for the figures the children on
 //     the device have, the others when first shown);
 //   • range requests (how Safari fetches audio) pass through untouched:
-//     Safari plays nothing from a cached full response.
-const SHELL = 'lumi-shell-v1'
+//     Safari plays nothing from a cached full response;
+//   • the fonts (public/fonts) and the pages Impressum, Datenschutz and
+//     Lizenzen are saved with the program files. The app asks no other
+//     server for anything (the fonts used to come from Google; v1 of the
+//     shell still held them and is dropped).
+const SHELL = 'lumi-shell-v2'
 const MEDIA = 'lumi-media-v1'
 const KEEP = [SHELL, MEDIA]
 const SCOPE = new URL(self.registration.scope).pathname          // /LumiLearn/
 const INDEX = SCOPE + 'index.html'
 const MEDIA_DIRS = ['sprites/', 'images/', 'audio/'].map(d => SCOPE + d)
-const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']
+// saved with the program files (their names have no checksum: served from
+// the saved copy and refreshed in the background). tests/unit/privacy.test.js
+// checks the list against public/fonts and the pages in public/.
+const FONTS = ['fonts.css', 'fredoka-latin.woff2', 'fredoka-latin-ext.woff2', 'nunito-latin.woff2', 'nunito-latin-ext.woff2']
+  .map(f => SCOPE + 'fonts/' + f)
+const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'rechtliches.css'].map(f => SCOPE + f)
+const EXTRA = [...FONTS, ...PAGES]
 // Servers add Vary (Origin, Accept-Encoding); a module script asks with an
 // Origin header, the copy saved by this worker was fetched without one —
 // with Vary honoured the saved copy never matched, and offline the app
@@ -51,7 +61,7 @@ async function cacheApp(figures) {
     if (!res.ok) return
     manifest = await res.json()
   } catch { return }                                              // offline: keep what we have
-  const files = new Set([INDEX])
+  const files = new Set([INDEX, ...EXTRA])
   for (const entry of Object.values(manifest)) {
     files.add(SCOPE + entry.file)
     for (const css of entry.css ?? []) files.add(SCOPE + css)
@@ -60,34 +70,15 @@ async function cacheApp(figures) {
   // the page itself: on the very first visit it loaded before this worker ran
   try {
     const res = await fetch(SCOPE, { cache: 'no-store' })
-    if (res.ok) {
-      await cache.put(INDEX, res.clone())
-      await cacheFonts(cache, await res.text())
-    }
+    if (res.ok) await cache.put(INDEX, res)
   } catch { /* offline */ }
-  // old program files only; the page and the fonts stay
+  // old program files only; the page, the fonts and the pages stay
   for (const req of await cache.keys()) {
     const url = new URL(req.url)
     if (url.origin === location.origin && url.pathname.startsWith(SCOPE + 'assets/') && !files.has(url.pathname)) await cache.delete(req)
   }
   await fill(cache, [...files].filter(f => f !== INDEX))
   if (!navigator.connection?.saveData) await cacheMedia(figures)
-}
-
-// The Google Fonts stylesheet the page links to and the font files it
-// names, so the app looks the same offline.
-async function cacheFonts(cache, html) {
-  for (const [, href] of html.matchAll(/href="(https:\/\/fonts\.googleapis\.com\/[^"]+)"/g)) {
-    const url = href.replace(/&amp;/g, '&')
-    if (await cache.match(url, MATCH)) continue
-    try {
-      const res = await fetch(url, { mode: 'cors' })
-      if (!res.ok) continue
-      await cache.put(url, res.clone())
-      const fonts = [...(await res.text()).matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1])
-      await fill(cache, fonts)
-    } catch { /* next start */ }
-  }
 }
 
 // The clothes painted onto a figure (sprites/wardrobe/worn/<figure>/, half
@@ -125,18 +116,24 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || req.headers.has('range')) return
   const url = new URL(req.url)
 
-  if (req.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {
-    event.respondWith(page(req))
-  } else if (url.origin === location.origin && url.pathname.startsWith(SCOPE + 'assets/')) {
+  if (url.origin !== location.origin) return
+  if (PAGES.includes(url.pathname) && url.pathname.endsWith('.html')) {
+    // Impressum, Datenschutz, Lizenzen: like the app's page, the network
+    // first; saved under their own name, never as index.html (the app
+    // would start offline as the Impressum)
+    event.respondWith(page(req, url.pathname))
+  } else if (req.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {
+    event.respondWith(page(req, INDEX))
+  } else if (EXTRA.includes(url.pathname)) {
+    event.respondWith(fromCacheThenRefresh(event, new Request(url.pathname), SHELL))
+  } else if (url.pathname.startsWith(SCOPE + 'assets/')) {
     event.respondWith(cacheFirst(req, SHELL))
-  } else if (url.origin === location.origin && MEDIA_DIRS.some(d => url.pathname.startsWith(d))) {
+  } else if (MEDIA_DIRS.some(d => url.pathname.startsWith(d))) {
     event.respondWith(fromCacheThenRefresh(event, req, MEDIA))
-  } else if (FONTS.includes(url.origin)) {
-    event.respondWith(fromCacheThenRefresh(event, req, SHELL))
   }
 })
 
-async function page(req) {
+async function page(req, key) {
   const cache = await caches.open(SHELL)
   try {
     // a slow network still wins over the saved page for 4 seconds
@@ -144,10 +141,10 @@ async function page(req) {
       fetch(req),
       new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 4000)),
     ])
-    if (res.ok) await cache.put(INDEX, res.clone())
+    if (res.ok) await cache.put(key, res.clone())
     return res
   } catch {
-    return (await cache.match(INDEX, MATCH)) ?? Response.error()
+    return (await cache.match(key, MATCH)) ?? Response.error()
   }
 }
 

@@ -699,9 +699,9 @@ export default function MemoryGame({ level = 1, onComplete }) {
       style={wide
         ? { width: side, flexShrink: 0, alignSelf: 'flex-end', maxHeight: `calc(100% - ${sunTop}px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 8px 6px' }
         : { height: strip, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '4px 10px' }}>
-      {!wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Lumi" shadow={false} />}
+      {!wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Tolubi" shadow={false} />}
       <Pile items={piles.lumi} max={cfg.pairs} dir={wide ? 'v' : 'h'} rootRef={rootRef} length={pileLength} />
-      {wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Lumi" shadow={false} />}
+      {wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Tolubi" shadow={false} />}
     </Side>
   )
 

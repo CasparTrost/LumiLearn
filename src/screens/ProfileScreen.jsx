@@ -21,8 +21,6 @@ const SAY_SHAPE = LINES['gestalt/aussuchen'] ? line('gestalt/aussuchen') : null
 const firstKey = id => (id === 'chick' && LINES['gestalt/kueken-neu'] ? 'gestalt/kueken-neu' : `gestalt/${id}`)
 const SAY_SHAPE_IS = id => (LINES[firstKey(id)] ? line(firstKey(id)) : null)
 const SAY_WHO  = line('menue/wer-spielt-heute')
-// the ages as recorded numbers (public/audio/zahlen-entdecken)
-const AGE_CLIP = { 4: 'vier', 5: 'fuenf', 6: 'sechs', 7: 'sieben' }
 
 // Creating a child: first it chooses its Lumi on the ring (ShapeStart,
 // full screen; this is the free first choice of lib/shapes.js), then the
@@ -59,7 +57,7 @@ function ShapeStart({ onChosen, onCancel }) {
             <PxIcon name="back" size={20} color="var(--px-ink)" />
           </button>
         )}
-        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>Wie sieht dein Lumi aus?</span>
+        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>Wie sieht dein Tolubi aus?</span>
       </div>
       <Ring w={w} h={h - top} start={0} kind={() => 'free'} poof={poof} onChoose={choose} outfit={null} />
     </div>
@@ -89,7 +87,6 @@ function CreateProfileForm({ shape, onBack, onSave, onCancel, showCancel, defaul
 
   const pickAge = (a) => {
     setAge(a)
-    narrate([{ src: AGE_CLIP[a] && `audio/zahlen-entdecken/${AGE_CLIP[a]}.mp3`, text: `${sayNumber(a)}!` }])
   }
   // no name typed: "Kind", "Kind 2" … (not the shape's name: that changes
   // when Lumi changes, and "Einhorn" as a child's name confused parents)

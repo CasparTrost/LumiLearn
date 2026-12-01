@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, animate, useMotionValue, useTransform, useMotionValueEvent } from 'framer-motion'
 import { useApp, profileWardrobeStars } from '../AppContext.jsx'
 import { HudBar, PxIcon, PxStar } from '../components/PixelUI.jsx'
@@ -6,7 +6,7 @@ import MusicButton from '../components/MusicControls.jsx'
 import LumiFigure from '../components/LumiFigure.jsx'
 import { ShapeFigure } from '../components/ShapeFigure.jsx'
 import { Art, useBursts } from '../components/play/index.js'
-import { SHAPES, CHICK, shapeLayers, cleanShapes, cleanShape, comingSteps, firstChoiceOwed, shapesOwed, offeredFirst, shapeSrc } from '../lib/shapes.js'
+import { SHAPES, CHICK, shapeLayers, firstChoiceWear, cleanShapes, cleanShape, comingSteps, firstChoiceOwed, shapesOwed, offeredFirst, shapeSrc } from '../lib/shapes.js'
 import { asset } from '../lib/assets.js'
 import { narrate, stopNarration, afterNarration } from '../narrator.js'
 import { sfx } from '../sfx.js'
@@ -39,6 +39,29 @@ const rec = key => (LINES[key] ? line(key) : null)
 const N = SHAPES.length
 const mod = (a, n) => ((a % n) + n) % n
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// what a shape on the ring wears
+const ringWear = (kind, outfit, dressAll, poof) => {
+  if (kind === 'current') return outfit ?? null
+  if (!dressAll || kind === 'shadow') return null
+  return poof ? outfit ?? null : firstChoiceWear(outfit)
+}
+// How far a shape's things reach out of its square (up, and to the side
+// from its middle), the furthest of the dressed shapes on the ring
+function ringReach(kind, outfit, dressAll) {
+  const r = { up: 1, side: 0.5 }
+  for (const s of SHAPES) {
+    const wear = ringWear(kind(s.id), outfit, dressAll, false)
+    if (!wear) continue
+    for (const pose of ['idle', 'wave', 'happy']) {
+      const { reach } = s.id === CHICK ? figureLayers(pose, wear) : shapeLayers(s.id, pose, wear)
+      if (!reach) continue
+      r.up = Math.max(r.up, reach.up)
+      r.side = Math.max(r.side, reach.left, reach.right)
+    }
+  }
+  return r
+}
 
 // Which shape a tap hits: the drawn picture, not its square (the squares
 // overlap; the one in front used to take the taps meant for the shapes
@@ -174,7 +197,7 @@ export default function ShapesScreen() {
         <motion.span key={current ?? 'none'} initial={poof ? { scale: 0.3 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }} data-hud-lumi>
           <LumiFigure size={44} style={{ display: 'block' }} />
         </motion.span>
-        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Lumi verwandelt sich</span>
+        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tolubi verwandelt sich</span>
         <span className="hud-only-sm" style={{ flex: 1 }} />
         <span className="px-chip" aria-label={`${stars} Sterne`} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
           <PxStar size={22} /> {stars}
@@ -199,12 +222,24 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   // the shape in front, and how far the ones behind rise (seen from above;
   // flatter on a phone held sideways)
   const upright = !sideways && !wide
-  const front = Math.round(Math.max(110, Math.min(sideways ? stageH * 0.86 : stageH / 1.45, wide ? Math.min(w * 0.36, 380) : w * 0.64, 380)))
+  // a tall hat reaches above the square and wings beside it (the body keeps
+  // its size): sideways the shape in front is a little smaller, so the hat
+  // stays clear of the bar, and the ones beside it stand in from the edge
+  const kinds = SHAPES.map(s => kind(s.id)).join()
+  // (the outfit put on in the puff of the first choice is left out: nothing moves then)
+  const reach = useMemo(() => ringReach(kind, outfit, dressAll), [kinds, outfit, dressAll]) // eslint-disable-line react-hooks/exhaustive-deps
+  const hatUp = Math.max(1.04, reach.up)
+  const front = Math.round(Math.max(110, Math.min(sideways ? Math.min(stageH * 0.86, (stageH * 1.032 - (hatUp > 1.04 ? 12 : 0)) / (hatUp + 0.16)) : stageH / 1.45, wide ? Math.min(w * 0.36, 380) : w * 0.64, 380)))
   // (a phone held upright is tall: the ones behind rise higher, so the ring
   // fills the screen instead of sitting low under an empty sky)
   const lift = sideways ? front * 0.1 : upright ? Math.max(front * 0.56, Math.min(front * 0.8, (stageH - front * 0.7) * 0.42)) : front * 0.22
   // the shapes beside the one in front stand a little further out and smaller, so it clearly leads
-  const R = sideways ? Math.min(w * 0.32, 320) : wide ? Math.min(w * 0.34, 420) : w * 0.33
+  // (and never so far out that wings at the side pass the screen's edge:
+  // the ones beside the one in front stand at 72°, this small)
+  const fall = upright ? 3 : 2.2
+  const sideScale = 0.36 + 0.64 * Math.pow((Math.cos(2 * Math.PI / N) + 1) / 2, fall)
+  const R = Math.min(sideways ? Math.min(w * 0.32, 320) : wide ? Math.min(w * 0.34, 420) : w * 0.33,
+    (w / 2 - 6 - sideScale * front * reach.side) / Math.sin(2 * Math.PI / N))
   const step = Math.max(80, R * 0.9)    // pixels of drag for one shape
 
   // the pictures a shape shows when it comes to the front, loaded at once
@@ -329,12 +364,12 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
     onChoose(frontShape.id)
   }
   // the feet of the shape in front: the ring in the middle of its room
-  const above = Math.max(front * 1.04, 2 * lift + front * 0.5), below = front * 0.16
+  const above = Math.max(front * hatUp, 2 * lift + front * 0.5 * hatUp / 1.04), below = front * 0.16
   const base = Math.round(Math.min(stageH - below, (stageH + above - below) / 2))
   return (
     <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
       <div ref={ringRef} data-ring={frontShape.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; turn(0) }}
-        role="group" aria-roledescription="Karussell" aria-label="Lumis Figuren"
+        role="group" aria-roledescription="Karussell" aria-label="Tolubis Figuren"
         style={{ position: 'relative', height: stageH, marginTop: sideways ? 4 : 12, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'grab', overflow: 'visible' }}>
         {/* the turntable */}
         <div aria-hidden="true" style={{
@@ -344,7 +379,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {/* the light on the one in front */}
         <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: base - front * 0.12, width: front * 0.9, height: front * 0.22, transform: 'translateX(-50%)', borderRadius: '50%', background: 'radial-gradient(ellipse, rgba(255,240,170,0.95) 0%, rgba(255,240,170,0) 72%)' }} />
         {SHAPES.map((s, i) => (
-          <RingItem key={s.id} i={i} shape={s} rot={rot} R={R} fall={upright ? 3 : 2.2} lift={lift} size={front} base={base} cx={w / 2} reduce={reduce}
+          <RingItem key={s.id} i={i} shape={s} rot={rot} R={R} fall={fall} lift={lift} size={front} base={base} cx={w / 2} reduce={reduce}
             front={i === frontIdx} kind={kind(s.id)} coming={coming[s.id]} stars={stars} shake={shake?.startsWith(s.id) ? shake : null}
             poof={poof?.id === s.id ? poof.at : null} innerRef={i === frontIdx ? frontRef : null} outfit={outfit} dressAll={dressAll} />
         ))}
@@ -367,7 +402,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {upright && <Arrow side="right" onClick={() => turn(1)} top={ACTION / 2} sideways />}
         <AnimatePresence mode="wait">
           {(k === 'free' || k === 'owned') && (
-            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={`${frontShape.name}: so soll Lumi aussehen`} data-confirm={frontShape.id}
+            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={`${frontShape.name}: so soll Tolubi aussehen`} data-confirm={frontShape.id}
               initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} exit={{ scale: 0, transition: { duration: 0.12 } }}
               transition={{ scale: { duration: 1.2, repeat: Infinity, delay: 0.3 } }} whileTap={{ scale: 0.9 }}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: 76, height: 76, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -410,8 +445,8 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   const tickScale = useTransform(scale, s => Math.max(1, 34 / (TICK * s)))
   const shadow = kind === 'shadow'
   const mood = front ? (kind === 'current' ? 'happy' : 'wave') : 'idle'
-  // only the shape Lumi is now is dressed (all of them in the first choice of a dressed child)
-  const wear = kind === 'current' || (dressAll && kind !== 'shadow') ? outfit ?? null : null
+  // only the shape Lumi is now is dressed (all of them with the hat in the first choice of a dressed child)
+  const wear = ringWear(kind, outfit, dressAll, !!poof)
   // a tall hat makes the figure smaller in its square; here the body keeps
   // its full size (the one in front leads), the hat reaches higher instead
   const shrink = wear ? Math.min(1, (shape.id === CHICK ? figureLayers(lumiPose(mood), wear) : shapeLayers(shape.id, lumiPose(mood), wear)).scale) : 1
@@ -419,7 +454,7 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   return (
     <motion.div data-ring-item={i} data-shape={shape.id} data-kind={kind} data-front={front ? '1' : undefined} ref={innerRef}
       data-src={shapeSrc(shape.id === CHICK ? null : shape.id, lumiPose(mood))}
-      aria-label={shadow ? `Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}` : `${shape.name}${kind === 'current' ? ', das ist Lumi' : ''}`}
+      aria-label={shadow ? `Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}` : `${shape.name}${kind === 'current' ? ', das ist Tolubi' : ''}`}
       style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, x, y, scale, zIndex, transformOrigin: '50% 100%', cursor: front ? 'default' : 'pointer' }}>
       <motion.div key={front ? `f${reduce ? i : ''}` : 'b'} initial={reduce && front ? { opacity: 0 } : false} animate={reduce ? { opacity: 1 } : undefined}
         style={{ width: '100%', height: '100%', position: 'relative' }}>

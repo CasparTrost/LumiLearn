@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 import * as narrator from './narrator.js'
-import { MODULES, MODULE_BY_ID, visibleModules, sortForAge } from './modules.js'
+import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
 import { ENGLISH_ENABLED } from './i18n.js'
-import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex } from './lib/learning.js'
+import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
+import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
+import { hashPin, withoutPin, pinFields } from './lib/pin.js'
 
 export const AppContext = createContext(null)
 
@@ -92,8 +94,9 @@ export const ALL_MISSIONS = [
 ]
 export const missionDef = id => ALL_MISSIONS.find(m => m.id === id)
 
-// A mission the child can't do with the games it sees is not handed out:
-// parents can switch games off (a world without games, no new game left).
+// A mission the child can't do with the games it can play is not handed
+// out: parents can switch games off (a world without games, no new game
+// left), and the free version has five games.
 const hasPlayed = (profile, id) => (profile?.progress?.[id]?.plays ?? 0) > 0
   || Object.keys(profile?.progress?.[id]?.levelStars ?? {}).length > 0
 
@@ -104,9 +107,9 @@ const hasPlayed = (profile, id) => (profile?.progress?.[id]?.plays ?? 0) > 0
  * the game before knows it.
  */
 export const needsHelpFirst = (profile, id) => !!profile && !profile.helpSeen?.[id] && !hasPlayed(profile, id)
-function missionPossible(m, profile) {
+function missionPossible(m, profile, fv) {
   if (!m) return false
-  const mods = visibleModules(profile)
+  const mods = playableModules(profile, fv)
   if (m.kind === 'world')   return mods.some(x => x.world === m.world)
   if (m.kind === 'variety') return mods.length >= 2
   if (m.kind === 'new')     return mods.some(x => !hasPlayed(profile, x.id))
@@ -115,10 +118,10 @@ function missionPossible(m, profile) {
 
 // Every child gets its own three, different from day to day. `keep`: the
 // missions of today that stay when the games change (parent area).
-function pickMissions(dateStr, profile, keep = []) {
+function pickMissions(dateStr, profile, keep = [], fv = null) {
   let hash = 0
   for (const c of dateStr + (profile?.id ?? '')) hash = (hash * 31 + c.charCodeAt(0)) >>> 0
-  const pool = ALL_MISSIONS.filter(m => !m.retired && !keep.some(k => k.id === m.id) && missionPossible(m, profile))
+  const pool = ALL_MISSIONS.filter(m => !m.retired && !keep.some(k => k.id === m.id) && missionPossible(m, profile, fv))
   const picked = [...keep]
   while (picked.length < 3 && pool.length) {
     const [m] = pool.splice(hash % pool.length, 1)
@@ -129,13 +132,13 @@ function pickMissions(dateStr, profile, keep = []) {
   return picked
 }
 
-function freshDay(date, profile) {
-  return { date, missions: pickMissions(date, profile), completedIds: [], plays: 0, levels: 0, playedIds: [], newIds: [], got3Stars: false }
+function freshDay(date, profile, fv) {
+  return { date, missions: pickMissions(date, profile, [], fv), completedIds: [], plays: 0, levels: 0, playedIds: [], newIds: [], got3Stars: false }
 }
-function ensureDay(dm, profile) {
+function ensureDay(dm, profile, fv) {
   const today = todayStr()
   if (dm?.date === today) return { plays: 0, levels: 0, playedIds: [], newIds: [], got3Stars: false, ...dm }
-  return freshDay(today, profile)
+  return freshDay(today, profile, fv)
 }
 
 // ── Sterne-Bonus ─────────────────────────────────────────────────────────────
@@ -169,12 +172,25 @@ const freshWardrobe = () => ({ outfit: cleanOutfit(null), wardrobeSeen: [], ward
 // Der Tagesplan (lib/learning.js): vier Spiele und eine Bewegungspause,
 // danach ein Sticker als Überraschung. Pro Kind und Tag einer.
 export const JOURNEY_BONUS = 3
-export function journeyContext(profile) {
-  return { mods: sortForAge(visibleModules(profile), profile), maxLevels: MAX_LEVELS, today: todayStr() }
+// Only games the child can play (the free version: the five free ones)
+export function journeyContext(profile, fv = null) {
+  return { mods: sortForAge(playableModules(profile, fv), profile), maxLevels: MAX_LEVELS, today: todayStr(), locked: id => isLocked(id, fv) }
 }
-function withJourney(profile) {
-  const j = journeyFor(profile, journeyContext(profile))
+function withJourney(profile, fv) {
+  const j = journeyFor(profile, journeyContext(profile, fv))
   return j === profile.journey ? profile : { ...profile, journey: j }
+}
+// The full version came or went: today's ideas of every child planned
+// again where they have to be (a locked game in them) or may be (not
+// started yet: the new games can be in them at once)
+function replanAll(profiles, fv) {
+  const out = {}
+  for (const [id, p] of Object.entries(profiles ?? {})) {
+    const j = p.journey
+    const fresh = j?.date === todayStr() && !(j.done ?? []).length
+    out[id] = fresh || journeyHasLocked(j, mid => isLocked(mid, fv)) ? withJourney({ ...p, journey: fresh ? null : j }, fv) : p
+  }
+  return out
 }
 // A stop is done: mark it, and say what comes next
 function markStop(journey, idx) {
@@ -216,7 +232,20 @@ function freshProfile(overrides = {}) {
   }
 }
 
-const DEFAULT_SETTINGS = { parentPin: '1234', pinIsDefault: true, voiceVolume: 1, dailyLimitMin: 0 }
+// No PIN until the parents choose one (the gate asks a question until
+// then); a chosen PIN is kept only as a salted hash (settings.pinHash,
+// lib/pin.js). Old saves had parentPin '1234' here, and a chosen PIN as it
+// was typed: see cleanSettings and MIGRATE_PIN.
+const DEFAULT_SETTINGS = { pinIsDefault: true, voiceVolume: 1, dailyLimitMin: 0 }
+
+// Settings as loaded: the default PIN of old saves ('1234', never asked
+// for) goes; an own PIN typed in plain stays until MIGRATE_PIN hashes it.
+function cleanSettings(settings) {
+  const out = { ...DEFAULT_SETTINGS, ...(settings || {}) }
+  if (out.pinIsDefault !== false || typeof out.parentPin !== 'string' || out.pinHash) delete out.parentPin
+  if (out.pinIsDefault !== false) delete out.pinHash
+  return out
+}
 
 export const initialState = {
   screen:          'welcome',
@@ -226,6 +255,11 @@ export const initialState = {
   currentGame:     null,
   gameResult:      null,
   settings:        DEFAULT_SETTINGS,
+  // the full version on this device (lib/fullVersion.js), not a child's
+  fullVersion:     null,
+  // not saved: a locked game the child tapped (the home screen shows
+  // "Frag Mama oder Papa")
+  lockedGame:      null,
   // not saved: whether the last save to the browser failed (storage full)
   _saveFailed:     false,
 }
@@ -260,7 +294,7 @@ export function reducer(state, action) {
   switch (action.type) {
 
     case 'RESET_ALL':
-      return { ...initialState, language: state.language, settings: state.settings }
+      return { ...initialState, language: state.language, settings: state.settings, fullVersion: state.fullVersion }
 
     case 'RESET_MODULE': {
       const id = action.payload?.id ?? action.payload
@@ -310,7 +344,7 @@ export function reducer(state, action) {
       })
       // the Lumi the child chose on the ring when it was created (the free first choice)
       if (SHAPE_BY_ID[action.payload.shape]) Object.assign(newProfile, { shapes: [action.payload.shape], shape: action.payload.shape, shapePicked: true, shapeWait: true })
-      newProfile.dailyMission = freshDay(todayStr(), newProfile)
+      newProfile.dailyMission = freshDay(todayStr(), newProfile, state.fullVersion)
       return {
         ...state,
         profiles: { ...state.profiles, [id]: newProfile },
@@ -367,11 +401,11 @@ export function reducer(state, action) {
         ...freshWardrobe(),
         ...freshShapes(),
       }
-      reset.dailyMission = freshDay(todayStr(), reset)
+      reset.dailyMission = freshDay(todayStr(), reset, state.fullVersion)
       // today's ideas planned again at once: the parent area lies over the
       // home screen, which stays mounted, so nothing else would plan them
       // and home showed "Alle Ideen geschafft!" until a reload
-      return { ...state, profiles: { ...state.profiles, [id]: withJourney(reset) } }
+      return { ...state, profiles: { ...state.profiles, [id]: withJourney(reset, state.fullVersion) } }
     }
 
     // Parent area: switch a game off (or on again) for one child. The last
@@ -384,26 +418,62 @@ export function reducer(state, action) {
         const was = p.hiddenGames ?? []
         const next = hidden ? Array.from(new Set([...was, id])) : was.filter(x => x !== id)
         if (MODULES.every(m => next.includes(m.id))) return p
+        // the free version: one free game always stays, so there is something to play
+        if (!hasFullVersion(state.fullVersion) && FREE_GAMES.every(g => next.includes(g))) return p
         let q = { ...p, hiddenGames: next }
         // today's journey not started yet and one of its games is now off:
         // plan it again with the games left
         const j = q.journey
         if (j?.date === todayStr() && !(j.done ?? []).length && j.stops?.some(st => next.includes(st.moduleId))) {
-          q = withJourney({ ...q, journey: null })
+          q = withJourney({ ...q, journey: null }, state.fullVersion)
         }
         const dm = q.dailyMission
         if (dm?.date !== todayStr()) return q
         const missions = dm.missions ?? []
-        const keep = missions.filter(m => (dm.completedIds ?? []).includes(m.id) || missionPossible(missionDef(m.id), q))
-        return keep.length === missions.length ? q : { ...q, dailyMission: { ...dm, missions: pickMissions(dm.date, q, keep) } }
+        const keep = missions.filter(m => (dm.completedIds ?? []).includes(m.id) || missionPossible(missionDef(m.id), q, state.fullVersion))
+        return keep.length === missions.length ? q : { ...q, dailyMission: { ...dm, missions: pickMissions(dm.date, q, keep, state.fullVersion) } }
       }, profileId)
     }
 
     case 'NAVIGATE':
       return { ...state, screen: action.payload, ...(action.create ? { profileCreate: true } : { profileCreate: false }), wardrobeFocus: action.focus ?? null }
 
+    // Every way into a game comes through here (a tile, Lumi's idea, the
+    // results, the movement break): a game of the full version without it
+    // opens no game but the home screen's "Frag Mama oder Papa".
     case 'START_GAME':
-      return { ...state, screen: 'game', currentGame: action.payload }
+      if (isLocked(action.payload?.moduleId, state.fullVersion)) {
+        return { ...state, screen: 'home', currentGame: null, lockedGame: action.payload.moduleId }
+      }
+      return { ...state, screen: 'game', currentGame: action.payload, lockedGame: null }
+
+    case 'LOCKED_CLOSE':
+      return state.lockedGame ? { ...state, lockedGame: null } : state
+
+    // The full version: a code was taken (parent area). Only an entitlement
+    // that unlocks counts here.
+    case 'FULL_VERSION_SET': {
+      const fv = cleanFullVersion(action.payload)
+      if (!hasCode(fv)) return state
+      return { ...state, fullVersion: fv, lockedGame: null, profiles: replanAll(state.profiles, fv) }
+    }
+
+    // "Code auf diesem Gerät entfernen" (parent area)
+    case 'FULL_VERSION_REMOVE':
+      return { ...state, fullVersion: null, profiles: replanAll(state.profiles, null) }
+
+    // The monthly check came back (AppProvider). For the code it was asked
+    // for only: removed or changed in the meantime, the answer is old.
+    case 'FULL_VERSION_CHECKED': {
+      const { key, outcome, fullVersion } = action.payload ?? {}
+      if (!hasCode(state.fullVersion) || state.fullVersion.key !== key) return state
+      if (outcome === 'revoked') {
+        const fv = cleanFullVersion(fullVersion) ?? { revokedAt: new Date().toISOString() }
+        return { ...state, fullVersion: fv, profiles: replanAll(state.profiles, fv) }
+      }
+      const fv = cleanFullVersion(fullVersion)
+      return hasCode(fv) ? { ...state, fullVersion: fv } : state
+    }
 
     // Lumis Kleiderschrank: a tap on a thing puts it on, a second tap takes
     // it off; one thing per place (head, face, neck, back, hold, outfit,
@@ -488,9 +558,9 @@ export function reducer(state, action) {
       if (!p0) return state
       const dm = p0.dailyMission
       const missionsOk = dm?.date === todayStr() && (dm.missions ?? []).length
-      const journeyOk = p0.journey?.date === todayStr()
+      const journeyOk = p0.journey?.date === todayStr() && !journeyHasLocked(p0.journey, id => isLocked(id, state.fullVersion))
       if (missionsOk && journeyOk) return state
-      return updateActiveProfile(state, p => withJourney(missionsOk ? p : { ...p, dailyMission: ensureDay(dm, p) }))
+      return updateActiveProfile(state, p => withJourney(missionsOk ? p : { ...p, dailyMission: ensureDay(dm, p, state.fullVersion) }, state.fullVersion))
     }
 
     // The movement break of the journey is done
@@ -574,7 +644,7 @@ export function reducer(state, action) {
         : { count: st.lastDate === yesterdayStr() ? (st.count ?? 0) + 1 : 1, lastDate: today }
 
       // ── Tagesaufgaben ──
-      const day = ensureDay(profile.dailyMission, profile)
+      const day = ensureDay(profile.dailyMission, profile, state.fullVersion)
       const counted = {
         ...day,
         plays:     (day.plays ?? 0) + 1,
@@ -668,8 +738,21 @@ export function reducer(state, action) {
       }
     }
 
-    case 'SET_PARENT_PIN':
-      return { ...state, settings: { ...state.settings, parentPin: action.payload, pinIsDefault: false } }
+    // the payload is the PIN's hash (lib/pin.js hashPin), never the PIN
+    case 'SET_PARENT_PIN': {
+      if (typeof action.payload !== 'string' || !action.payload.includes(':')) return state
+      const { parentPin: _old, ...settings } = state.settings
+      return { ...state, settings: { ...settings, pinHash: action.payload, pinIsDefault: false } }
+    }
+
+    // An own PIN of an old save, typed in plain, replaced by its hash
+    // (AppProvider, once at the start). Only if it is still that PIN.
+    case 'MIGRATE_PIN': {
+      const { plain, hash } = action.payload ?? {}
+      if (!hash || state.settings?.parentPin !== plain) return state
+      const { parentPin: _old, ...settings } = state.settings
+      return { ...state, settings: { ...settings, pinHash: hash, pinIsDefault: false } }
+    }
 
     case 'SET_SETTING':
       return { ...state, settings: { ...state.settings, ...action.payload } }
@@ -679,11 +762,16 @@ export function reducer(state, action) {
 
     // Spielstand aus einer Sicherung (Elternbereich). Läuft durch dieselbe
     // Migration wie das Laden beim Start.
+    // The PIN stays this device's: a backup has none (backupData), and the
+    // one of an older backup file is not taken over. So does the full
+    // version: a backup carries no code, and a file with one in it (made by
+    // hand) unlocks nothing; on a new device the parents enter the code.
     case 'IMPORT_SAVE': {
       const migrated = migrateToV2(action.payload)
       const ids = Object.keys(migrated.profiles)
       if (!ids.length) return state
-      return { ...state, ...migrated, screen: ids.length > 1 ? 'profile' : 'home' }
+      const settings = { ...withoutPin(migrated.settings), ...pinFields(state.settings) }
+      return { ...state, ...migrated, settings, fullVersion: state.fullVersion, lockedGame: null, screen: ids.length > 1 ? 'profile' : 'home' }
     }
 
     case 'LOAD_SAVE':
@@ -785,7 +873,8 @@ export function migrateToV2(data) {
     return {
       ...data,
       language: savedLanguage(data.language),
-      settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
+      settings: cleanSettings(data.settings),
+      fullVersion: cleanFullVersion(data.fullVersion),
       profiles,
     }
   }
@@ -850,7 +939,8 @@ export function migrateToV2(data) {
     version: 2,
     screen: 'welcome',
     language: savedLanguage(data.language),
-    settings: { ...DEFAULT_SETTINGS, ...(data.settings || {}) },
+    settings: cleanSettings(data.settings),
+    fullVersion: null,
     activeProfileId,
     profiles,
     currentGame: null,
@@ -860,15 +950,26 @@ export function migrateToV2(data) {
 
 export const SAVE_KEY = 'lumilearn_save'
 
-/** What goes into the browser (and into a backup file). */
+/** What goes into the browser. */
 export function saveData(state) {
   return {
     version: 2,
     language: state.language,
     settings: state.settings,
+    fullVersion: state.fullVersion ?? null,
     activeProfileId: state.activeProfileId,
     profiles: state.profiles,
   }
+}
+
+/**
+ * What goes into a backup file: as saveData, without the PIN and without
+ * the full version's code (a file that is mailed around should carry
+ * neither; the parents enter the code again on a new device).
+ */
+export function backupData(state) {
+  const { fullVersion: _fv, ...data } = saveData(state)
+  return { ...data, settings: withoutPin(data.settings) }
 }
 
 export function AppProvider({ children }) {
@@ -900,6 +1001,29 @@ export function AppProvider({ children }) {
     if (state.activeProfileId) dispatch({ type: 'ENSURE_DAILY_MISSION' })
   }, [state.activeProfileId, state.screen])
 
+  // An own PIN of an old save, typed in plain: kept as a hash from now on
+  const plainPin = state.settings?.parentPin
+  useEffect(() => {
+    if (typeof plainPin !== 'string') return
+    let live = true
+    hashPin(plainPin).then(hash => { if (live) dispatch({ type: 'MIGRATE_PIN', payload: { plain: plainPin, hash } }) }).catch(() => {})
+    return () => { live = false }
+  }, [plainPin])
+
+  // The full version: asked again at most once a month when online, quietly.
+  // Only a clear "not valid" ends it (lib/fullVersion.js revalidate).
+  const fv = state.fullVersion
+  useEffect(() => {
+    let live = true
+    const check = () => {
+      if (!needsRevalidate(fv, Date.now()) || navigator.onLine === false) return
+      revalidate(fv).then(r => { if (live) dispatch({ type: 'FULL_VERSION_CHECKED', payload: { key: fv.key, ...r } }) }).catch(() => {})
+    }
+    check()
+    window.addEventListener('online', check)
+    return () => { live = false; window.removeEventListener('online', check) }
+  }, [fv?.key, fv?.lastTry]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Lumi's voice volume (parent area)
   useEffect(() => {
     narrator.setVoiceVolume?.(state.settings?.voiceVolume ?? 1)
@@ -916,7 +1040,7 @@ export function AppProvider({ children }) {
       ok = false
     }
     dispatch({ type: 'SAVE_STATUS', payload: ok })
-  }, [state.language, state.settings, state.activeProfileId, state.profiles]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.language, state.settings, state.fullVersion, state.activeProfileId, state.profiles]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <AppContext.Provider value={{ state, dispatch }}>

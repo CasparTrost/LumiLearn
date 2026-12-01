@@ -30,7 +30,7 @@ const btn = (size, color = 'parch') => ({
 })
 
 /**
- * Keep a picture: save it as a PNG (download or share sheet) and print it.
+ * Keep a picture: save it as a PNG (a download) and print it.
  * With the page's lines (`linesSrc`), printing asks first, with two
  * pictures: in colour, or only the lines to colour on paper.
  *

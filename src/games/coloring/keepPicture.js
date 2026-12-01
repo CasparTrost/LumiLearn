@@ -1,7 +1,10 @@
 // A finished picture leaves the app two ways: as a PNG the device keeps
-// (a download; on a phone or tablet the share sheet, where "Bild sichern"
-// is), or on paper — one page, the picture large and centred, nothing of
-// the app around it. Both stay on the device; nothing is uploaded.
+// (a download), or on paper — one page, the picture large and centred,
+// nothing of the app around it. Both stay on the device; nothing is
+// uploaded. The system's share sheet (navigator.share: WhatsApp, mail,
+// AirDrop …) is not offered: the buttons are the child's, and a way out of
+// the app to other people belongs behind the parent gate (App Store 1.3,
+// Google Families), not on a button a child taps.
 
 export const pictureName = () => {
   const d = new Date(), pad = n => String(n).padStart(2, '0')
@@ -27,20 +30,9 @@ export async function toPng(src) {
   }
 }
 
-// Saves the PNG: the share sheet where there is a finger and the browser
-// shares files, else a download. Returns 'shared', 'downloaded' or 'cancelled'.
+// Saves the PNG as a download (on a phone: the browser's downloads or
+// files). Returns 'downloaded'.
 export async function savePicture(blob, name = pictureName()) {
-  const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null
-  const touch = window.matchMedia?.('(pointer: coarse)').matches
-  if (touch && file && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-      return 'shared'
-    } catch (e) {
-      if (e?.name === 'AbortError') return 'cancelled'
-      // not allowed here: download instead
-    }
-  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url; a.download = name; a.rel = 'noopener'

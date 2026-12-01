@@ -15,7 +15,7 @@ export const LANGUAGES_OFFERED = ENGLISH_ENABLED ? ['de', 'en'] : ['de']
 export const translations = {
   de: {
     'welcome.tagline': '✨ Lernen macht Spaß ✨',
-    'welcome.subtitle': 'Spielen und lernen mit Lumi – für Kinder von 4 bis 7 Jahren',
+    'welcome.subtitle': 'Spielen und lernen mit Tolubi – für Kinder von 4 bis 7 Jahren',
     'welcome.cta': 'Los geht’s!',
 
     'language.title': 'Wähle deine Sprache',
@@ -26,7 +26,7 @@ export const translations = {
     'profile.who': 'Wer spielt heute?',
     'profile.tapName': 'Tippe auf dein Bild, um loszulegen.',
     'profile.addLearner': 'Neues Kind',
-    'profile.create': 'Hallo! Ich bin Lumi.',
+    'profile.create': 'Hallo! Ich bin Tolubi.',
     'profile.ageLabel': 'Jahre',
     'profile.whatsName': 'Name (für Eltern, freiwillig)',
     'profile.namePlaceholder': 'Name eintippen',
@@ -35,7 +35,7 @@ export const translations = {
     'profile.tellUs': 'Tippe auf die Zahl.',
     'profile.next': 'Weiter',
     'profile.letsGo': 'Los geht’s!',
-    'profile.back': 'Anderer Lumi',
+    'profile.back': 'Anderer Tolubi',
     'profile.cancel': 'Abbrechen',
 
     'home.new': 'Neu',
@@ -68,7 +68,7 @@ export const translations = {
     'module.sort': 'Sortier-Spaß',
     'module.weight': 'Waage-Welt',
     'module.clock': 'Kuckucksuhr',
-    'module.maze': 'Lumi-Labyrinth',
+    'module.maze': 'Tolubi-Labyrinth',
     'module.coloring': 'Mal-Atelier',
     'module.shape-build': 'Formen-Werkstatt',
     'module.empathy': 'Gefühlsdetektiv',
@@ -164,7 +164,7 @@ export const translations = {
     'module.sort': 'Sorting Fun',
     'module.weight': 'Weight World',
     'module.clock': 'Clock Time',
-    'module.maze': 'Lumi Maze',
+    'module.maze': 'Tolubi Maze',
     'module.coloring': 'Coloring Studio',
     'module.shape-build': 'Shape Workshop',
     'module.empathy': 'Feelings Detective',

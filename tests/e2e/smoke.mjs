@@ -2,15 +2,26 @@
 // Fresh child on a phone through onboarding; every game opened at phone,
 // tablet and desktop size; one game played to the results; Lumi's ideas to the sticker; Lumi's
 // wardrobe and Lumi dressed in a game; Lumi's shape chosen on the ring and shown everywhere; the app and
-// unopened games started again without a network. Fails on page
-// errors, pictures that don't load, sideways scrolling and buttons off the
-// screen.
+// unopened games started again without a network; the app as it ships
+// (no paywall: every game open, no padlock, no "Vollversion" in the parent
+// area); the free version (locked games ask for Mama or Papa, the free ones
+// play, no price anywhere a child looks) and the full version unlocked with
+// a code in the parent area; the welcome screen on a phone held sideways,
+// and the legal pages opened inside the app from the parent area.
+// Fails on page errors, pictures that don't load, sideways scrolling and
+// buttons off the screen. Every run tests the build as it ships, without a
+// paywall (FULL_VERSION_CONFIG.paywall false) and so without any padlock;
+// only the runs of the free and the full version (9, 9b, 10) turn the
+// paywall on for their device (localStorage.lumilearn_paywall = '1').
 //
 //   URL=http://localhost:4173/LumiLearn/ node tests/e2e/smoke.mjs
 // CHROMIUM=/path/to/chrome uses a browser other than Playwright's own.
 import { chromium } from 'playwright'
 import { WARDROBE, SLOTS } from '../../src/lib/wardrobe.js'
 import { STEPS, SHAPE_IDS } from '../../src/lib/shapes.js'
+import { FREE_GAMES } from '../../src/lib/fullVersion.js'
+import { MODULES } from '../../src/modules.js'
+import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 
 const URL = process.env.URL ?? 'http://localhost:4173/LumiLearn/'
 const SIZES = { phone: [360, 740], tablet: [1024, 768], desktop: [1440, 900] }
@@ -33,11 +44,14 @@ const mute = () => {
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {})
 const problems = []
 
-async function newPage([w, h], seed) {
+// paywall: this device turns the paywall on (the free and the full version's runs)
+async function newPage([w, h], seed, { paywall = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000 })
   await ctx.addInitScript(mute)
+  if (paywall) await ctx.addInitScript(() => localStorage.setItem('lumilearn_paywall', '1'))
   if (seed) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lumilearn_save', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(seed))
   const page = await ctx.newPage()
+  page.paywall = paywall
   page.errors = []
   page.on('pageerror', e => page.errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()) })
@@ -58,6 +72,11 @@ async function check(page, where) {
   if (r.sideways) problems.push(`${where}: scrolls sideways`)
   if (r.off.length) problems.push(`${where}: off screen: ${r.off.join(', ')}`)
   if (r.broken.length) problems.push(`${where}: pictures not loading: ${r.broken.join(', ')}`)
+  // the app as it ships has no paywall: nothing locked, anywhere
+  if (!page.paywall) {
+    const locks = await page.locator('[data-lock-badge], [data-locked], [data-locked-game], #vollversion').count()
+    if (locks) problems.push(`${where}: ${locks} padlock(s) or a "Vollversion" without the paywall`)
+  }
 }
 
 async function measure(page) {
@@ -319,10 +338,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
 
 // 3f. Zahlen entdecken (Bruno fängt): level 1 to the results, the basket
 // steered under every falling fruit; five animals end up at the picnic
-{
-  const page = await newPage(SIZES.phone, save)
-  await page.goto(URL); await page.waitForTimeout(1500)
-  await page.getByRole('button', { name: /^Zahlen entdecken, Level/ }).last().click()
+async function playBruno(page) {
   const game = page.locator('[data-game="bruno"]')
   await game.waitFor({ timeout: 10000 }).catch(() => problems.push('Bruno fängt: the game did not start'))
   let fed = 0
@@ -344,6 +360,13 @@ async function playShadows(page, { wrongOnce = false } = {}) {
     await page.waitForTimeout(60)
   }
   await page.waitForTimeout(2500)
+  return fed
+}
+{
+  const page = await newPage(SIZES.phone, save)
+  await page.goto(URL); await page.waitForTimeout(1500)
+  await page.getByRole('button', { name: /^Zahlen entdecken, Level/ }).last().click()
+  const fed = await playBruno(page)
   const text = await page.evaluate(() => document.body.innerText)
   if (fed < 4) problems.push(`Bruno fängt: only ${fed} animals at the picnic`)
   if (!/5 von 5 gleich beim ersten Mal richtig/.test(text)) problems.push(`Bruno fängt: results not as expected: ${text.slice(0, 120).replace(/\n/g, ' | ')}`)
@@ -624,7 +647,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await check(page, 'ideas home')
-    await page.getByRole('button', { name: /^Lumis Idee: Schattenrätsel/ }).click()
+    await page.getByRole('button', { name: /^Tolubis Idee: Schattenrätsel/ }).click()
     await playShadows(page)
     await check(page, 'ideas results')
     await page.getByRole('button', { name: /Bewegungspause/ }).click(); await page.waitForTimeout(1200)
@@ -664,7 +687,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
   await page.context().setOffline(true)
   await page.reload(); await page.waitForTimeout(2000)
   await check(page, 'offline home')
-  for (const t of ['Waage-Welt', 'Lumi-Labyrinth', 'Mal-Atelier', 'Formen-Land']) {
+  for (const t of ['Waage-Welt', 'Tolubi-Labyrinth', 'Mal-Atelier', 'Formen-Land']) {
     try {
       await page.getByRole('button', { name: new RegExp(`^${t}(?:, Level|\\. Spielen$)`) }).last().click(); await page.waitForTimeout(1800)
       await check(page, `offline ${t}`)
@@ -745,7 +768,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
     try {
       await page.goto(URL); await page.waitForTimeout(1500)
       if (!(await page.locator('[data-wardrobe-new]').count())) problems.push(`${where}: no sign on the wardrobe button`)
-      await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
       await check(page, where)
       if ((await page.locator('[data-tab]').count()) !== SLOTS.length) problems.push(`${where}: not ${SLOTS.length} tabs`)
       if (stars === 0) {
@@ -786,7 +809,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
         await check(page, `${where} → game`)
         await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
         await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(1000)
-        await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+        await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
         await page.locator('[data-undress]').click(); await page.waitForTimeout(1000)
         if ((await worn()).length) problems.push(`${where}: still worn after "everything off": ${await worn()}`)
       }
@@ -809,7 +832,7 @@ async function playShadows(page, { wrongOnce = false } = {}) {
     const where = `wardrobe full (${size.join('×')})`
     try {
       await page.goto(URL); await page.waitForTimeout(1200)
-      await page.getByRole('button', { name: /^Lumis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /^Tolubis Kleiderschrank/ }).click(); await page.waitForTimeout(1500)
       for (const slot of SLOTS) {
         await page.locator(`[data-tab="${slot}"]`).click(); await page.waitForTimeout(900)
         const r = await page.$eval('[data-shelf]', el => ({ tile: +el.dataset.tile, over: el.scrollHeight - el.clientHeight, n: el.querySelectorAll('[data-thing]').length }))
@@ -955,6 +978,226 @@ async function playShadows(page, { wrongOnce = false } = {}) {
     problems.push(...page.errors.map(e => `${where}: ${e}`))
     await page.context().close()
   }
+}
+
+// 9. The free version: five games play, the other 19 are on the home screen
+// with a padlock and open "Frag Mama oder Papa" instead of a game; Lumi's
+// ideas and the results only suggest free games; nothing a child sees has a
+// price, a buy button or the word "Vollversion".
+const PRICEY = /€|\bkauf|Vollversion|Preis|MwSt|Abo\b/i
+const TITLE = Object.fromEntries(MODULES.map(m => [m.id, m.title]))
+const FREE_TITLES = FREE_GAMES.map(id => TITLE[id])
+const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const freeSave = () => { const s = structuredClone(save); delete s.fullVersion; return s }
+const PAYWALL = { paywall: true }
+async function childSeesNoPrice(page, where) {
+  const text = await page.evaluate(() => document.body.innerText)
+  const m = text.match(PRICEY)
+  if (m) problems.push(`${where}: the child's screen says "${m[0]}"`)
+}
+async function passGate(page) {
+  const q = await page.getByText(/Wie viel ist/).textContent()
+  const [, a, b] = q.match(/(\d+) × (\d+)/)
+  for (const d of String(+a * +b)) await page.keyboard.press(d)
+  await page.getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Später' }).click(); await page.waitForTimeout(900)
+}
+// 8b. The app as it ships, without the paywall: all 24 games play from the
+// home screen, none locked, no price; the parent area has no "Vollversion",
+// nothing about buying and no Lemon Squeezy, and nothing asks the License API
+for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
+  const where = `no paywall (${size})`
+  const page = await newPage(dim, freeSave())
+  const asked = []
+  page.on('request', r => { if (r.url().includes('lemonsqueezy') || r.url().includes('/licenses/')) asked.push(r.url()) })
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await check(page, `${where} home`)
+    await childSeesNoPrice(page, `${where} home`)
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Tolubis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    if (playable.sort().join() !== MODULES.map(m => m.title).sort().join()) problems.push(`${where}: playable on the home screen: ${playable.length} of ${MODULES.length}`)
+    if (labels.some(l => / Noch zu$/.test(l))) problems.push(`${where}: a game says "Noch zu"`)
+    // a game of the full version starts at once
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+    if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: Tolubi-Labyrinth did not start`)
+    else {
+      await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
+      await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(800)
+    }
+    // the parent area
+    await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
+    await passGate(page)
+    await check(page, `${where} parent area`)
+    const text = await page.evaluate(() => document.body.innerText)
+    const m = text.match(/Vollversion|Lemon Squeezy|€|kaufen|Freischalten|Code der/i)
+    if (m) problems.push(`${where}: the parent area says "${m[0]}"`)
+    if (!text.includes('schickt nichts an andere Server')) problems.push(`${where}: the parent area lacks "schickt nichts an andere Server"`)
+    if (await page.locator('#vollversion').count()) problems.push(`${where}: a "Vollversion" section`)
+    if (asked.length) problems.push(`${where}: asked the License API: ${asked.join(', ')}`)
+    const flag = await page.evaluate(() => localStorage.getItem('lumilearn_paywall'))
+    if (flag !== null) problems.push(`${where}: lumilearn_paywall is set (${flag})`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+for (const [size, dim] of Object.entries(SIZES)) {
+  const where = `free version (${size})`
+  const page = await newPage(dim, freeSave(), PAYWALL)
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await check(page, `${where} home`)
+    await childSeesNoPrice(page, `${where} home`)
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Tolubis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    const shut = [...new Set(labels.map(l => l.match(/^(.+?)\. Noch zu$/)?.[1]).filter(Boolean))]
+    if (playable.sort().join() !== [...FREE_TITLES].sort().join()) problems.push(`${where}: playable on the home screen: ${playable.join(', ')}`)
+    if (shut.length !== 19) problems.push(`${where}: ${shut.length} locked games on the home screen, expected 19`)
+    if ((await page.locator('[data-lock-badge]').count()) < 19) problems.push(`${where}: locked games without a padlock`)
+    // Lumi's idea is a free game
+    const idea = labels.find(l => l.startsWith('Tolubis Idee: '))
+    if (idea && !FREE_TITLES.some(t => idea.startsWith(`Tolubis Idee: ${t},`))) problems.push(`${where}: Lumi's idea is not a free game: ${idea}`)
+    // a locked game: no game, "Frag Mama oder Papa", Lumi not sad, back home
+    for (const t of (size === 'phone' ? shut : shut.slice(0, 2))) {
+      await page.getByRole('button', { name: new RegExp(`^${esc(t)}\\. Noch zu$`) }).click(); await page.waitForTimeout(900)
+      if (!(await page.locator('[data-locked-game]').count())) { problems.push(`${where} ${t}: tapping the locked game showed nothing`); continue }
+      if (await page.getByRole('button', { name: 'Spiel verlassen' }).count()) problems.push(`${where} ${t}: a locked game started`)
+      if (!(await page.getByText('Frag Mama oder Papa').count())) problems.push(`${where} ${t}: no "Frag Mama oder Papa"`)
+      if (await page.locator('[data-locked-game] [data-lumi-pose="sad"]').count()) problems.push(`${where} ${t}: Lumi is sad`)
+      if (t === shut[0]) { await check(page, `${where} locked game`); await childSeesNoPrice(page, `${where} locked game`) }
+      await page.getByRole('button', { name: 'Zurück', exact: true }).click(); await page.waitForTimeout(500)
+      if (await page.locator('[data-locked-game]').count()) problems.push(`${where} ${t}: "Zurück" did not close it`)
+    }
+    // the free games play
+    for (const t of playable) {
+      await page.getByRole('button', { name: new RegExp(`^${esc(t)}(?:, Level|\\. Spielen$)`) }).last().click(); await page.waitForTimeout(1800)
+      if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) { problems.push(`${where} ${t}: the free game did not start`); await page.goto(URL); await page.waitForTimeout(1500); continue }
+      await check(page, `${where} ${t}`)
+      await childSeesNoPrice(page, `${where} ${t}`)
+      await page.getByRole('button', { name: 'Spiel verlassen' }).click(); await page.waitForTimeout(300)
+      await page.getByRole('button', { name: /Aufhören/ }).click(); await page.waitForTimeout(800)
+    }
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lumilearn_save')))
+    for (const st of saved.profiles.p1.journey?.stops ?? []) if (st.moduleId && !FREE_GAMES.includes(st.moduleId)) problems.push(`${where}: today's ideas hold the locked ${st.moduleId}`)
+    for (const mi of saved.profiles.p1.dailyMission?.missions ?? []) if (mi.id === 'newgame' && FREE_GAMES.every(id => saved.profiles.p1.progress[id]?.plays)) problems.push(`${where}: a "new game" mission with no free game left`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 9b. The free version played to the results: the next idea there is a free
+// game, and still no price
+{
+  const where = 'free version results'
+  const page = await newPage(SIZES.phone, freeSave(), PAYWALL)
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: /^Zahlen entdecken, Level/ }).last().click()
+    await playBruno(page)
+    await check(page, where)
+    await childSeesNoPrice(page, where)
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button')].map(b => (b.getAttribute('aria-label') || b.textContent).trim()))
+    const locked = MODULES.filter(m => !FREE_GAMES.includes(m.id)).map(m => m.title)
+    const leads = labels.filter(l => locked.some(t => l.includes(t)))
+    if (leads.length) problems.push(`${where}: a button leads to a locked game: ${leads.join(', ')}`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 10. The full version: the parent area (behind the gate) shows the price
+// and takes a code (the License API answered here by the test); the locked
+// games open at once. A wrong code says so and unlocks nothing.
+for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
+  const where = `full version (${size})`
+  const page = await newPage(dim, freeSave(), PAYWALL)
+  const asked = []
+  await page.context().route(`${FULL_VERSION_CONFIG.licenseApi.replace(/^\//, '**/')}/**`, async route => {
+    const body = Object.fromEntries(new URLSearchParams(route.request().postData() ?? ''))
+    asked.push([route.request().url().split('/').pop(), body.license_key])
+    const good = body.license_key === 'GOOD-CODE-1234'
+    await route.fulfill({ status: good ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify(good ? { activated: true, error: null, license_key: { status: 'active' }, instance: { id: 'inst-smoke' }, meta: { store_id: Number(FULL_VERSION_CONFIG.storeId) || 1, product_id: Number(FULL_VERSION_CONFIG.productId) || 2 } }
+        : { activated: false, error: 'license_key not found.' }) })
+  })
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    // from a locked game's ⚙️ straight to "Vollversion"
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth\. Noch zu$/ }).click(); await page.waitForTimeout(800)
+    await page.locator('[data-locked-game] button[aria-label="Elternbereich"]').click(); await page.waitForTimeout(800)
+    await passGate(page)
+    const panel = page.locator('#vollversion')
+    const text = await panel.innerText()
+    for (const want of ['9,99 € einmalig', 'inkl. MwSt., kein Abo', 'Code eingeben', ...MODULES.map(m => m.title)]) if (!text.includes(want)) problems.push(`${where}: "Vollversion" lacks "${want}"`)
+    if (!FULL_VERSION_CONFIG.checkoutUrl && !text.includes('Vollversion bald erhältlich')) problems.push(`${where}: no "bald erhältlich" without a shop`)
+    if (!FULL_VERSION_CONFIG.checkoutUrl && await page.getByRole('button', { name: /kaufen/i }).count()) problems.push(`${where}: a buy button without a shop`)
+    await check(page, `${where} parent area`)
+    await page.locator('#fv-code').fill('WRONG-CODE')
+    await page.getByRole('button', { name: 'Freischalten' }).click(); await page.waitForTimeout(800)
+    if (!(await page.getByText(/nicht gültig/).count())) problems.push(`${where}: a wrong code says nothing`)
+    await page.locator('#fv-code').fill(' GOOD-CODE-1234 ')
+    await page.getByRole('button', { name: 'Freischalten' }).click(); await page.waitForTimeout(1000)
+    if (!(await page.getByText(/Vollversion aktiv seit/).count())) problems.push(`${where}: the good code did not unlock`)
+    if (asked.map(a => a.join(':')).join() !== 'activate:WRONG-CODE,activate:GOOD-CODE-1234') problems.push(`${where}: asked the License API: ${JSON.stringify(asked)}`)
+    await check(page, `${where} parent area, active`)
+    await page.getByRole('button', { name: 'Elternbereich schließen' }).click(); await page.waitForTimeout(1200)
+    if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: padlocks left after unlocking`)
+    await childSeesNoPrice(page, `${where} home`)
+    await page.getByRole('button', { name: /^Tolubi-Labyrinth(?:, Level|\. Spielen$)/ }).last().click(); await page.waitForTimeout(1800)
+    if (!(await page.getByRole('button', { name: 'Spiel verlassen' }).count())) problems.push(`${where}: the unlocked game did not start`)
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lumilearn_save')).fullVersion)
+    if (saved?.key !== 'GOOD-CODE-1234' || saved?.instanceId !== 'inst-smoke') problems.push(`${where}: saved ${JSON.stringify(saved)}`)
+    // after a reload, offline: still the full version
+    await page.context().setOffline(true)
+    await page.reload(); await page.waitForTimeout(1800)
+    if (await page.locator('[data-lock-badge]').count()) problems.push(`${where}: locked again offline`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.filter(e => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e)).map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 11. A phone held sideways: the welcome screen fits, "Los geht's!" and the
+// legal links without scrolling. From the parent area a legal page opens
+// inside the app; "Zurück" leads back into the parent area, still open (no
+// second gate), and the page's link to another legal page stays inside.
+for (const dim of [[844, 390], [740, 360], [667, 375]]) {
+  const where = `welcome sideways (${dim.join('×')})`
+  const page = await newPage(dim)
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    const r = await page.evaluate(() => {
+      const cta = [...document.querySelectorAll('button')].find(b => /Los geht/.test(b.textContent)).getBoundingClientRect()
+      const nav = document.querySelector('nav[aria-label="Rechtliches"]').getBoundingClientRect()
+      return { scroll: document.documentElement.scrollHeight - innerHeight, cta: Math.round(cta.bottom - innerHeight), nav: Math.round(nav.bottom - innerHeight), ctaH: Math.round(cta.height) }
+    })
+    if (r.scroll > 1 || r.cta > 0 || r.nav > 0) problems.push(`${where}: scrolls (${JSON.stringify(r)})`)
+    if (r.ctaH < 56) problems.push(`${where}: "Los geht's!" only ${r.ctaH} px high`)
+    await check(page, where)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+{
+  const where = 'legal pages from the parent area'
+  const page = await newPage([390, 844], freeSave())
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
+    await passGate(page)
+    await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
+    const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
+    if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
+    await page.locator('[data-legal]').locator('a[href="datenschutz.html"]').click(); await page.waitForTimeout(1000)
+    if (await shown() !== 'datenschutz.html:Datenschutzerklärung') problems.push(`${where}: the link to the Datenschutz left the view (${await shown()}, ${page.url()})`)
+    await check(page, `${where}, Datenschutz`)
+    await page.getByRole('button', { name: /Zurück/ }).first().click(); await page.waitForTimeout(900)
+    if (await shown()) problems.push(`${where}: still open after "Zurück"`)
+    if (!(await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Datenschutzerklärung').isVisible())) problems.push(`${where}: "Zurück" did not lead back into the parent area`)
+    if (await page.getByText(/Wie viel ist/).count()) problems.push(`${where}: the gate again after "Zurück"`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
 }
 
 await browser.close()

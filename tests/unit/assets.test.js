@@ -56,15 +56,22 @@ describe('recordings', () => {
     }
     expect(missing).toEqual([])
   })
-  it('every number and letter question clip exists', () => {
-    for (const n of ['eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'])
-      expect(existsSync(join(PUBLIC, 'audio', 'zahlen-entdecken', n + '.mp3')), n).toBe(true)
-    // ABC-Abenteuer asks "Welches Wort beginnt mit …" for the letters it uses
-    const abc = readFileSync(join(ROOT, 'src/games/LetterIntroGame.jsx'), 'utf8')
-    const letters = new Set([...abc.matchAll(/letter:\s*'([A-Z])'/g)].map(m => m[1].toLowerCase()))
-    const missing = [...letters].filter(l => !existsSync(join(PUBLIC, 'audio', 'abc-abenteuer', `welches-wort-beginnt-mit-${l}.mp3`)))
-    // letters without a recording fall back to speech; there must not be more than before
-    expect(missing.sort()).toEqual(missing.filter(l => 'cqxy'.includes(l)).sort())
+  // Only recordings the app plays are shipped: Lumi's sentences
+  // (src/lib/lumiLines.js, public/audio/lumi/<key>.mp3) and the animal
+  // sounds (src/lib/animalSounds.js, public/audio/tiere). The older
+  // narrator recordings (abc-abenteuer, allgemein, gefuehlswelt,
+  // zahlen-entdecken) were silenced by narrator.js and are gone.
+  it('every recording in public/audio is one the app plays', async () => {
+    const { LINES } = await import('../../src/lib/lumiLines.js')
+    const animals = readFileSync(join(ROOT, 'src/lib/animalSounds.js'), 'utf8')
+    const playable = new Set([
+      ...Object.keys(LINES).map(k => `audio/lumi/${k}.mp3`),
+      ...[...animals.matchAll(/: '([a-z]+)'/g)].map(m => `audio/tiere/${m[1]}.mp3`),
+    ])
+    const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })
+    const files = walk(join(PUBLIC, 'audio')).map(p => p.slice(PUBLIC.length + 1).split('\\').join('/'))
+    expect(files.filter(f => !playable.has(f))).toEqual([])
+    expect([...playable].filter(f => !files.includes(f))).toEqual([])
   })
 })
 
@@ -94,5 +101,43 @@ describe('installable app', () => {
     expect(m.icons.some(i => i.sizes === '512x512' && i.purpose === 'maskable')).toBe(true)
     for (const i of m.icons) expect(existsSync(join(PUBLIC, i.src)), i.src).toBe(true)
     expect(readFileSync(join(ROOT, 'index.html'), 'utf8')).toMatch(/rel="manifest"/)
+  })
+  // The app is called Tolubi; the mascot stays Lumi. The base path, the
+  // save keys and the album database keep the old name (existing data).
+  it('is named Tolubi wherever a person sees the app name', () => {
+    const m = JSON.parse(readFileSync(join(PUBLIC, 'manifest.webmanifest'), 'utf8'))
+    expect(m.name).toBe('Tolubi')
+    expect(m.short_name).toBe('Tolubi')
+    const index = readFileSync(join(ROOT, 'index.html'), 'utf8')
+    expect(index).toMatch(/<title>Tolubi[^<]*<\/title>/)
+    expect(index).toMatch(/apple-mobile-web-app-title" content="Tolubi"/)
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html']) {
+      const html = readFileSync(join(PUBLIC, f), 'utf8')
+      expect(html, f).toMatch(/<title>[^<]*· Tolubi<\/title>/)
+      expect(html, f).toContain('← Zurück zu Tolubi')
+      expect(html, f).not.toContain('LumiLearn')
+    }
+    for (const f of ['src/screens/WelcomeScreen.jsx', 'src/screens/ParentScreen.jsx', 'src/components/LearningReport.jsx']) {
+      expect(readFileSync(join(ROOT, f), 'utf8'), f).not.toContain('LumiLearn')
+    }
+  })
+  // The figure is called Tolubi too. Names in the code (LumiFigure,
+  // lumiLines, art="lumi", public/audio/lumi/) stay; no text a child or a
+  // parent sees or hears says "Lumi".
+  it('no text says "Lumi" (the figure is Tolubi)', () => {
+    expect(MODULES.find(m => m.id === 'maze').title).toBe('Tolubi-Labyrinth')
+    const found = []
+    for (const [p, text] of sources()) {
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/\s.*$/, ''))
+      code.forEach((l, i) => {
+        for (const m of l.matchAll(/['"`>}]([^'"`<>{}]*\bLumis?\b[^'"`<>{}]*)/g)) {
+          if (!/^unknown Lumi line: $/.test(m[1])) found.push(`${p.slice(ROOT.length + 1)}:${i + 1} ${m[1].trim()}`)
+        }
+      })
+    }
+    expect(found).toEqual([])
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'manifest.webmanifest']) {
+      expect(readFileSync(join(PUBLIC, f), 'utf8'), f).not.toMatch(/\bLumis?\b/)
+    }
   })
 })

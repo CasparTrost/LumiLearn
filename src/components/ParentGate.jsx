@@ -1,9 +1,15 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { useApp } from '../AppContext.jsx'
+import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
+import { readLock, noteFail, clearLock, waitLeft } from '../lib/gateLock.js'
 
 // The parent gate: the parents' PIN, or (no own PIN yet, or a forgotten
 // one) a question a 4- to 7-year-old can't answer. The parent area uses
 // it, and the games where a grown-up helps (the Mal-Atelier's own picture).
+// With an own PIN set, the games ask for the PIN as well (they used to ask
+// only the question: an older sibling who knew it got past the PIN).
+// Three wrong answers in a row and the gate waits a minute (lib/gateLock.js).
 const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, color:'var(--text-secondary)' }
 const INPUT = {
   padding:'8px 10px', minHeight:44, borderRadius:8, border:'3px solid var(--px-ink)',
@@ -15,22 +21,24 @@ const INPUT = {
  * pad (it scrolled), so the pad goes beside it (Gate `sideways`).
  */
 const LOW = '(orientation: landscape) and (max-height: 499px)'
-export function useSideways() {
-  const [low, setLow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(LOW).matches)
+export function useSideways(query = LOW) {
+  const [low, setLow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches)
   useEffect(() => {
-    const m = window.matchMedia?.(LOW)
+    const m = window.matchMedia?.(query)
     if (!m) return
     const on = () => setLow(m.matches)
+    on()
     m.addEventListener?.('change', on)
     return () => m.removeEventListener?.('change', on)
-  }, [])
+  }, [query])
   return low
 }
 
 // ── Number pad (PIN and the parent gate) ────────────────────────────────────
-function NumberPad({ value, onChange, length, onEnter }) {
+function NumberPad({ value, onChange, length, onEnter, disabled }) {
   // digits from the keyboard as well
   useEffect(() => {
+    if (disabled) return
     const onKey = e => {
       if (/^\d$/.test(e.key) && value.length < length) onChange(value + e.key)
       else if (e.key === 'Backspace') onChange(value.slice(0, -1))
@@ -44,7 +52,7 @@ function NumberPad({ value, onChange, length, onEnter }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [value, length, onChange, onEnter])
+  }, [value, length, onChange, onEnter, disabled])
 
   const press = n => {
     if (n === '⌫') onChange(value.slice(0, -1))
@@ -53,7 +61,7 @@ function NumberPad({ value, onChange, length, onEnter }) {
   return (
     <div data-pad style={{ display:'grid', gridTemplateColumns:'repeat(3, 64px)', gap:10, justifyContent:'center' }}>
       {[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((n, i) => n === '' ? <span key={i} /> : (
-        <button key={i} className="px-btn px-btn--parch" onClick={() => press(String(n))}
+        <button key={i} className="px-btn px-btn--parch" onClick={() => press(String(n))} disabled={disabled}
           aria-label={n === '⌫' ? 'Löschen' : String(n)}
           style={{ height:56, fontSize:24, fontFamily:'var(--font-pixel)' }}>{n}</button>
       ))}
@@ -73,63 +81,104 @@ function Dots({ count, filled }) {
 
 // A question a 4- to 7-year-old can't answer, as a gate where no own PIN
 // is set yet (and for a forgotten PIN). The dialog used to show
-// "Standard: 1234" — readable for a six-year-old.
-function makeQuestion(hard) {
+// "Standard: 1234" — readable for a six-year-old. Always the harder kind
+// (12–19 × 3–9): the small times table (6–9 × 6–9) of before is what an
+// older sibling in the second or third class knows.
+export function makeQuestion() {
   const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
-  const a = hard ? r(12, 19) : r(6, 9), b = r(hard ? 3 : 6, 9)
+  const a = r(12, 19), b = r(3, 9)
   return { text: `${a} × ${b}`, answer: String(a * b) }
 }
 
-export default function Gate({ pinIsDefault, correctPin, onUnlock, onCancel, onNewPin, quizOnly = false, sideways = false }) {
+/**
+ *   onUnlock   the grown-up got through
+ *   onCancel   closed
+ *   quizOnly   a game where a grown-up helps: without an own PIN the
+ *              question is enough (no PIN to set up there); with one, the
+ *              PIN is asked as in the parent area
+ *   sideways   a phone held sideways: the number pad beside the question
+ */
+export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = false }) {
+  const { state, dispatch } = useApp()
+  const settings = state.settings
+  const ownPin = hasOwnPin(settings)
   // 'pin' → enter the PIN; 'quiz' → parent question; 'set' → choose a PIN
-  const [mode, setMode] = useState(pinIsDefault ? 'quiz' : 'pin')
-  const [q, setQ] = useState(() => makeQuestion(!pinIsDefault))
+  const [mode, setMode] = useState(ownPin ? 'pin' : 'quiz')
+  const [q, setQ] = useState(makeQuestion)
   const [value, setValue] = useState('')
   const [first, setFirst] = useState(null)
   const [shake, setShake] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  // after three wrong answers: the milliseconds still to wait
+  const [wait, setWait] = useState(() => waitLeft(readLock()))
+  useEffect(() => {
+    if (!wait) return
+    const id = setInterval(() => setWait(waitLeft(readLock())), 1000)
+    return () => clearInterval(id)
+  }, [wait > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fail = (msg) => { setError(msg); setShake(true); setTimeout(() => { setValue(''); setShake(false) }, 500) }
+  const shakeWith = msg => { setError(msg); setShake(true); setTimeout(() => { setValue(''); setShake(false) }, 500) }
+  // a wrong PIN or answer: counted, the third in a row starts the wait
+  const fail = msg => {
+    const left = waitLeft(noteFail())
+    setWait(left)
+    shakeWith(left ? '' : msg)
+  }
 
   const length = mode === 'quiz' ? q.answer.length : 4
-  const submit = useCallback((v = value) => {
+  const submit = async (v = value) => {
+    if (busy || wait) return
     if (mode === 'pin') {
-      if (v === correctPin) onUnlock()
+      setBusy(true)
+      const ok = await verifyPin(settings, v).catch(() => false)
+      setBusy(false)
+      if (ok) { clearLock(); onUnlock() }
       else fail('Falscher PIN')
     } else if (mode === 'quiz') {
       if (v === q.answer) {
-        // a grown-up helps in a game (quizOnly): no PIN to set up there
-        if (quizOnly) onUnlock()
+        clearLock()
+        // a grown-up helps in a game (quizOnly) and there is no own PIN:
+        // nothing to set up there. A forgotten PIN is set anew first.
+        if (quizOnly && !ownPin) onUnlock()
         else { setMode('set'); setValue(''); setError('') }
       }
-      else { fail('Das stimmt nicht.'); setQ(makeQuestion(!pinIsDefault)) }
+      else { fail('Das stimmt nicht.'); setQ(makeQuestion()) }
     } else if (!first) {
       setFirst(v); setValue('')
     } else if (v === first) {
-      onNewPin(v); onUnlock()
+      setBusy(true)
+      const hash = await hashPin(v).catch(() => null)
+      setBusy(false)
+      if (!hash) { setFirst(null); shakeWith('Die PIN konnte nicht gespeichert werden.'); return }
+      dispatch({ type: 'SET_PARENT_PIN', payload: hash })
+      onUnlock()
     } else {
-      setFirst(null); fail('Die beiden PINs waren verschieden. Bitte noch einmal.')
+      setFirst(null); shakeWith('Die beiden PINs waren verschieden. Bitte noch einmal.')
     }
-  }, [mode, value, q, first, correctPin]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   const change = v => {
     setValue(v); setError('')
     if (v.length === length && mode !== 'quiz') setTimeout(() => submit(v), 120)
   }
 
+  const seconds = Math.ceil(wait / 1000)
   const title = mode === 'pin' ? 'Eltern-PIN' : mode === 'quiz' ? 'Nur für Eltern' : (first ? 'PIN wiederholen' : 'Eigene PIN festlegen')
-  const hint = mode === 'pin' ? 'Bitte gib deine PIN ein.'
+  const hint = wait ? `Zu viele falsche Versuche. Bitte warte noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`
+    : mode === 'pin' ? 'Bitte gib deine PIN ein.'
     : mode === 'quiz' ? `Wie viel ist ${q.text}?`
     : first ? 'Bitte die neue PIN noch einmal eingeben.' : 'Lege eine PIN mit vier Ziffern fest. Sie schützt den Elternbereich.'
 
   // sideways (a phone held sideways): the number pad beside the question
-  const pad = <NumberPad value={value} onChange={change} length={length} onEnter={() => submit()} />
+  const pad = <NumberPad value={value} onChange={change} length={length} onEnter={() => submit()} disabled={!!wait || busy} />
   return (
     <div style={{ display:'flex', flexDirection: sideways ? 'row' : 'column', alignItems: sideways ? 'center' : undefined, gap: sideways ? 20 : 0, justifyContent:'center' }}>
     <div style={{ textAlign:'center', display:'flex', flexDirection:'column', gap: sideways ? 10 : 14 }}>
-      <div style={{ fontSize: sideways ? 30 : 42 }}>🔐</div>
+      <div style={{ fontSize: sideways ? 30 : 42 }}>{wait ? '⏳' : '🔐'}</div>
       <div style={{ fontFamily:'var(--font-heading)', fontSize:23, fontWeight:700, color:'var(--px-ink)' }}>{title}</div>
-      <div style={{ ...SMALL, fontSize: mode === 'quiz' ? 20 : 15, color: mode === 'quiz' ? 'var(--px-ink)' : SMALL.color }}>{hint}</div>
+      <div role={wait ? 'status' : undefined} data-gate-wait={wait ? seconds : undefined}
+        style={{ ...SMALL, fontSize: mode === 'quiz' && !wait ? 20 : 15, color: mode === 'quiz' || wait ? 'var(--px-ink)' : SMALL.color }}>{hint}</div>
       <motion.div animate={shake ? { x:[-8,8,-6,6,-4,4,0] } : {}} transition={{ duration:0.4 }}>
         {mode === 'quiz'
           ? <div style={{ ...INPUT, display:'inline-block', minWidth:120, fontSize:26, textAlign:'center' }}>{value || ' '}</div>
@@ -138,18 +187,18 @@ export default function Gate({ pinIsDefault, correctPin, onUnlock, onCancel, onN
       {error && <div role="alert" style={{ ...SMALL, color:'#a02c1f' }}>{error}</div>}
       {!sideways && pad}
       {mode === 'quiz' && (
-        <button className="px-btn px-btn--green px-btn--md" onClick={() => submit()} disabled={!value} style={{ alignSelf:'center' }}>
+        <button className="px-btn px-btn--green px-btn--md" onClick={() => submit()} disabled={!value || !!wait} style={{ alignSelf:'center' }}>
           OK
         </button>
       )}
       <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap' }}>
         <button className="px-btn px-btn--parch px-btn--sm" onClick={onCancel}>Abbrechen</button>
         {mode === 'pin' && (
-          <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setQ(makeQuestion(true)); setMode('quiz'); setValue(''); setError('') }}>
+          <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setQ(makeQuestion()); setMode('quiz'); setValue(''); setError('') }}>
             PIN vergessen?
           </button>
         )}
-        {mode === 'set' && pinIsDefault && (
+        {mode === 'set' && !ownPin && !quizOnly && (
           <button className="px-btn px-btn--parch px-btn--sm" onClick={onUnlock}>Später</button>
         )}
       </div>
@@ -158,4 +207,3 @@ export default function Gate({ pinIsDefault, correctPin, onUnlock, onCancel, onN
     </div>
   )
 }
-

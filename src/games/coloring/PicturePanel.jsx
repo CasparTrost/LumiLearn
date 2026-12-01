@@ -29,9 +29,7 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
   const [viewing, setViewing] = useState(null)
   const canContinue = viewing?.paint && images.some(i => i.id === viewing.imgId)
   // Sideways the pages stand in a block beside the wall (in one long list
-  // the wall was below the edge, out of sight): three rows high, and as many
-  // columns as fit in about three fifths of the panel (three columns made
-  // nine rows of 24 pages, with half the panel an empty wall)
+  // the wall was below the edge, out of sight), sized below
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
     const on = () => setVp({ w: window.innerWidth, h: window.innerHeight })
@@ -45,10 +43,26 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
     ...images.map((_, i) => i).filter(i => images[i].own).reverse(),
     ...images.map((_, i) => i).filter(i => !images[i].own).slice(1),
   ]
-  const thumbH = Math.floor(Math.min(160, (Math.min(vp.h, 900) - 2 * Math.min(16, vp.h * 0.03) - 20 - 56 - 2 * 8) / 3))
-  const thumbW = Math.floor(thumbH * sheetRatio)
+  // Sideways: the biggest pages with which all of them are in sight, with
+  // the wall at least WALL_MIN wide beside them (on a tablet held sideways
+  // three rows of big pages left 14 of 25 below the edge and half the panel
+  // an empty wall). Pages never thinner than THUMB_MIN; if they do not all
+  // fit even so, as many rows as fit and the block scrolls.
+  const WALL_MIN = 200, THUMB_MIN = 50
+  const gridH = Math.min(vp.h, 900) - 2 * Math.min(16, vp.h * 0.03) - 20 - 56 - 2 * 8
   const panelW = Math.min(vp.w - 24, 820) - 20
-  const cols = Math.max(3, Math.floor((panelW * 0.62 + 8) / (thumbW + 8)))
+  const gridW = panelW - 10 - WALL_MIN
+  const rowH = r => Math.floor(Math.min(160, (gridH - 6 - (r - 1) * 8) / r))
+  const blockW = (c, w) => c * w + (c - 1) * 8 + 12
+  let rows = 3
+  for (let r = 3; r <= 12; r++) {
+    if (Math.floor(rowH(r) * sheetRatio) < THUMB_MIN) break
+    rows = r
+    if (blockW(Math.ceil(order.length / r), Math.floor(rowH(r) * sheetRatio)) <= gridW) break
+  }
+  const thumbH = rowH(rows)
+  const thumbW = Math.floor(thumbH * sheetRatio)
+  const cols = Math.max(3, Math.min(Math.ceil(order.length / rows), Math.floor((gridW - 12 + 8) / (thumbW + 8))))
 
   return createPortal(
     <div className="px-backdrop" onClick={onClose} style={{ zIndex: 2500, padding: 'min(16px, 3vh) 12px' }}>

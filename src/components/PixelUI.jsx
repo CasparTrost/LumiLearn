@@ -12,7 +12,7 @@ export const uiSpr  = f => BASE.replace(/\/$/, '') + '/sprites/ui/' + f
  */
 export function PixelLumi({ size = 96, happy = false, bob = true, style, outfit }) {
   return (
-    <LumiFigure mood={happy ? 'happy' : 'idle'} size={size} outfit={outfit} shape={outfit === null ? null : undefined} alt="Lumi"
+    <LumiFigure mood={happy ? 'happy' : 'idle'} size={size} outfit={outfit} shape={outfit === null ? null : undefined} alt="Tolubi"
       className={bob ? 'px-bob' : undefined}
       style={{ display: 'block', filter: 'drop-shadow(0 4px 0 rgba(42,27,61,0.35))', ...style }} />
   )

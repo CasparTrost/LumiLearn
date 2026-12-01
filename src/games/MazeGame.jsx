@@ -351,29 +351,7 @@ const Board = memo(function Board({ maze, cellSize, coll, theme, tint, lights })
                   justifyContent: 'center',
                   zIndex:         5,
                 }}>
-                  <img
-                    src={spr('potion.png')}
-                    alt="Trank"
-                    className="mz-coin"
-                    draggable={false}
-                    style={{
-                      // the bottle fills only the middle of its picture:
-                      // drawn a little larger than the cell, it reads on a phone too
-                      // (and never below 22 px: in the whole-maze preview of
-                      // a big maze on a phone the cells are 13 px)
-                      width:          Math.round(Math.max(22, cellSize * 0.96)),
-                      height:         Math.round(Math.max(22, cellSize * 0.96)),
-                      flexShrink:     0,
-                      maxWidth:       'none',
-                      maxHeight:      'none',
-                      imageRendering: 'pixelated',
-                      filter:         potionFilter(potion.type) + 'drop-shadow(0 0 5px rgba(255,255,255,0.8))',
-                    }}
-                    onError={e => {
-                      e.target.style.display = 'none'
-                      e.target.parentNode.innerHTML += '<span style="font-size:' + Math.round(cellSize * 0.55) + 'px" class="mz-coin">🧪</span>'
-                    }}
-                  />
+                  <PotionPic cellSize={cellSize} type={potion.type} />
                 </div>
               )}
             </div>
@@ -383,6 +361,35 @@ const Board = memo(function Board({ maze, cellSize, coll, theme, tint, lights })
     </div>
   )
 })
+
+// A potion on the board; the test tube emoji where the picture does not
+// load (state, not innerHTML written into the board)
+function PotionPic({ cellSize, type }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <span className="mz-coin" style={{ fontSize: Math.round(cellSize * 0.55) }}>🧪</span>
+  return (
+    <img
+      src={spr('potion.png')}
+      alt="Trank"
+      className="mz-coin"
+      draggable={false}
+      style={{
+        // the bottle fills only the middle of its picture:
+        // drawn a little larger than the cell, it reads on a phone too
+        // (and never below 22 px: in the whole-maze preview of
+        // a big maze on a phone the cells are 13 px)
+        width:          Math.round(Math.max(22, cellSize * 0.96)),
+        height:         Math.round(Math.max(22, cellSize * 0.96)),
+        flexShrink:     0,
+        maxWidth:       'none',
+        maxHeight:      'none',
+        imageRendering: 'pixelated',
+        filter:         potionFilter(type) + 'drop-shadow(0 0 5px rgba(255,255,255,0.8))',
+      }}
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 // ──────────────────────────────────────────────────────────────────
 // SPARKLE BURST on potion pickup
@@ -1281,6 +1288,13 @@ export default function MazeGame({ level = 1, onComplete }) {
   // the power badge over Lumi: never smaller than a thumbnail
   const badgeH = Math.max(24, Math.round(cellSize * 0.5))
   const badgeW = Math.max(80, Math.round(cellSize * 1.9))
+  // …and it never covers Lumi: it floats clear above the top of Lumi's
+  // square (a tall hat stays inside it, LumiFigure), with the hop of the
+  // waddle (8 %) and the bob (3 px) on top, and the pink potion's growth
+  // (×1.6 from the feet). Without room above in the view, under the feet.
+  const lumiTop  = cellSize * 0.98 - lumiSize * 1.08 - 3
+  const headTop  = big ? cellSize * 0.95 - 1.6 * (cellSize * 0.95 - lumiTop) : lumiTop
+  const badgeUp  = Math.round(headTop - 4 - badgeH)
   // The Lumi sprite is drawn turned slightly to the left, the knight it
   // replaced faced right — so the flip is the other way round.
   const lumiFlip     = -st.facing
@@ -1523,7 +1537,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                   // under Lumi when Lumi stands in the top row of the view
                   <motion.div key={`pw${power.until}`} aria-hidden="true" data-power={powerOn} initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0, opacity: 0 }}
                     style={{ position: 'absolute', left: '50%', zIndex: 2, transition: 'top .35s',
-                      top: st.pos.y - cam.y < (big ? 2 : 1) ? cellSize + 2 : -(big ? cellSize * 0.6 : 0) - badgeH - 2,
+                      top: (st.pos.y - cam.y) * cellSize + badgeUp < 2 ? cellSize + 2 : badgeUp,
                       marginLeft: -badgeW / 2, width: badgeW, height: badgeH, boxSizing: 'border-box',
                       display: 'flex', alignItems: 'center', gap: 3, padding: '0 6px 0 3px', borderRadius: badgeH / 2,
                       background: '#fffdf7', border: '2px solid #2a1b3d', boxShadow: `0 0 0 3px ${POWER_GLOW[powerOn]}, 0 2px 0 rgba(0,0,0,0.35)` }}>
@@ -1583,7 +1597,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                   }}
                 >
                   <div className={st.moving ? 'mz-waddle' : undefined} style={{ width: lumiSize, height: lumiSize, transformOrigin: '50% 100%' }}>
-                    <LumiFigure size={lumiSize} alt="Lumi" style={{ display: 'block' }} />
+                    <LumiFigure size={lumiSize} alt="Tolubi" style={{ display: 'block' }} />
                   </div>
                 </div>
               </motion.div>

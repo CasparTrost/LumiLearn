@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useApp, MAX_LEVELS, hasLevels, liveStreak, todayStr, saveData } from '../AppContext.jsx'
+import { useApp, MAX_LEVELS, hasLevels, liveStreak, todayStr, backupData } from '../AppContext.jsx'
 import { PxIcon } from '../components/PixelUI.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useMusic } from '../components/MusicControls.jsx'
@@ -13,6 +13,21 @@ import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import LearningReport from '../components/LearningReport.jsx'
 import Gate, { useSideways } from '../components/ParentGate.jsx'
+import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
+import { albumDeleteProfile } from '../lib/album.js'
+import { wipeDevice } from '../lib/deviceData.js'
+import FullVersionPanel from '../components/FullVersionPanel.jsx'
+import { openLegal } from '../components/LegalView.jsx'
+import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
+
+// The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the
+// app; tapped here they open inside the app over the parent area (LegalView)
+const LEGAL = [
+  ['impressum.html', 'Impressum'],
+  ['datenschutz.html', 'Datenschutzerklärung'],
+  ['lizenzen.html', 'Lizenzen (Schriften und Programmteile)'],
+]
+const legalHref = f => `${import.meta.env.BASE_URL}${f}`
 
 // ── Styles of the parent area: pixel panels, ink text, ≥4.5:1 contrast ──
 const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
@@ -68,15 +83,16 @@ function EditProfile({ profile, onSave, onCancel }) {
   )
 }
 
-export default function ParentScreen({ onClose }) {
+// focus 'fullversion': opened from a locked game, the parent area goes to
+// its "Vollversion" part once the gate is passed
+export default function ParentScreen({ onClose, focus = null }) {
   const { state, dispatch } = useApp()
   const music = useMusic()
   const profiles = Object.values(state.profiles ?? {})
   const [viewId, setViewId] = useState(state.activeProfileId ?? profiles[0]?.id)
   const view = state.profiles[viewId] ?? profiles[0]
   const progress = view?.progress ?? {}
-  const currentPin = state.settings?.parentPin ?? '1234'
-  const pinIsDefault = state.settings?.pinIsDefault ?? true
+  const pinIsDefault = !hasOwnPin(state.settings)
   const [unlocked, setUnlocked] = useState(false)
   const [toast, setToast] = useState(null)
   const [confirm, setConfirm] = useState(null)   // { title, text, yesLabel, onYes }
@@ -94,6 +110,10 @@ export default function ParentScreen({ onClose }) {
   const [pinRepeat, setPinRepeat] = useState('')
   const [pinError, setPinError] = useState('')
   const fileRef = useRef(null)
+  const fullRef = useRef(null)
+  useEffect(() => {
+    if (unlocked && focus === 'fullversion') setTimeout(() => fullRef.current?.scrollIntoView({ block: 'start' }), 350)
+  }, [unlocked, focus])
 
   const toastTimer = useRef(null)
   const showToast = (msg) => { setToast(msg); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(null), 2400) }
@@ -111,7 +131,7 @@ export default function ParentScreen({ onClose }) {
   // Resetting a game took one tap on a red button next to the level select.
   const resetModule = (id) => setConfirm({
     title: `${moduleTitle(id)} zurücksetzen?`,
-    text: `Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Lumis Sachen im Kleiderschrank und Lumis Figuren bleiben.`,
+    text: `Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Tolubis Sachen im Kleiderschrank und Tolubis Figuren bleiben.`,
     yesLabel: 'Zurücksetzen',
     onYes: () => { dispatch({ type: 'RESET_MODULE', payload: { id, profileId: view.id } }); showToast(`${moduleTitle(id)} zurückgesetzt`) },
   })
@@ -119,6 +139,7 @@ export default function ParentScreen({ onClose }) {
   // Switched-off games disappear from the child's home screen and missions
   const hiddenGames = view?.hiddenGames ?? []
   const shownCount = MODULES.length - MODULES.filter(m => hiddenGames.includes(m.id)).length
+  const full = hasFullVersion(state.fullVersion)
   const setGameShown = (id, shown) => {
     dispatch({ type: 'SET_GAME_HIDDEN', payload: { id, hidden: !shown, profileId: view.id } })
     showToast(shown ? `${moduleTitle(id)} wird wieder gezeigt` : `${moduleTitle(id)} ausgeblendet`)
@@ -129,11 +150,16 @@ export default function ParentScreen({ onClose }) {
     showToast(`${moduleTitle(id)}: Start bei Level ${level}`)
   }
 
+  // A child's pictures in the Mal-Atelier (the wall and the own pages made
+  // from photos) go with it: they live in IndexedDB, not in the save
+  const deletePictures = id => albumDeleteProfile(id).catch(() => showToast('Die Bilder im Mal-Atelier konnten nicht gelöscht werden'))
+
   const deleteProfile = (p) => setConfirm({
     title: `${p.name} löschen?`,
-    text: `Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht. Das lässt sich nicht rückgängig machen.`,
+    text: `Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht, dazu alle Bilder von ${p.name} im Mal-Atelier: die gemalten Bilder an der Wand und die eigenen Vorlagen aus Fotos. Das lässt sich nicht rückgängig machen.`,
     yesLabel: 'Löschen',
     onYes: () => {
+      deletePictures(p.id)
       dispatch({ type: 'DELETE_PROFILE', payload: p.id })
       showToast(`${p.name} gelöscht`)
       if (p.id === viewId) setViewId(profiles.find(x => x.id !== p.id)?.id)
@@ -143,28 +169,47 @@ export default function ParentScreen({ onClose }) {
 
   const resetProfile = () => setConfirm({
     title: `${name} komplett zurücksetzen?`,
-    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank und Lumis Figuren von ${name} werden gelöscht; danach sucht sich ${name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.`,
+    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
     yesLabel: 'Zurücksetzen',
-    onYes: () => { dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
+    onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
   })
 
-  const handlePinChange = () => {
+  // Everything of the family in this browser, then the app starts anew
+  // (the welcome screen). The offline copy of the app stays: it holds no
+  // data of the children (lib/deviceData.js).
+  const wipeAll = () => setConfirm({
+    title: 'Alle Daten auf diesem Gerät löschen?',
+    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+    yesLabel: 'Alles löschen',
+    onYes: async () => {
+      // the code's activation on this device is let go first (best effort)
+      await deactivate(state.fullVersion).catch(() => false)
+      await wipeDevice()
+      window.location.replace(import.meta.env.BASE_URL)
+    },
+  })
+
+  const handlePinChange = async () => {
     setPinError('')
     // without an own PIN yet there is nothing to confirm
-    if (!pinIsDefault && pinCurrent !== currentPin) { setPinError('Falscher aktueller PIN'); return }
+    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError('Falscher aktueller PIN'); return }
     if (!/^\d{4}$/.test(pinNew)) { setPinError('PIN muss 4 Ziffern haben'); return }
     if (pinNew !== pinRepeat) { setPinError('PIN stimmt nicht überein'); return }
-    dispatch({ type: 'SET_PARENT_PIN', payload: pinNew })
+    const hash = await hashPin(pinNew).catch(() => null)
+    if (!hash) { setPinError('Die PIN konnte nicht gespeichert werden'); return }
+    dispatch({ type: 'SET_PARENT_PIN', payload: hash })
     setPinCurrent(''); setPinNew(''); setPinRepeat(''); setShowPinChange(false)
     showToast('PIN geändert')
   }
 
-  // Backup: the progress lives only in this browser
+  // Backup: the progress lives only in this browser. Without the PIN
+  // (a file that is mailed around should not carry it) and without the
+  // Mal-Atelier's pictures (IndexedDB).
   const exportSave = () => {
-    const blob = new Blob([JSON.stringify(saveData(state), null, 1)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(backupData(state), null, 1)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `lumilearn-sicherung-${todayStr()}.json`
+    a.download = `tolubi-sicherung-${todayStr()}.json`
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -172,11 +217,11 @@ export default function ParentScreen({ onClose }) {
     if (!file) return
     file.text().then(txt => {
       let data
-      try { data = JSON.parse(txt) } catch { showToast('Die Datei ist keine LumiLearn-Sicherung'); return }
-      if (!data?.profiles) { showToast('Die Datei ist keine LumiLearn-Sicherung'); return }
+      try { data = JSON.parse(txt) } catch { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
+      if (!data?.profiles) { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
       setConfirm({
         title: 'Sicherung laden?',
-        text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt.',
+        text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt. Die Eltern-PIN dieses Geräts bleibt.',
         yesLabel: 'Laden',
         onYes: () => { dispatch({ type: 'IMPORT_SAVE', payload: data }); onClose() },
       })
@@ -210,9 +255,7 @@ export default function ParentScreen({ onClose }) {
           onClick={e => e.stopPropagation()}
           className="px-panel"
           style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
-          <Gate sideways={sideways} pinIsDefault={pinIsDefault} correctPin={currentPin}
-            onUnlock={() => setUnlocked(true)} onCancel={onClose}
-            onNewPin={pin => dispatch({ type: 'SET_PARENT_PIN', payload: pin })} />
+          <Gate sideways={sideways} onUnlock={() => setUnlocked(true)} onCancel={onClose} />
         </motion.div>
       </div>,
       document.body,
@@ -238,7 +281,7 @@ export default function ParentScreen({ onClose }) {
         {state._saveFailed && (
           <div role="alert" className="px-panel" style={{ ...SECTION, background:'#ffe3c2' }}>
             <div style={H2}>⚠️ Speichern klappt nicht</div>
-            <div style={SMALL}>Der Browser lässt LumiLearn gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte unten eine Sicherung herunterladen.</div>
+            <div style={SMALL}>Der Browser lässt Tolubi gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte unten eine Sicherung herunterladen.</div>
           </div>
         )}
 
@@ -283,6 +326,9 @@ export default function ParentScreen({ onClose }) {
           </div>
         </div>
 
+        {/* Vollversion: what it holds, the price, buying, the code (only with the paywall on) */}
+        <FullVersionPanel ref={fullRef} onToast={showToast} onConfirm={setConfirm} />
+
         {/* Lernbericht des gewählten Kindes */}
         {view && <LearningReport profile={view} />}
 
@@ -299,8 +345,8 @@ export default function ParentScreen({ onClose }) {
                 onChange={e => music.setVolume(parseFloat(e.target.value))} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Lumis Stimme</span>
-              <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Lumis Stimme"
+              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Tolubis Stimme</span>
+              <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
                 onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} style={{ flex:1, minWidth:120, accentColor:'var(--px-wood)' }} />
             </label>
             <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
@@ -311,7 +357,7 @@ export default function ParentScreen({ onClose }) {
                 {[15, 20, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m} Minuten</option>)}
               </select>
             </label>
-            <div style={SMALL}>Ist die Zeit um, sagt Lumi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</div>
+            <div style={SMALL}>Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</div>
             {ENGLISH_ENABLED && (
               <label style={{ display:'flex', alignItems:'center', gap:10 }}>
                 <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>Sprache</span>
@@ -329,7 +375,7 @@ export default function ParentScreen({ onClose }) {
           <div className="px-panel" style={SECTION}>
             <div style={H2}>Spiele von {name}</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              An oder Aus: ob {name} das Spiel auf der Startseite sieht. Mindestens ein Spiel bleibt an.
+              An oder Aus: ob {name} das Spiel auf der Startseite sieht. Mindestens ein Spiel bleibt an{full ? '' : ', ohne Vollversion ein freies'}.
               Die Zahl ist das Level, mit dem das Spiel beginnt; Sterne bleiben dabei erhalten. 🔄 setzt ein Spiel ganz zurück.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
@@ -339,7 +385,10 @@ export default function ParentScreen({ onClose }) {
                 const maxLv = MAX_LEVELS[id] ?? 10
                 const stars = Object.values(prog?.levelStars ?? {}).reduce((a,b) => a+b, 0)
                 const shown = !hiddenGames.includes(id)
-                const last = shown && shownCount <= 1
+                // one game always stays on; in the free version one free game
+                const lastFree = !full && isFree(id) && FREE_GAMES.filter(g => !hiddenGames.includes(g)).length <= 1
+                const last = shown && (shownCount <= 1 || lastFree)
+                const needsFull = !full && !isFree(id)
                 return (
                   // wraps on a phone: switch and name on top, level and reset below
                   <div key={id} style={{
@@ -349,7 +398,7 @@ export default function ParentScreen({ onClose }) {
                   }}>
                     <button className={`px-btn px-btn--sm ${shown ? 'px-btn--green' : 'px-btn--parch'}`}
                       role="switch" aria-checked={shown} aria-label={`${title} anzeigen`}
-                      disabled={last} title={last ? 'Ein Spiel bleibt immer an' : undefined}
+                      disabled={last} title={last ? (lastFree ? 'Ein freies Spiel bleibt immer an' : 'Ein Spiel bleibt immer an') : undefined}
                       onClick={() => setGameShown(id, !shown)} style={{ width:64, flexShrink:0 }}>
                       {shown ? 'An' : 'Aus'}
                     </button>
@@ -358,7 +407,7 @@ export default function ParentScreen({ onClose }) {
                         {title}{prog?.completed && hasLevels(id) ? ' 🏆' : ''}
                       </div>
                       <div style={{ ...SMALL, fontSize:14, color: shown ? SMALL.color : 'var(--px-ink)' }}>
-                        {shown ? '' : 'Ausgeblendet · '}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
+                        {shown ? '' : 'Ausgeblendet · '}{needsFull ? 'Vollversion · ' : ''}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
                       </div>
                     </div>
                     <div style={{ display:'flex', gap:8, marginLeft:'auto' }}>
@@ -419,7 +468,7 @@ export default function ParentScreen({ onClose }) {
         {/* Sicherung */}
         <div className="px-panel" style={SECTION}>
           <div style={H2}>💾 Sicherung</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät.</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät. Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.</div>
           <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
             <button className="px-btn px-btn--parch px-btn--sm" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
@@ -471,11 +520,36 @@ export default function ParentScreen({ onClose }) {
           <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
             <div style={H2}>{name} zurücksetzen</div>
             <div style={{ ...SMALL, marginBottom:10 }}>
-              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Lumis Sachen im Kleiderschrank und Lumis Figuren von {name}; danach sucht sich {name} seinen Lumi neu aus. Andere Kinder sind nicht betroffen.
+              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} Tolubi neu aus. Andere Kinder sind nicht betroffen.
             </div>
             <button className="px-btn px-btn--red px-btn--md" onClick={resetProfile}>{name} zurücksetzen</button>
           </div>
         )}
+
+        {/* Everything on this device */}
+        <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
+          <div style={H2}>Alle Daten auf diesem Gerät löschen</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            Löscht alles, was Tolubi in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.
+          </div>
+          <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
+        </div>
+
+        {/* Rechtliches: plain pages next to the app (no other server) */}
+        <div className="px-panel" style={SECTION}>
+          <div style={H2}>Rechtliches</div>
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            {paywallOn()
+              ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.'
+              : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
+          </div>
+          <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            {LEGAL.map(([file, label]) => (
+              <a key={file} href={legalHref(file)} onClick={openLegal} className="px-btn px-btn--parch px-btn--sm"
+                style={{ alignSelf:'flex-start', textDecoration:'none', color:'var(--px-ink)' }}>{label}</a>
+            ))}
+          </nav>
+        </div>
       </motion.div>
 
       {confirm && (

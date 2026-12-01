@@ -165,9 +165,9 @@ export function wornTop(id, pose, outfit = null) {
 export function shapeLayers(id, pose, outfit = null) {
   const p = SHAPE_POSE_IDS.includes(pose) ? pose : 'idle'
   const src = shapeSrc(id, p)
-  if (!wearsClothes(id) || !outfit) return { layers: [{ kind: 'pose', src }], scale: 1 }
-  const { layers, scale } = figureLayers(p, outfit, posesOf(id), fitOf(id))
-  return { layers: layers.map(l => (l.kind === 'pose' ? { ...l, src } : l)), scale }
+  if (!wearsClothes(id) || !outfit) return { layers: [{ kind: 'pose', src }], scale: 1, reach: { up: 1, left: 0.5, right: 0.5 } }
+  const { layers, scale, reach } = figureLayers(p, outfit, posesOf(id), fitOf(id))
+  return { layers: layers.map(l => (l.kind === 'pose' ? { ...l, src } : l)), scale, reach }
 }
 
 // The shape of the child playing, for code outside React (lib/assets.js
@@ -185,3 +185,17 @@ export const offeredFirst = new Set()
  */
 export const OFFER_CLOSED_MAX = 2
 export const offerFirstByItself = profile => firstChoiceOwed(profile) && (profile.shapeOffersClosed ?? 0) < OFFER_CLOSED_MAX
+
+// The free first choice of a dressed child: every shape wears the child's
+// hat and shoes, and nothing else. In the whole outfit all five looked the
+// same (goggles or a mask over the faces, a costume over the colour, wings
+// over the wings and tails): a child who cannot read tells them apart by the
+// face, the colour and the horn, crest or ears, and still sees its own hat on
+// every one ("that is my Lumi"). The one chosen puts on everything in its
+// puff of cloud. Without a hat or shoes, the thing in the hand.
+export function firstChoiceWear(outfit) {
+  if (!outfit) return null
+  const bare = { head: null, face: null, neck: null, back: null, hold: null, outfit: null, shoes: null }
+  if (outfit.head || outfit.shoes) return { ...bare, head: outfit.head ?? null, shoes: outfit.shoes ?? null }
+  return outfit.hold ? { ...bare, hold: outfit.hold } : null
+}
