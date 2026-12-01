@@ -233,13 +233,15 @@ export default function ResultsScreen() {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const sideways = vw > vh && vh < 500
-  // Beside the card (at least 340 wide) the party gets what is left. It had
-  // vw - 520: on a small phone sideways (568 px) a 48 px sliver with a 20 px
-  // Tolubi and the shapes sticking out of the present.
+  // Beside the card (440 wide: its buttons in rows of two, not stacked and
+  // too high) the party gets what is left, at least 170. It had vw - 520: on
+  // a small phone sideways (568 px) a 48 px sliver with a 20 px Tolubi and
+  // the shapes sticking out of the present.
   // the music button sits in the top right corner (App.jsx, 48 px at 12/12):
-  // where there is room the card keeps clear of it
+  // where there is room the card keeps clear of it (below 640 px the card
+  // needs the width more: there it only touches the corner)
   const musicRoom = sideways && vw >= 640 ? 52 : 0
-  const partyRoom = vw - 32 - 8 - 340 - musicRoom
+  const partyRoom = vw - 32 - 8 - 440 - musicRoom
   const shapeW = Math.max(170, Math.min(330, partyRoom))
   const lumiSize = sideways
     ? (shapeNews ? Math.min(120, Math.round(vh * 0.3)) : Math.max(60, Math.min(170, Math.round(vh * 0.42), Math.round((partyRoom - 40) / 2.2))))
@@ -268,7 +270,13 @@ export default function ResultsScreen() {
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [])
   // 52 px buttons at 0.83 were 43 px: below 0.85 they grow back to 45 px on screen
-  const tapH = fit.scale < 0.85 ? { minHeight: Math.ceil(45 / fit.scale) } : undefined
+  const tapH = fit.scale < 0.85 ? { minHeight: Math.ceil(45 / fit.scale), minWidth: Math.ceil(45 / fit.scale) } : undefined
+  const tight = sideways && shapeNews ? { paddingInline: 14 } : undefined
+  const mainBtn = (
+    <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal', ...tapH, ...tight }}>
+      {main.art ? <TileArt mod={main.art} size={36} bare /> : main.play ? <PxIcon name="play" size={22} /> : main.icon} {main.label}
+    </button>
+  )
 
   return (
     <div style={{
@@ -349,18 +357,19 @@ export default function ResultsScreen() {
           aria-hidden={!showButtons}
           style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', alignItems: 'center', pointerEvents: showButtons ? 'auto' : 'none' }}>
           {/* beside a new shape the way on is a smaller, second button. Shrunk to
-              fit a low screen, every button keeps 44 px to tap (tapH). */}
-          <button className={`px-btn ${shapeNews ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={main.onClick} data-main style={{ width: shapeNews ? 'auto' : '100%', whiteSpace: 'normal', ...tapH }}>
-            {main.art ? <TileArt mod={main.art} size={36} bare /> : main.play ? <PxIcon name="play" size={22} /> : main.icon} {main.label}
-          </button>
+              fit a low screen, every button keeps 44 px to tap (tapH). Sideways
+              beside a new shape all of them share the rows, two to a row with
+              less padding: one under the other they were too high for the screen */}
+          {!(sideways && shapeNews) && mainBtn}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {sideways && shapeNews && mainBtn}
             {secondary.map(b => (
-              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick} style={tapH}>
+              <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick} style={{ ...tapH, ...tight }}>
                 {b.art ? <TileArt mod={b.art} size={28} bare /> : b.icon} {b.label}
               </button>
             ))}
             {main.onClick !== home && (
-              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite" style={tapH}>🏠</button>
+              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite" style={{ ...tapH, ...tight }}>🏠</button>
             )}
           </div>
         </motion.div>
