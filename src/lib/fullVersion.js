@@ -139,7 +139,7 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
     return { ok: true, fullVersion: { key: TEST_CODE, instanceId: null, activatedAt: new Date(now).toISOString(), lastCheck: now, lastTry: now, test: true } }
   }
   if (!online) return { ok: false, reason: 'offline' }
-  const { status, data } = await post('activate', { license_key: key, instance_name: 'LumiLearn (Web)' }, { fetchImpl, config })
+  const { status, data } = await post('activate', { license_key: key, instance_name: 'Tolubi (Web)' }, { fetchImpl, config })
   if (!status) return { ok: false, reason: 'network' }
   if (status === 429 || status >= 500 || !data) return { ok: false, reason: 'server' }
   if (data.activated !== true) {
@@ -195,5 +195,5 @@ export const REASON_TEXT = {
   server: 'Der Code konnte gerade nicht geprüft werden. Bitte in ein paar Minuten noch einmal versuchen.',
   invalid: 'Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
   limit: 'Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
-  product: 'Dieser Code gehört nicht zur LumiLearn-Vollversion.',
+  product: 'Dieser Code gehört nicht zur Tolubi-Vollversion.',
 }

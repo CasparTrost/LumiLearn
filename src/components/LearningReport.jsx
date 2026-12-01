@@ -89,7 +89,7 @@ export default function LearningReport({ profile }) {
         )
       })}
       <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setWhy(v => !v)} aria-expanded={why}>
-        {why ? '▾' : '▸'} So lernt Ihr Kind mit LumiLearn
+        {why ? '▾' : '▸'} So lernt Ihr Kind mit Tolubi
       </button>
       {why && (
         <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>

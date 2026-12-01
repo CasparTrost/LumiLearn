@@ -55,7 +55,7 @@ export default function WelcomeScreen() {
           color: 'var(--px-gold)',
           textShadow: '-3px -3px 0 var(--px-ink), 3px -3px 0 var(--px-ink), -3px 3px 0 var(--px-ink), 3px 3px 0 var(--px-ink), 0 8px 0 var(--px-ink)',
         }}>
-          LumiLearn
+          Tolubi
         </div>
         <div className="px-ribbon" style={{ fontSize: 'clamp(15px, 3vw, 19px)', marginBottom: 26 }}>
           {t('welcome.tagline')}

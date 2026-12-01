@@ -102,4 +102,23 @@ describe('installable app', () => {
     for (const i of m.icons) expect(existsSync(join(PUBLIC, i.src)), i.src).toBe(true)
     expect(readFileSync(join(ROOT, 'index.html'), 'utf8')).toMatch(/rel="manifest"/)
   })
+  // The app is called Tolubi; the mascot stays Lumi. The base path, the
+  // save keys and the album database keep the old name (existing data).
+  it('is named Tolubi wherever a person sees the app name', () => {
+    const m = JSON.parse(readFileSync(join(PUBLIC, 'manifest.webmanifest'), 'utf8'))
+    expect(m.name).toBe('Tolubi')
+    expect(m.short_name).toBe('Tolubi')
+    const index = readFileSync(join(ROOT, 'index.html'), 'utf8')
+    expect(index).toMatch(/<title>Tolubi[^<]*<\/title>/)
+    expect(index).toMatch(/apple-mobile-web-app-title" content="Tolubi"/)
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html']) {
+      const html = readFileSync(join(PUBLIC, f), 'utf8')
+      expect(html, f).toMatch(/<title>[^<]*· Tolubi<\/title>/)
+      expect(html, f).toContain('← Zurück zu Tolubi')
+      expect(html, f).not.toContain('LumiLearn')
+    }
+    for (const f of ['src/screens/WelcomeScreen.jsx', 'src/screens/ParentScreen.jsx', 'src/components/LearningReport.jsx']) {
+      expect(readFileSync(join(ROOT, f), 'utf8'), f).not.toContain('LumiLearn')
+    }
+  })
 })

@@ -195,7 +195,7 @@ describe('activating a code', () => {
     expect(init.method).toBe('POST')
     expect(init.headers).toEqual({ Accept: 'application/json' })
     expect(init.body).toBeInstanceOf(URLSearchParams)
-    expect(Object.fromEntries(init.body)).toEqual({ license_key: 'ABCD-1234', instance_name: 'LumiLearn (Web)' })
+    expect(Object.fromEntries(init.body)).toEqual({ license_key: 'ABCD-1234', instance_name: 'Tolubi (Web)' })
     expect(init.credentials).toBe('omit')
   })
   it('says why a code was not taken', async () => {
@@ -423,7 +423,7 @@ describe('without the paywall (the default until the shop exists)', () => {
   })
   it('the parent area\'s texts are the ones from before (Lemon Squeezy only with the paywall)', () => {
     const parent = read('src/screens/ParentScreen.jsx')
-    expect(parent).toContain(": 'LumiLearn speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'")
+    expect(parent).toContain(": 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'")
     expect(parent).toContain("{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}")
   })
 })

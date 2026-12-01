@@ -177,7 +177,7 @@ export default function ParentScreen({ onClose, focus = null }) {
   // data of the children (lib/deviceData.js).
   const wipeAll = () => setConfirm({
     title: 'Alle Daten auf diesem Gerät löschen?',
-    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet LumiLearn wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
     yesLabel: 'Alles löschen',
     onYes: async () => {
       // the code's activation on this device is let go first (best effort)
@@ -207,7 +207,7 @@ export default function ParentScreen({ onClose, focus = null }) {
     const blob = new Blob([JSON.stringify(backupData(state), null, 1)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `lumilearn-sicherung-${todayStr()}.json`
+    a.download = `tolubi-sicherung-${todayStr()}.json`
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -215,8 +215,8 @@ export default function ParentScreen({ onClose, focus = null }) {
     if (!file) return
     file.text().then(txt => {
       let data
-      try { data = JSON.parse(txt) } catch { showToast('Die Datei ist keine LumiLearn-Sicherung'); return }
-      if (!data?.profiles) { showToast('Die Datei ist keine LumiLearn-Sicherung'); return }
+      try { data = JSON.parse(txt) } catch { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
+      if (!data?.profiles) { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
       setConfirm({
         title: 'Sicherung laden?',
         text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt. Die Eltern-PIN dieses Geräts bleibt.',
@@ -279,7 +279,7 @@ export default function ParentScreen({ onClose, focus = null }) {
         {state._saveFailed && (
           <div role="alert" className="px-panel" style={{ ...SECTION, background:'#ffe3c2' }}>
             <div style={H2}>⚠️ Speichern klappt nicht</div>
-            <div style={SMALL}>Der Browser lässt LumiLearn gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte unten eine Sicherung herunterladen.</div>
+            <div style={SMALL}>Der Browser lässt Tolubi gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte unten eine Sicherung herunterladen.</div>
           </div>
         )}
 
@@ -528,7 +528,7 @@ export default function ParentScreen({ onClose, focus = null }) {
         <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
           <div style={H2}>Alle Daten auf diesem Gerät löschen</div>
           <div style={{ ...SMALL, marginBottom:10 }}>
-            Löscht alles, was LumiLearn in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet LumiLearn wie beim ersten Mal.
+            Löscht alles, was Tolubi in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.
           </div>
           <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
         </div>
@@ -538,8 +538,8 @@ export default function ParentScreen({ onClose, focus = null }) {
           <div style={H2}>Rechtliches</div>
           <div style={{ ...SMALL, marginBottom:10 }}>
             {paywallOn()
-              ? 'LumiLearn speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.'
-              : 'LumiLearn speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
+              ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei Lemon Squeezy geprüft.'
+              : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
           </div>
           <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {LEGAL.map(([file, label]) => (
