@@ -13,7 +13,9 @@ import { sayRight } from '../lib/feedback.js'
 import { usePaused } from '../lib/pause.js'
 import { PxIcon } from '../components/PixelUI.jsx'
 import { Art, HintHand, useBursts, useJuice } from '../components/play/index.js'
+import LumiFigure, { useOutfit } from '../components/LumiFigure.jsx'
 import { useLumiShape } from '../components/ShapeFigure.jsx'
+import { wornTop } from '../lib/shapes.js'
 
 // ──────────────────────────────────────────────────────────────────
 // ASSET HELPER
@@ -135,10 +137,12 @@ function lightSources(maze, theme) {
 // ──────────────────────────────────────────────────────────────────
 // Animated sprites are horizontal strips of square frames, played by
 // stepping background-position (mz-strip in maze.css).
-const LUMI_WALK   = { src: 'lumi_walk.png',   frames: 10, fps: 12 }
-// Lumi in the shape the child chose (lib/shapes.js): <shape>_idle/happy/walk.png,
-// made from the shapes' pictures by scripts/art/maze-shapes.mjs (no clothes: pixel art)
-const lumiSprite = (shape, kind) => `${shape ?? 'lumi'}_${kind}.png`
+// Lumi is not a pixel sprite here but Lumi itself (components/LumiFigure.jsx):
+// the shape the child chose, in the clothes it chose, as in every other
+// game and in the bar above the maze. Pixel sprites could not wear the
+// wardrobe (a sprite per figure, pose and thing), and a pixel Lumi without
+// the hat the child just put on was not the child's Lumi. The friends in
+// the dead ends are drawn smooth too. It waddles while walking (mz-waddle).
 const DRAGON_WALK = { src: 'dragon_walk.png', frames: 8,  fps: 9 }
 const PORTAL_GLOW = { src: 'portal_glow.png', frames: 8,  fps: 8 }
 const TORCH_FIRE  = { src: 'torch_fire.png',  frames: 8,  fps: 10 }
@@ -793,7 +797,8 @@ function FlyingCoin({ from, to, size, onLand }) {
 // ──────────────────────────────────────────────────────────────────
 export default function MazeGame({ level = 1, onComplete }) {
   const shape = useLumiShape()
-  const lumiWalk = useMemo(() => ({ ...LUMI_WALK, src: lumiSprite(shape, 'walk') }), [shape])
+  const outfit = useOutfit()
+  const crownAt = useMemo(() => wornTop(shape, 'happy', outfit), [shape, outfit])
   const cfg      = LEVEL_CONFIG(level)
   const wide     = useWide()
   const narrow   = useNarrow()
@@ -1270,7 +1275,9 @@ export default function MazeGame({ level = 1, onComplete }) {
 
   // Invincibility: blinking
   const isInvincible = st.invUntil > Date.now()
-  const lumiSize     = Math.round(cellSize * 1.05)
+  // a little taller than a cell: the head pokes over the hedge behind, the
+  // feet stay on the path (the whole figure, a hat too, at a size that reads)
+  const lumiSize     = Math.round(cellSize * 1.25)
   // the power badge over Lumi: never smaller than a thumbnail
   const badgeH = Math.max(24, Math.round(cellSize * 0.5))
   const badgeW = Math.max(80, Math.round(cellSize * 1.9))
@@ -1571,19 +1578,13 @@ export default function MazeGame({ level = 1, onComplete }) {
                     // the animation is off (prefers-reduced-motion).
                     '--facing': lumiFlip,
                     transform:  `translateX(-50%) scaleX(${lumiFlip})`,
-                    filter:     'drop-shadow(0 2px 5px rgba(0,0,0,0.75))',
+                    // a thin light rim (the green dino vanished on the green path), then the shadow
+                    filter:     'drop-shadow(0 0 1px #fff8de) drop-shadow(0 0 1px #fff8de) drop-shadow(0 2px 5px rgba(0,0,0,0.75))',
                   }}
                 >
-                  {st.moving ? (
-                    <SpriteStrip sprite={lumiWalk} size={lumiSize} />
-                  ) : (
-                    <img
-                      src={spr(lumiSprite(shape, 'idle'))}
-                      alt="Lumi"
-                      draggable={false}
-                      style={{ display: 'block', width: lumiSize, height: lumiSize, imageRendering: 'pixelated' }}
-                    />
-                  )}
+                  <div className={st.moving ? 'mz-waddle' : undefined} style={{ width: lumiSize, height: lumiSize, transformOrigin: '50% 100%' }}>
+                    <LumiFigure size={lumiSize} alt="Lumi" style={{ display: 'block' }} />
+                  </div>
                 </div>
               </motion.div>
               </div>
@@ -1736,12 +1737,9 @@ export default function MazeGame({ level = 1, onComplete }) {
                     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}>
                     {rich && <ChestOpening size={winS} chestRef={chestRef} />}
                     <div style={{ position: 'relative', width: 'min(128px, 24vh)', aspectRatio: '1' }}>
-                      <img
-                        src={spr(lumiSprite(shape, 'happy'))}
-                        alt=""
-                        className="mz-coin"
-                        style={{ width: '100%', height: '100%', imageRendering: 'pixelated', display: 'block' }}
-                      />
+                      <div className="mz-coin" style={{ width: '100%', height: '100%', display: 'block' }}>
+                        <LumiFigure mood="happy" size="100%" style={{ display: 'block' }} />
+                      </div>
                       {/* The crown for a short way drops onto Lumi's head */}
                       {bonus && (
                         <motion.div
@@ -1749,7 +1747,8 @@ export default function MazeGame({ level = 1, onComplete }) {
                           animate={{ y: 0, opacity: 1, rotate: -8 }}
                           transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 11 }}
                           style={{
-                            position: 'absolute', top: '-19%', left: '50%', marginLeft: '-19%',
+                            // on top of what Lumi wears on its head (a hat reaches higher)
+                            position: 'absolute', top: `${((crownAt?.top ?? 0) - 0.19) * 100}%`, left: '50%', marginLeft: '-19%',
                             width: '38%', fontSize: 'min(48px, 9vh)', lineHeight: 1, textAlign: 'center',
                             filter: 'drop-shadow(0 0 10px rgba(255,215,0,0.9))',
                           }}

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { motion } from 'framer-motion'
-import { ShapeFigure, useLumiShape } from '../../components/ShapeFigure.jsx'
+import { ShapeFigure, useDrawnOutfit, useLumiShape } from '../../components/ShapeFigure.jsx'
 import { posesOf, wearsClothes } from '../../lib/shapes.js'
 import { POSES as CHICK_POSES } from '../../lib/wardrobe.js'
 
@@ -307,10 +307,18 @@ function bodyMotion(feel, k) {
 export default function Pal({ kind = 'hase', feel = 'neutral', strength = 1, size = 150, flip = false, arms, hold, hat = false, cover = false, still = false }) {
   const clip = useId()
   // Lumi the detective: its own picture in the shape the child chose (the
-  // chick too), with the cap; no wardrobe clothes here (the cap is the
-  // game's costume)
+  // chick too), in the clothes the child chose, as in every other game.
+  // The detective cap is the game's costume: it goes on INSTEAD of the
+  // wardrobe's head thing (a cap on a pirate hat was a tower of hats).
+  // Everything else stays on; a held thing only while the game gives Lumi
+  // nothing to hold (an ice cream and a balloon in one hand read as neither),
+  // and not on the small picture cards (`still`), where it hid the action.
   const shape = useLumiShape()
-  if (kind === 'lumi') return <ShapeDetective shape={shape ?? 'chick'} feel={feel} strength={strength} size={size} flip={flip} hold={hold} hat={hat} still={still} />
+  const worn = useDrawnOutfit()
+  if (kind === 'lumi') {
+    const outfit = worn ? { ...worn, ...(hat ? { head: null } : null), ...(hold?.node || still ? { hold: null } : null) } : null
+    return <ShapeDetective shape={shape ?? 'chick'} outfit={outfit} feel={feel} strength={strength} size={size} flip={flip} hold={hold} hat={hat} still={still} />
+  }
   const sp = SPECIES[kind] ?? SPECIES.hase
   const F = FACES[feel] ?? FACES.neutral
   const pose = arms ?? hold?.at ?? F.arms
@@ -431,7 +439,7 @@ function DetectiveCap() {
   )
 }
 
-function ShapeDetective({ shape, feel, strength, size, flip, hold, hat, still }) {
+function ShapeDetective({ shape, outfit, feel, strength, size, flip, hold, hat, still }) {
   const quiet = still || reduceMotion()
   const m = quiet ? { animate: {}, transition: {} } : bodyMotion(feel, strength >= 2 ? 1.4 : 1)
   const mood = SHAPE_MOOD[feel] ?? 'idle'
@@ -451,19 +459,19 @@ function ShapeDetective({ shape, feel, strength, size, flip, hold, hat, still })
   return (
     <motion.div key={feel} {...m} data-detective={shape} style={{ position: 'relative', width: size, height: h, transformOrigin: '50% 100%' }}>
       <div style={{ position: 'absolute', left: (size - F) / 2, top: h - F * 0.985, width: F, height: F, transform: flip ? 'scaleX(-1)' : undefined }}>
-        <ShapeFigure id={shape} mood={mood} size={F} style={{ display: 'block' }} />
+        <ShapeFigure id={shape} mood={mood} size={F} outfit={outfit} style={{ display: 'block' }} />
         {hat && (<>
           <div data-cap style={{ position: 'absolute', left: capX - capW / 2, top: capY - capH * 0.86, width: capW, height: capH, transform: A?.rot ? `rotate(${A.rot}deg)` : undefined, transformOrigin: '50% 86%' }}>
             <DetectiveCap />
           </div>
           {A?.tuft && (
             // the horn pokes out of the cap
-            <ShapeFigure id={shape} mood={mood} size={F}
+            <ShapeFigure id={shape} mood={mood} size={F} outfit={outfit}
               style={{ position: 'absolute', inset: 0, clipPath: `inset(0 ${+((1 - A.x - 0.065) * 100).toFixed(2)}% ${+((1 - A.y + 0.03) * 100).toFixed(2)}% ${+((A.x - 0.065) * 100).toFixed(2)}%)` }} />
           )}
           {!A && c.horn && (
             // the horn pokes out of the cap
-            <ShapeFigure id={shape} mood={mood} size={F}
+            <ShapeFigure id={shape} mood={mood} size={F} outfit={outfit}
               style={{ position: 'absolute', inset: 0, clipPath: `polygon(${c.horn[0] * 100}% 0%, ${c.horn[1] * 100}% 0%, ${c.horn[1] * 100}% ${(c.horn[2] + (t.dy ?? 0)) * 100}%, ${c.horn[0] * 100}% ${(c.horn[2] + (t.dy ?? 0)) * 100}%)` }} />
           )}
         </>)}

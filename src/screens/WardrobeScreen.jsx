@@ -110,17 +110,22 @@ export default function WardrobeScreen() {
   const commenting = useRef(0), placeAfter = useRef(null)
 
   const { w, h } = useViewport()
-  const wide = w > h || w >= 700
+  // Lumi beside the wardrobe on a screen held sideways; above it on one held
+  // upright, a tablet too: beside it there, the wardrobe got a strip too
+  // narrow for the seven tabs in one line and the tiles, and Lumi's column
+  // was mostly empty cream (`tall`: a tablet held upright)
+  const wide = w > h
+  const tall = !wide && w >= 600
   // a phone held sideways: the tabs stand at the side of the wardrobe, so
   // the whole height is left for the shelf
   const sideTabs = wide && h < 560
   const hud = w < 521 ? 72 : 80
   const stageW = wide ? Math.min(440, Math.max(220, w * 0.4), Math.max(220, h - hud - (sideTabs ? 50 : 0))) : w
-  const stageH = wide ? h - hud : Math.min(290, Math.round(h * 0.31))
+  const stageH = wide ? h - hud : Math.min(tall ? 360 : 290, Math.round(h * (tall ? 0.33 : 0.31)))
   const lumi = Math.round(wide ? Math.min(stageW * 0.8, stageH * 0.7, 340) : stageH * 0.76)
   // the shelf's frame: its padding (the wood between an open tab and the
   // shelf) and how long its straight edge is where the tabs stand
-  const padX = sideTabs ? 6 : wide ? Math.min(22, Math.max(10, w * 0.02)) : 10
+  const padX = sideTabs ? 6 : wide || tall ? Math.min(22, Math.max(10, w * 0.02)) : 10
   const framePad = sideTabs ? 6 : Math.round(Math.min(12, Math.max(6, w * 0.014)))
   const frameLong = sideTabs ? h - hud - 16 : Math.min(680, (wide ? w - stageW : w) - 2 * padX)
   const straight = frameLong - 2 * frameRadius(sideTabs) - 2 * FRAME_B
@@ -215,7 +220,7 @@ export default function WardrobeScreen() {
   const fitRows = Math.max(SHELF_ROWS_MIN, ...SLOTS.map(s => Math.ceil(countOf(s) / fitCols)))
   // (the inside of the shelf down to the plank under its last row)
   const fitInside = fitRows * (TILE_MAX + rowGap(TILE_MAX)) - SHELF_PAD
-  const fitH = wide && !sideTabs && room.w > 0 && fitInside < room.h ? fitInside : null
+  const fitH = (wide || tall) && !sideTabs && room.w > 0 && fitInside < room.h ? fitInside : null
   const [more, setMore] = useState(false)
   useEffect(() => {
     const el = shelfRef.current
@@ -429,7 +434,7 @@ export default function WardrobeScreen() {
         </div>
 
         {/* ── The wardrobe: seven picture tabs, one place at a time ── */}
-        <div ref={panelRef} style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: sideTabs ? 'row' : 'column', justifyContent: 'center', padding: sideTabs ? '8px 6px' : wide ? '10px clamp(10px,2vw,22px) 12px' : '8px 10px 10px' }}>
+        <div ref={panelRef} style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: sideTabs ? 'row' : 'column', justifyContent: 'center', padding: sideTabs ? '8px 6px' : wide || tall ? '10px clamp(10px,2vw,22px) 12px' : '8px 10px 10px' }}>
           {tabLine(0)}
           {/* (the frame overlaps the tab lines by its border: an open tab
               covers it with the frame's wood, so tab and frame are one piece;

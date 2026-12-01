@@ -10,6 +10,23 @@ const INPUT = {
   background:'var(--px-parch-light)', color:'var(--px-ink)', fontFamily:'var(--font-heading)', fontSize:16,
 }
 
+/**
+ * A phone held sideways: too low for the gate's question above its number
+ * pad (it scrolled), so the pad goes beside it (Gate `sideways`).
+ */
+const LOW = '(orientation: landscape) and (max-height: 499px)'
+export function useSideways() {
+  const [low, setLow] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(LOW).matches)
+  useEffect(() => {
+    const m = window.matchMedia?.(LOW)
+    if (!m) return
+    const on = () => setLow(m.matches)
+    m.addEventListener?.('change', on)
+    return () => m.removeEventListener?.('change', on)
+  }, [])
+  return low
+}
+
 // ── Number pad (PIN and the parent gate) ────────────────────────────────────
 function NumberPad({ value, onChange, length, onEnter }) {
   // digits from the keyboard as well

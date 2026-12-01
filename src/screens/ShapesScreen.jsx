@@ -181,14 +181,17 @@ export default function ShapesScreen() {
         </span>
         <MusicButton />
       </HudBar>
-      {/* the shape Lumi is now wears the child's clothes; the others stand plain ("this one is me") */}
-      <Ring w={w} h={h - hud} start={start} kind={kind} coming={coming} stars={stars} poof={poof} onChoose={choose} outfit={profile?.outfit ?? null} />
+      {/* the shape Lumi is now wears the child's clothes; the others stand plain ("this one is me").
+          The free first choice of a child from before the shapes, who may already dress the chick:
+          every shape in those clothes (the chick is dressed everywhere else; undressed here it was
+          not the child's Lumi, and the clothes stay whichever shape is chosen) */}
+      <Ring w={w} h={h - hud} start={start} kind={kind} coming={coming} stars={stars} poof={poof} onChoose={choose} outfit={profile?.outfit ?? null} dressAll={mode === 'first'} />
     </div>
   )
 }
 
 // ── The turntable ───────────────────────────────────────────────────────────
-export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose, outfit }) {
+export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose, outfit, dressAll = false }) {
   const sideways = w > h && h < 500
   const wide = !sideways && (w > h || w >= 700)
   const ACTION = 92
@@ -343,7 +346,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {SHAPES.map((s, i) => (
           <RingItem key={s.id} i={i} shape={s} rot={rot} R={R} fall={upright ? 3 : 2.2} lift={lift} size={front} base={base} cx={w / 2} reduce={reduce}
             front={i === frontIdx} kind={kind(s.id)} coming={coming[s.id]} stars={stars} shake={shake?.startsWith(s.id) ? shake : null}
-            poof={poof?.id === s.id ? poof.at : null} innerRef={i === frontIdx ? frontRef : null} outfit={outfit} />
+            poof={poof?.id === s.id ? poof.at : null} innerRef={i === frontIdx ? frontRef : null} outfit={outfit} dressAll={dressAll} />
         ))}
         {/* the stars still missing, beside the shadow in front */}
         {wish && coming[wish]?.step && (
@@ -395,7 +398,7 @@ function Arrow({ side, onClick, top, sideways }) {
 }
 
 /** One shape on the ring: placed by its angle, always upright, never mirrored. */
-function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front, kind, coming, stars, shake, poof, innerRef, outfit }) {
+function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front, kind, coming, stars, shake, poof, innerRef, outfit, dressAll }) {
   const ang = v => (i - v) * 2 * Math.PI / N
   const depth = v => (Math.cos(ang(v)) + 1) / 2              // 1 in front, 0 at the back
   const x = useTransform(rot, v => cx + Math.sin(ang(v)) * R - size / 2)
@@ -407,8 +410,8 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   const tickScale = useTransform(scale, s => Math.max(1, 34 / (TICK * s)))
   const shadow = kind === 'shadow'
   const mood = front ? (kind === 'current' ? 'happy' : 'wave') : 'idle'
-  // only the shape Lumi is now is dressed
-  const wear = kind === 'current' ? outfit ?? null : null
+  // only the shape Lumi is now is dressed (all of them in the first choice of a dressed child)
+  const wear = kind === 'current' || (dressAll && kind !== 'shadow') ? outfit ?? null : null
   // a tall hat makes the figure smaller in its square; here the body keeps
   // its full size (the one in front leads), the hat reaches higher instead
   const shrink = wear ? Math.min(1, (shape.id === CHICK ? figureLayers(lumiPose(mood), wear) : shapeLayers(shape.id, lumiPose(mood), wear)).scale) : 1

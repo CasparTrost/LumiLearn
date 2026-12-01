@@ -75,3 +75,17 @@
 .mz-flicker { animation: mz-flicker 1.1s ease-in-out infinite; }
 .mz-shimmer { animation: mz-shimmer 2.6s ease-in-out infinite; }
 .mz-crystal { animation: mz-crystal-pulse 2.4s ease-in-out infinite; }
+
+/* Lumi walking (MazeGame.jsx): a waddle from side to side with a little
+   hop on each step, like the walk cycle of the old pixel sprite. On its own
+   element inside the one that bobs and turns (mz-bob owns that transform). */
+@keyframes mz-waddle {
+  0%, 100% { transform: rotate(-7deg) translateY(0); }
+  25%      { transform: rotate(0deg) translateY(-8%) scaleY(1.03); }
+  50%      { transform: rotate(7deg) translateY(0) scaleY(0.95); }
+  75%      { transform: rotate(0deg) translateY(-8%) scaleY(1.03); }
+}
+.mz-waddle { animation: mz-waddle 0.42s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mz-waddle { animation: none; }
+}

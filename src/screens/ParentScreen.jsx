@@ -12,7 +12,7 @@ import { ENGLISH_ENABLED } from '../i18n.js'
 import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import LearningReport from '../components/LearningReport.jsx'
-import Gate from '../components/ParentGate.jsx'
+import Gate, { useSideways } from '../components/ParentGate.jsx'
 
 // ── Styles of the parent area: pixel panels, ink text, ≥4.5:1 contrast ──
 const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
@@ -102,6 +102,8 @@ export default function ParentScreen({ onClose }) {
   // PIN gate, then the parent area: Tab stays inside, Escape closes, and the
   // focus goes back to the ⚙️ button (a confirm on top takes the keys first)
   const gateRef  = useFocusTrap(!unlocked, { onEscape: onClose })
+  // a phone held sideways: the number pad beside the question, the dialog wide and low
+  const sideways = useSideways()
   const panelRef = useFocusTrap(unlocked, { onEscape: onClose })
 
   const name = view?.name ?? 'Kind'
@@ -207,8 +209,8 @@ export default function ParentScreen({ onClose }) {
           role="dialog" aria-modal="true" aria-label="Elternbereich öffnen"
           onClick={e => e.stopPropagation()}
           className="px-panel"
-          style={{ padding:'22px 18px', maxWidth:360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
-          <Gate pinIsDefault={pinIsDefault} correctPin={currentPin}
+          style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
+          <Gate sideways={sideways} pinIsDefault={pinIsDefault} correctPin={currentPin}
             onUnlock={() => setUnlocked(true)} onCancel={onClose}
             onNewPin={pin => dispatch({ type: 'SET_PARENT_PIN', payload: pin })} />
         </motion.div>
