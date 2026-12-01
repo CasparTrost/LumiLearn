@@ -998,7 +998,7 @@ for (const [size, dim] of Object.entries(SIZES)) {
     await check(page, `${where} home`)
     await childSeesNoPrice(page, `${where} home`)
     const labels = await page.evaluate(() => [...document.querySelectorAll('button[aria-label]')].map(b => b.getAttribute('aria-label')))
-    const playable = [...new Set(labels.map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
+    const playable = [...new Set(labels.filter(l => !l.startsWith('Lumis Idee')).map(l => l.match(/^(.+?)(?:, Level|\. Spielen$)/)?.[1]).filter(Boolean))]
     const shut = [...new Set(labels.map(l => l.match(/^(.+?)\. Noch zu$/)?.[1]).filter(Boolean))]
     if (playable.sort().join() !== [...FREE_TITLES].sort().join()) problems.push(`${where}: playable on the home screen: ${playable.join(', ')}`)
     if (shut.length !== 19) problems.push(`${where}: ${shut.length} locked games on the home screen, expected 19`)
