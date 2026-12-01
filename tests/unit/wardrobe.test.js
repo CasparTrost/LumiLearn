@@ -266,7 +266,7 @@ describe('the pictures', () => {
     // the wing at the chin lies over the scarf when Lumi thinks
     const think = figureLayers('think', { neck: 'schal', face: 'rundbrille' }).layers.map(l => l.kind + (l.id ?? ''))
     expect(think).toEqual(['pose', 'itemschal', 'pose', 'itemrundbrille'])
-    expect(figureLayers('idle', null)).toEqual({ layers: [{ kind: 'pose', clip: null }], scale: 1 })
+    expect(figureLayers('idle', null)).toEqual({ layers: [{ kind: 'pose', clip: null }], scale: 1, reach: { up: 1, left: 0.5, right: 0.5 } })
   })
   it('moods map to the seven pictures like lib/assets.js', () => {
     expect(lumiPose('dance')).toBe('happy')

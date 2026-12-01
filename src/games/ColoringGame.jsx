@@ -54,7 +54,7 @@ const IMAGES = [
   { id: 'bild-zirkus',     src: `${BASE}images/coloring/bild-zirkus.png`,     label: 'Zirkus',             emoji: '🎪' },
   { id: 'bild-baustelle',  src: `${BASE}images/coloring/bild-baustelle.png`,  label: 'Baustelle',          emoji: '🏗️' },
   { id: 'bild-wal',        src: `${BASE}images/coloring/bild-wal.png`,        label: 'Großer Wal',         emoji: '🐳' },
-  { id: 'bild-eisbaeren',  src: `${BASE}images/coloring/bild-eisbaeren.png`,  label: 'Eisbären',           emoji: '🐧' },
+  { id: 'bild-eisbaeren',  src: `${BASE}images/coloring/bild-eisbaeren.png`,  label: 'Eisbären',           emoji: '🐻' },
   { id: 'bild-zug',        src: `${BASE}images/coloring/bild-zug.png`,        label: 'Zug in den Bergen',  emoji: '🚂' },
   { id: 'bild-dschungel',  src: `${BASE}images/coloring/bild-dschungel.png`,  label: 'Dschungel',          emoji: '🐒' },
   { id: 'bild-wiese',      src: `${BASE}images/coloring/bild-wiese.png`,      label: 'Krabbelwiese',       emoji: '🐞' },

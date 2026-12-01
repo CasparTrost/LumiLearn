@@ -1288,6 +1288,13 @@ export default function MazeGame({ level = 1, onComplete }) {
   // the power badge over Lumi: never smaller than a thumbnail
   const badgeH = Math.max(24, Math.round(cellSize * 0.5))
   const badgeW = Math.max(80, Math.round(cellSize * 1.9))
+  // …and it never covers Lumi: it floats clear above the top of Lumi's
+  // square (a tall hat stays inside it, LumiFigure), with the hop of the
+  // waddle (8 %) and the bob (3 px) on top, and the pink potion's growth
+  // (×1.6 from the feet). Without room above in the view, under the feet.
+  const lumiTop  = cellSize * 0.98 - lumiSize * 1.08 - 3
+  const headTop  = big ? cellSize * 0.95 - 1.6 * (cellSize * 0.95 - lumiTop) : lumiTop
+  const badgeUp  = Math.round(headTop - 4 - badgeH)
   // The Lumi sprite is drawn turned slightly to the left, the knight it
   // replaced faced right — so the flip is the other way round.
   const lumiFlip     = -st.facing
@@ -1530,7 +1537,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                   // under Lumi when Lumi stands in the top row of the view
                   <motion.div key={`pw${power.until}`} aria-hidden="true" data-power={powerOn} initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0, opacity: 0 }}
                     style={{ position: 'absolute', left: '50%', zIndex: 2, transition: 'top .35s',
-                      top: st.pos.y - cam.y < (big ? 2 : 1) ? cellSize + 2 : -(big ? cellSize * 0.6 : 0) - badgeH - 2,
+                      top: (st.pos.y - cam.y) * cellSize + badgeUp < 2 ? cellSize + 2 : badgeUp,
                       marginLeft: -badgeW / 2, width: badgeW, height: badgeH, boxSizing: 'border-box',
                       display: 'flex', alignItems: 'center', gap: 3, padding: '0 6px 0 3px', borderRadius: badgeH / 2,
                       background: '#fffdf7', border: '2px solid #2a1b3d', boxShadow: `0 0 0 3px ${POWER_GLOW[powerOn]}, 0 2px 0 rgba(0,0,0,0.35)` }}>

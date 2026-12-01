@@ -122,7 +122,6 @@ export default function WardrobeScreen() {
   const hud = w < 521 ? 72 : 80
   const stageW = wide ? Math.min(440, Math.max(220, w * 0.4), Math.max(220, h - hud - (sideTabs ? 50 : 0))) : w
   const stageH = wide ? h - hud : Math.min(tall ? 360 : 290, Math.round(h * (tall ? 0.33 : 0.31)))
-  const lumi = Math.round(wide ? Math.min(stageW * 0.8, stageH * 0.7, 340) : stageH * 0.76)
   // the shelf's frame: its padding (the wood between an open tab and the
   // shelf) and how long its straight edge is where the tabs stand
   const padX = sideTabs ? 6 : wide || tall ? Math.min(22, Math.max(10, w * 0.02)) : 10
@@ -163,7 +162,8 @@ export default function WardrobeScreen() {
   const stripRef = useRef(false)
   // room: the shelf's inside as wide as it is and as high as it may grow
   // (the whole height between the tabs, also while it is lower: see `fitH`)
-  const [room, setRoom] = useState({ w: 0, h: 0, strip: false })
+  const [room, setRoom] = useState({ w: 0, h: 0, strip: false, base: 0 })
+  const extraRef = useRef(0)
   useLayoutEffect(() => {
     const el = shelfRef.current, frame = frameRef.current, panel = panelRef.current
     if (!el || !frame || !panel || typeof ResizeObserver === 'undefined') return
@@ -180,7 +180,9 @@ export default function WardrobeScreen() {
         : panel.clientHeight - parseFloat(pcs.paddingTop) - parseFloat(pcs.paddingBottom) - lines + 2 * FRAME_B
       const h = Math.max(0, avail - chrome)
       const strip = stripRef.current
-      setRoom(r => (r.w === pw && r.h === h && r.strip === strip ? r : { w: pw, h, strip }))
+      // (`base`: the height with Lumi's stage at its own size, see `extra`)
+      const base = h + extraRef.current
+      setRoom(r => (r.w === pw && r.h === h && r.strip === strip && r.base === base ? r : { w: pw, h, strip, base }))
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -221,6 +223,16 @@ export default function WardrobeScreen() {
   // (the inside of the shelf down to the plank under its last row)
   const fitInside = fitRows * (TILE_MAX + rowGap(TILE_MAX)) - SHELF_PAD
   const fitH = (wide || tall) && !sideTabs && room.w > 0 && fitInside < room.h ? fitInside : null
+  // On a tablet held upright that short shelf stood in the middle of a tall
+  // empty band, cream above and below it: the room it leaves goes to Lumi's
+  // stage instead (Lumi a little bigger, up to a size), and the tabs and the
+  // shelf sit right under it. Reckoned from the height with the stage at its
+  // own size (`room.base`) and the shelf's height for the place with the
+  // most things, so it is the same for every tab and nothing moves.
+  const extra = tall && !sideTabs && room.w > 0 ? Math.max(0, Math.floor(room.base - fitInside - 8)) : 0
+  useLayoutEffect(() => { extraRef.current = extra }, [extra])
+  const stageNow = stageH + extra
+  const lumi = Math.round(wide ? Math.min(stageW * 0.8, stageH * 0.7, 340) : Math.min(stageNow, Math.max(stageH, 470)) * 0.76)
   const [more, setMore] = useState(false)
   useEffect(() => {
     const el = shelfRef.current
@@ -397,7 +409,7 @@ export default function WardrobeScreen() {
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: wide ? 'row' : 'column' }}>
         {/* ── Lumi on a little rug, in the light ── */}
         <div style={{
-          position: 'relative', zIndex: 2, flexShrink: 0, width: wide ? stageW : '100%', height: wide ? '100%' : stageH,
+          position: 'relative', zIndex: 2, flexShrink: 0, width: wide ? stageW : '100%', height: wide ? '100%' : stageNow,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'radial-gradient(circle at 50% 45%, #fff8e2 0%, #ffeec2 38%, #f6dca8 70%, #ecc98c 100%)',
           borderRight: wide ? '4px solid var(--px-ink)' : 'none', borderBottom: wide ? 'none' : '4px solid var(--px-ink)',

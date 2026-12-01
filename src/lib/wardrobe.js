@@ -629,10 +629,17 @@ export function figureLayers(pose, outfit, poses = POSES, fit = poses === POSES 
   // (the outfit is painted inside the square)
   let scale = 1
   const S = POSE_SIZE, M = 2
+  // `reach`: how far the things reach from the feet up and from the middle
+  // to each side, in shares of Lumi's own square (at least the square), for
+  // a place that draws Lumi at full size and lets a hat or wings stick out
+  const reach = { up: 1, left: 0.5, right: 0.5 }
   for (const t of worn.filter(t => t.slot !== 'outfit')) for (const [x, y] of itemCorners(t, pose, poses)) {
     if (y < M) scale = Math.min(scale, (S - M) / (S - y))
     if (x < M) scale = Math.min(scale, (S / 2 - M) / (S / 2 - x))
     if (x > S - M) scale = Math.min(scale, (S / 2 - M) / (x - S / 2))
+    reach.up = Math.max(reach.up, (S - y) / S)
+    reach.left = Math.max(reach.left, (S / 2 - x) / S)
+    reach.right = Math.max(reach.right, (x - S / 2) / S)
   }
   // a painted bottom that replaces the legs (a mermaid's tail): every
   // picture of the figure is masked where Tripo painted no legs, feet or tail
@@ -641,5 +648,5 @@ export function figureLayers(pose, outfit, poses = POSES, fit = poses === POSES 
     const mask = wornSrc(bottom, poses[pose] ? pose : 'idle').replace(/\.webp$/, '-mask.webp')
     for (const l of layers) if (l.kind === 'pose') l.mask = mask
   }
-  return { layers, scale: Math.round(scale * 1000) / 1000 }
+  return { layers, scale: Math.round(scale * 1000) / 1000, reach }
 }
