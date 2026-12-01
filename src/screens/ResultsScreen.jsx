@@ -236,7 +236,10 @@ export default function ResultsScreen() {
   // Beside the card (at least 340 wide) the party gets what is left. It had
   // vw - 520: on a small phone sideways (568 px) a 48 px sliver with a 20 px
   // Tolubi and the shapes sticking out of the present.
-  const partyRoom = vw - 32 - 8 - 340
+  // the music button sits in the top right corner (App.jsx, 48 px at 12/12):
+  // where there is room the card keeps clear of it
+  const musicRoom = sideways && vw >= 640 ? 52 : 0
+  const partyRoom = vw - 32 - 8 - 340 - musicRoom
   const shapeW = Math.max(170, Math.min(330, partyRoom))
   const lumiSize = sideways
     ? (shapeNews ? Math.min(120, Math.round(vh * 0.3)) : Math.max(60, Math.min(170, Math.round(vh * 0.42), Math.round((partyRoom - 40) / 2.2))))
@@ -252,7 +255,8 @@ export default function ResultsScreen() {
     const el = fitRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => {
-      const room = window.innerHeight - 2 * parseFloat(getComputedStyle(el.parentElement).paddingTop || 0)
+      // 8 px to spare: the buttons grow back as the card shrinks (tapH)
+      const room = window.innerHeight - 2 * parseFloat(getComputedStyle(el.parentElement).paddingTop || 0) - 8
       const need = el.offsetHeight
       const scale = need > room ? Math.max(0.6, room / need) : 1
       setFit(f => (f.scale === scale && f.need === need ? f : { scale, need }))
@@ -277,7 +281,7 @@ export default function ResultsScreen() {
       {(stars >= 2 || sticker) && <Confetti count={stars === 3 || sticker ? 60 : 28} yFrom="-5vh" yTo="110vh" />}
 
       <div ref={fitRef} style={{
-        position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 8 : 0,
+        position: 'relative', zIndex: 1, width: '100%', display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 8 : 0, boxSizing: 'border-box', paddingRight: musicRoom,
         ...(fit.scale < 1 ? { transform: `scale(${fit.scale})`, marginBlock: -Math.ceil(fit.need * (1 - fit.scale) / 2) } : null),
       }}>
       {/* the party: Lumi and friends dance; the friends are smaller than Lumi on every screen */}
@@ -298,7 +302,7 @@ export default function ResultsScreen() {
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 18 }}
         className="px-panel"
-        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(8px,1.6dvh,14px)', zIndex: 1, width: '100%', maxWidth: sideways && shapeNews ? Math.min(500, vw - 40 - shapeW) : 500, padding: 'clamp(14px,2.4dvh,26px) clamp(14px,4vw,28px)' }}
+        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(8px,1.6dvh,14px)', zIndex: 1, width: '100%', maxWidth: sideways && shapeNews ? Math.min(500, vw - 40 - shapeW - musicRoom) : 500, padding: 'clamp(14px,2.4dvh,26px) clamp(14px,4vw,28px)' }}
       >
         {/* a new shape for Lumi: the big thing of this screen, first */}
         {shapeNews && !sideways && (

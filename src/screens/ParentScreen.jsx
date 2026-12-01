@@ -7,7 +7,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { useMusic } from '../components/MusicControls.jsx'
 import { AGES } from './ProfileScreen.jsx'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
-import { MODULES, WORLDS, moduleTitle } from '../modules.js'
+import { MODULES, WORLDS, moduleTitle, sortForAge } from '../modules.js'
 import { ENGLISH_ENABLED } from '../i18n.js'
 import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
@@ -379,12 +379,12 @@ export default function ParentScreen({ onClose, focus = null }) {
               Die Zahl ist das Level, mit dem das Spiel beginnt; Sterne bleiben dabei erhalten. 🔄 setzt ein Spiel ganz zurück.
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {/* in the worlds of the home screen and the report, each under its heading */}
+              {/* in the worlds and the order of the child's home screen, each under its heading */}
               {WORLDS.flatMap(w => [
                 <div key={`world-${w.id}`} style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize:16, color:'var(--px-ink)', marginTop: w === WORLDS[0] ? 0 : 6 }}>
                   {w.emoji} {w.label}
                 </div>,
-                ...MODULES.filter(m => m.world === w.id).map(({ id, title }) => {
+                ...sortForAge(MODULES.filter(m => m.world === w.id), view).map(({ id, title }) => {
                 const prog = progress[id]
                 const curLv = prog?.currentLevel ?? 1
                 const maxLv = MAX_LEVELS[id] ?? 10
