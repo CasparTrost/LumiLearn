@@ -225,7 +225,8 @@ describe('the purchase step in the parent area', () => {
   const render = () => renderToStaticMarkup(createElement(AppContext.Provider,
     { value: { state: { ...initialState, screen: 'parent', fullVersion: null }, dispatch: () => {} } }, createElement(FullVersionPanel, {})))
   beforeAll(() => setPaywallForTests(true))
-  afterAll(() => { setPaywallForTests(null); FULL_VERSION_CONFIG.checkoutUrl = '' })
+  const shippedUrl = FULL_VERSION_CONFIG.checkoutUrl
+  afterAll(() => { setPaywallForTests(null); FULL_VERSION_CONFIG.checkoutUrl = shippedUrl })
 
   it('the consent says what the law asks for, word for word', () => {
     expect(WAIVER_TEXT).toBe('Ich stimme ausdrücklich zu, dass ihr vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags beginnt (sofortige Freischaltung). Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung mein Widerrufsrecht verliere.')
@@ -237,17 +238,19 @@ describe('the purchase step in the parent area', () => {
   })
 
   it('without a shop there is nothing to buy', () => {
-    expect(FULL_VERSION_CONFIG.checkoutUrl).toBe('')
-    expect(FULL_VERSION_CONFIG.paywall).toBe(false)
-    const html = render()
+    const shipped = FULL_VERSION_CONFIG.checkoutUrl
+    FULL_VERSION_CONFIG.checkoutUrl = ''
+    let html
+    try { html = render() } finally { FULL_VERSION_CONFIG.checkoutUrl = shipped }
     expect(html).toContain('Vollversion bald erhältlich')
     expect(html).not.toMatch(/Jetzt kaufen|type="checkbox"|agb\.html/)
   })
 
   it('with a shop: the box not ticked, the button locked, and above it what is bought and the terms', () => {
     FULL_VERSION_CONFIG.checkoutUrl = 'https://buy.stripe.com/test_abc'
+    const shipped = FULL_VERSION_CONFIG.checkoutUrl
     let html
-    try { html = render() } finally { FULL_VERSION_CONFIG.checkoutUrl = '' }
+    try { html = render() } finally { FULL_VERSION_CONFIG.checkoutUrl = shipped }
     const step = html.slice(html.indexOf('type="checkbox"') - 40, html.indexOf('id="fv-code"'))
     // the box: there, and not ticked beforehand
     const box = step.match(/<input\b[^>]*type="checkbox"[^>]*>/)[0]
@@ -342,6 +345,7 @@ describe('the reference of the consent (Stripe client_reference_id)', () => {
     for (const none of ['', null, undefined, 'buy.stripe.com/abc', 'http://buy.stripe.com/abc', 'javascript:alert(1)', '/kaufen']) {
       expect(checkoutUrlWithConsent(none, NOW, fixed), String(none)).toBe('')
     }
-    expect(checkoutUrlWithConsent(FULL_VERSION_CONFIG.checkoutUrl)).toBe('')
+    // the shipped link (live since the launch) gets the consent reference
+    expect(checkoutUrlWithConsent(FULL_VERSION_CONFIG.checkoutUrl, NOW, fixed)).toMatch(/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+\?client_reference_id=wz1_/)
   })
 })

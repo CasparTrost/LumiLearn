@@ -62,9 +62,9 @@ export const FULL_VERSION_CONFIG = {
   // Stripe and the licence check (draft: legal-drafts/datenschutz-vollversion.html).
   // For tests a device can turn it on (never off) with
   // localStorage.lumilearn_paywall = '1' (lib/fullVersion.js paywallOn).
-  paywall: false,
+  paywall: true,
   // the Stripe Payment Link (https://buy.stripe.com/…) — empty: "bald erhältlich"
-  checkoutUrl: '',
+  checkoutUrl: 'https://buy.stripe.com/fZu9AU71ob2Tfd43lF9Zm00',
   // checked against the answer's meta.store_id / meta.product_id when a
   // code is entered (an answer that is not our licence server's for this
   // product is refused); empty: not checked

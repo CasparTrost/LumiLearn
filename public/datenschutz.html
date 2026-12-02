@@ -22,7 +22,7 @@
     <ul>
       <li>Alles, was Tolubi über dein Kind speichert, bleibt <strong>auf diesem Gerät</strong>, im Browser. Wir bekommen davon nichts.</li>
       <li>Es gibt <strong>kein Konto</strong>, keine Anmeldung, <strong>keine Werbung</strong>, <strong>kein Tracking</strong>, keine Analyse-Dienste und <strong>keine Cookies</strong>.</li>
-      <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Andere Server fragt sie nicht.</li>
+      <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Zwei Ausnahmen gibt es, beide nur für Eltern und nur mit der Vollversion: Gekauft wird auf einer Seite des Zahlungsdienstes Stripe, und der Code der Vollversion wird über unseren Server bei unserem Lizenzserver geprüft (Abschnitt 7).</li>
       <li>Ein eigenes Foto im Mal-Atelier gibt es nur nach dem Elterntor. Es wird auf dem Gerät in eine Linienzeichnung umgewandelt und nirgends hochgeladen.</li>
       <li>Löschen kannst du alles selbst, im Elternbereich.</li>
     </ul>
@@ -55,7 +55,9 @@
           fünf Wochen und welches Spiel zuletzt gespielt wurde.<br />
           Dazu die Einstellungen aus dem Elternbereich: Lautstärke, Spielzeit-Grenze, ausgeblendete Spiele und die
           Eltern-PIN. Die PIN wird nicht selbst gespeichert, nur ein gesalzener Prüfwert (SHA-256), aus dem man sie nicht
-          ablesen kann.
+          ablesen kann.<br />
+          Mit der Vollversion außerdem: der Code aus der Kauf-E-Mail, die Kennung, die unser Lizenzserver diesem Gerät beim
+          Freischalten gegeben hat, wann freigeschaltet und wann der Code zuletzt geprüft wurde (Abschnitt 7).
         </td>
       </tr>
       <tr>
@@ -128,7 +130,7 @@
   <h2>5. Sicherung</h2>
   <p>
     Im Elternbereich kannst du eine Sicherung herunterladen: eine Datei mit den Kindern und ihren Spielständen. Sie
-    enthält die Eltern-PIN nicht und auch nicht die Bilder im Mal-Atelier. Die Datei liegt danach bei dir; wohin du sie
+    enthält die Eltern-PIN nicht, nicht den Code der Vollversion und auch nicht die Bilder im Mal-Atelier. Die Datei liegt danach bei dir; wohin du sie
     kopierst, entscheidest du. Beim Laden einer Sicherung bleibt die Eltern-PIN des Geräts.
   </p>
 
@@ -144,10 +146,80 @@
   <p>
     Zweck ist, die App sicher und zuverlässig auszuliefern; Rechtsgrundlage ist unser berechtigtes Interesse daran
     (Art. 6 Abs. 1 lit. f DSGVO). Mit Hetzner besteht ein Vertrag über die Auftragsverarbeitung nach Art. 28 DSGVO.
-    Eine Übermittlung in Länder außerhalb der EU findet nicht statt.
+    Beim Ausliefern der App findet keine Übermittlung in Länder außerhalb der EU statt. Für den Kauf und die Prüfung
+    des Codes der Vollversion gilt Abschnitt 7.
   </p>
 
-  <h2>7. Formular „Vertrag widerrufen“</h2>
+  <h2>7. Vollversion: Kauf, Bezahlung und Code-Prüfung</h2>
+  <p>
+    Fünf Spiele sind frei. Die Vollversion kaufen Eltern im Elternbereich (hinter dem Elterntor). Verkäufer sind wir, also
+    der im <a href="impressum.html">Impressum</a> genannte Anbieter. Daten deines Kindes werden weder beim Kauf noch bei der
+    Prüfung des Codes übertragen.
+  </p>
+
+  <h3>Bezahlung über Stripe</h3>
+  <p>
+    Der Kauf findet nicht in der App statt. „Jetzt kaufen“ öffnet in einem neuen Fenster eine Bezahlseite von
+    <strong>Stripe</strong>. Zahlungsdienstleister ist die Stripe Payments Europe, Limited, 1 Grand Canal Street Lower,
+    Grand Canal Dock, Dublin, D02 H210, Irland. Die App selbst lädt nichts von Stripe und schickt nichts dorthin; Stripe
+    erhält erst Daten, wenn du die Bezahlseite öffnest.
+  </p>
+  <ul>
+    <li><strong>Welche Daten:</strong> deine E-Mail-Adresse, die gewählte Zahlungsart und die dafür nötigen Zahlungsdaten
+      (zum Beispiel Kartennummer oder Bankverbindung), je nach Zahlungsart Name und Rechnungsanschrift, Betrag, Zeitpunkt,
+      und technisch notwendig die IP-Adresse und Angaben zu Gerät und Browser. Die vollständigen Zahlungsdaten gibst du
+      nur bei Stripe ein; wir sehen sie nicht.</li>
+    <li><strong>Was wir von Stripe erhalten:</strong> die Mitteilung, dass bezahlt (oder erstattet) wurde, mit deiner
+      E-Mail-Adresse, dem Betrag, dem Zeitpunkt und Stripes Kennungen für den Kauf und die Zahlung.</li>
+    <li><strong>Zweck:</strong> den Kaufvertrag über die Vollversion abzuschließen und zu erfüllen, also die Zahlung
+      abzuwickeln und dir den Code zu schicken.</li>
+    <li><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Vertrags). Belege zum Kauf bewahren
+      wir auf, soweit Gesetze das verlangen (Art. 6 Abs. 1 lit. c DSGVO).</li>
+    <li><strong>Empfänger und Drittland:</strong> Stripe verarbeitet Daten für die Zahlungsabwicklung auch in eigener
+      Verantwortung, etwa um Betrug zu verhindern und eigene gesetzliche Pflichten zu erfüllen, und kann dazu Daten an die
+      Stripe, Inc. in den USA übermitteln. Die Übermittlung stützt sich auf das EU-US Data Privacy Framework, unter dem
+      Stripe zertifiziert ist, und auf Standardvertragsklauseln der EU-Kommission. Näheres steht in der
+      Datenschutzerklärung von Stripe:
+      <a href="https://stripe.com/de/privacy" rel="noopener noreferrer">https://stripe.com/de/privacy</a>.</li>
+  </ul>
+
+  <h3>Der Code und seine Prüfung</h3>
+  <p>
+    Nach der Zahlung erzeugt unser Lizenzserver einen Code und wir schicken ihn an die E-Mail-Adresse, die du bei Stripe
+    angegeben hast. Kommst du nach dem Bezahlen zu Tolubi zurück, holt die App den Code mit der Kennung des Kaufs, die
+    Stripe dabei mitgibt, selbst ab und schaltet dieses Gerät frei. Sonst gibst du den Code im Elternbereich ein.
+  </p>
+  <ul>
+    <li><strong>Was die App dabei sendet:</strong> den Code und als Name der Freischaltung „Tolubi (Web)“. Der
+      Lizenzserver vergibt dafür eine zufällige Kennung für dieses Gerät. Etwa einmal im Monat, wenn das Gerät online ist,
+      fragt die App mit dem Code und dieser Kennung nach, ob der Code noch gilt (zum Beispiel nicht erstattet wurde).
+      Entfernst du den Code auf dem Gerät, meldet die App die Freischaltung dort ab. Ohne Code fragt die App den
+      Lizenzserver nie.</li>
+    <li><strong>Wohin:</strong> Die Anfragen gehen an unseren eigenen Server bei Hetzner (Abschnitt 6), der dabei wie bei
+      jedem Aufruf die <strong>IP-Adresse</strong> des Geräts und Angaben zum Browser erhält. Er reicht nur den Code und
+      die Kennung an unseren Lizenzserver weiter, nicht die IP-Adresse. Der Lizenzserver läuft bei Google Cloud
+      (Google Cloud Functions und die Datenbank Firestore in unserem Firebase-Projekt; Vertragspartner ist die Google
+      Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Google verarbeitet die Daten in unserem Auftrag
+      (Art. 28 DSGVO, Datenverarbeitungsbedingungen von Google Cloud). Die Funktion läuft in Rechenzentren in den USA; die
+      Übermittlung stützt sich auf das EU-US Data Privacy Framework, unter dem Google zertifiziert ist, und auf
+      Standardvertragsklauseln der EU-Kommission.</li>
+    <li><strong>Was dort gespeichert ist:</strong> zu jedem Kauf deine E-Mail-Adresse, Stripes Kennungen für Kauf und
+      Zahlung und der Zeitpunkt; zum Code ein Prüfwert (SHA-256), aus dem man den Code nicht ablesen kann, ob er gültig
+      ist, und zu jedem freigeschalteten Gerät (höchstens drei) dessen zufällige Kennung, der Name der Freischaltung und
+      ihr Zeitpunkt. Der Code selbst liegt dort nur vorübergehend im Klartext: bis die E-Mail verschickt ist und danach
+      noch etwa einen Tag, damit die App ihn nach dem Bezahlen abholen kann.</li>
+    <li><strong>Die E-Mail mit dem Code</strong> verschicken wir über das Postfach unseres E-Mail-Anbieters, der sie in
+      unserem Auftrag überträgt (Art. 28 DSGVO).</li>
+    <li><strong>Zweck und Rechtsgrundlage:</strong> die gekaufte Vollversion freizuschalten und freigeschaltet zu halten,
+      also den Kaufvertrag zu erfüllen (Art. 6 Abs. 1 lit. b DSGVO); die Zugriffsprotokolle unseres Servers wie in
+      Abschnitt 6 (Art. 6 Abs. 1 lit. f DSGVO).</li>
+    <li><strong>Wie lange:</strong> Die Kaufdaten (E-Mail-Adresse, Kennungen, Zeitpunkt) bewahren wir auf, solange der
+      Code gilt, und danach so lange, wie handels- und steuerrechtliche Aufbewahrungsfristen es verlangen (bis zu zehn
+      Jahre, § 147 AO, § 257 HGB); danach löschen wir sie. Den Code auf dem Gerät löschst du im Elternbereich mit „Code
+      auf diesem Gerät entfernen“ oder mit „Alle Daten auf diesem Gerät löschen“.</li>
+  </ul>
+
+  <h2>8. Formular „Vertrag widerrufen“</h2>
   <p>
     Unter <a href="widerruf.html">Vertrag widerrufen</a> können Eltern den Kauf der Vollversion online widerrufen. Nur
     wer dieses Formular absendet, übermittelt uns Daten: den Namen, die Angaben zum Vertrag und die E-Mail-Adresse für
@@ -163,17 +235,18 @@
     danach. Die App selbst sendet dabei nichts; das Formular ist eine eigene Seite.
   </p>
 
-  <h2>8. Was es nicht gibt</h2>
+  <h2>9. Was es nicht gibt</h2>
   <ul>
     <li>Keine Schriften, Skripte oder Bilder von anderen Servern (auch nicht von Google): alles kommt mit der App.</li>
     <li>Keine Analyse- oder Statistik-Dienste, keine Werbung, keine Social-Media-Knöpfe, keine Fehlerberichte an uns.</li>
-    <li>Keine Konten, kein Geburtsdatum. Eine E-Mail-Adresse erfahren wir nur, wenn Eltern das Formular „Vertrag
-      widerrufen“ absenden (Abschnitt 7).</li>
+    <li>Keine Konten, kein Geburtsdatum. Eine E-Mail-Adresse erfahren wir nur, wenn Eltern die Vollversion kaufen
+      (Abschnitt 7) oder das Formular „Vertrag widerrufen“ absenden (Abschnitt 8).</li>
     <li>Tolubis Stimme besteht aus Aufnahmen, die mit der App kommen. Es wird kein Text an einen Sprachdienst geschickt.</li>
-    <li>Keine Käufe in der App.</li>
+    <li>Keine Käufe für Kinder: Das Kind sieht keine Preise und kann nichts kaufen. Die Vollversion kaufen Eltern
+      hinter dem Elterntor (Abschnitt 7).</li>
   </ul>
 
-  <h2>9. Deine Rechte</h2>
+  <h2>10. Deine Rechte</h2>
   <p>
     Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
     Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Weil die Daten deines Kindes nur
@@ -185,7 +258,7 @@
     der Sächsischen Datenschutz- und Transparenzbeauftragten, Devrientstraße 5, 01067 Dresden (<a href="https://www.datenschutz.sachsen.de">www.datenschutz.sachsen.de</a>).
   </p>
 
-  <h2>10. Kinder</h2>
+  <h2>11. Kinder</h2>
   <p>
     Tolubi ist für Kinder von 4 bis 7 Jahren gemacht und wird von den Eltern eingerichtet. Wir erheben keine Daten
     von Kindern: Was die App speichert, bleibt auf dem Gerät der Familie.

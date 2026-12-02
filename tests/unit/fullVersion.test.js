@@ -48,6 +48,9 @@ const OURS = { store_id: 'brozilla', product_id: 'tolubi-vollversion' }
 const renderPanel = (fullVersion = null) => renderToStaticMarkup(
   createElement(AppContext.Provider, { value: { state: stateWith(fullVersion), dispatch: () => {} } }, createElement(FullVersionPanel, {})))
 
+// what ships: since the launch (December 2026) the paywall is on and the live Payment Link is set.
+// The describes that check the state before the launch switch the config off themselves and put it back.
+const SHIPPED = { paywall: FULL_VERSION_CONFIG.paywall, checkoutUrl: FULL_VERSION_CONFIG.checkoutUrl }
 // everything above the last describe: the paywall on
 beforeAll(() => setPaywallForTests(true))
 afterAll(() => setPaywallForTests(null))
@@ -538,18 +541,18 @@ describe('no price and no buying on the child\'s side', () => {
     const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
     expect(users).toEqual(['components/FullVersionPanel.jsx', 'screens/ParentScreen.jsx'])
   })
-  it('the shop is not set up yet: no checkout URL, so no buy button', () => {
-    expect(FULL_VERSION_CONFIG.checkoutUrl).toBe('')
+  it('the shop is open: the paywall is on and the checkout is a live Stripe Payment Link (not test mode)', () => {
+    expect(SHIPPED.paywall).toBe(true)
+    expect(SHIPPED.checkoutUrl).toMatch(/^https:\/\/buy\.stripe\.com\/(?!test_)[A-Za-z0-9]+$/)
   })
 })
 
-describe('without the paywall (the default until the shop exists)', () => {
+describe('without the paywall (the config before the launch)', () => {
   // the real switch: the config and the device, no test helper
-  beforeEach(() => setPaywallForTests(null))
-  afterEach(() => setPaywallForTests(true))
+  beforeEach(() => { setPaywallForTests(null); FULL_VERSION_CONFIG.paywall = false })
+  afterEach(() => { FULL_VERSION_CONFIG.paywall = SHIPPED.paywall; setPaywallForTests(true) })
 
-  it('is off by default', () => {
-    expect(FULL_VERSION_CONFIG.paywall).toBe(false)
+  it('switched off in the config, it is off', () => {
     expect(paywallOn()).toBe(false)
   })
   it('nothing is locked and every game is suggested, without any code', () => {
@@ -607,13 +610,14 @@ describe('the device override (tests only)', () => {
   let had
   beforeEach(() => {
     setPaywallForTests(null)
+    FULL_VERSION_CONFIG.paywall = false
     had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
     Object.defineProperty(globalThis, 'localStorage', { value: fake, configurable: true, writable: true })
     for (const k of Object.keys(store)) delete store[k]
   })
   afterEach(() => {
     if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage
-    FULL_VERSION_CONFIG.paywall = false
+    FULL_VERSION_CONFIG.paywall = SHIPPED.paywall
     setPaywallForTests(true)
   })
 
