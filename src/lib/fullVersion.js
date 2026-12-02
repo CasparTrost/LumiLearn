@@ -198,6 +198,52 @@ export async function deactivate(fv, { fetchImpl, config = FULL_VERSION_CONFIG }
 }
 
 /**
+ * The way into the checkout. Before the buy button works, the parents tick
+ * the consent to the start before the end of the withdrawal period
+ * (WAIVER_TEXT in the parent area's panel). So that this can be shown
+ * later, the Payment Link is opened with a reference of that consent as
+ * Stripe's client_reference_id; the licence server reads it from the
+ * Checkout Session and writes it into the order confirmation.
+ *
+ *   wz1_<seconds since 1970>_<12 random characters a-z0-9>
+ *
+ * "wz" = Widerrufs-Zustimmung, 1 = the version of the text agreed to: a
+ * changed WAIVER_TEXT gets the next number. (Stripe takes letters, digits,
+ * "-" and "_", 200 characters at most.)
+ */
+export const CONSENT_VERSION = 'wz1'
+export const CONSENT_PARAM = 'client_reference_id'
+export const CONSENT_REF_RE = /^wz1_\d{9,11}_[a-z0-9]{12}$/
+const REF_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+
+/** n random characters a-z0-9, from the browser's own random numbers (crypto). */
+export function randomChars(n = 12) {
+  const bytes = new Uint8Array(n)
+  globalThis.crypto.getRandomValues(bytes)
+  return Array.from(bytes, b => REF_CHARS[b % REF_CHARS.length]).join('')
+}
+
+/** The reference of a consent given at `now`. `random(n)` gives n characters a-z0-9. */
+export function consentReference(now = Date.now(), random = randomChars) {
+  const tail = String(random(12))
+  if (!/^[a-z0-9]{12}$/.test(tail)) throw new Error('consent reference: 12 characters a-z0-9 expected')
+  return `${CONSENT_VERSION}_${Math.floor(now / 1000)}_${tail}`
+}
+
+/**
+ * The Payment Link with the consent's reference. What the link already
+ * carries (other parameters, a hash) stays; a client_reference_id in it is
+ * replaced. Only an https address is a shop: anything else gives ''.
+ */
+export function checkoutUrlWithConsent(baseUrl, now = Date.now(), random = randomChars) {
+  let url
+  try { url = new URL(String(baseUrl ?? '')) } catch { return '' }
+  if (url.protocol !== 'https:') return ''
+  url.searchParams.set(CONSENT_PARAM, consentReference(now, random))
+  return url.toString()
+}
+
+/**
  * Back from the checkout. The Payment Link sends the parents to
  * https://tolubi.com/?kauf={CHECKOUT_SESSION_ID}; with that id the licence
  * server hands out the code of this purchase (for a day; it is also in the

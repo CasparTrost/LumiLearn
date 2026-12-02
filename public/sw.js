@@ -15,8 +15,8 @@
 //     the device have, the others when first shown);
 //   • range requests (how Safari fetches audio) pass through untouched:
 //     Safari plays nothing from a cached full response;
-//   • the fonts (public/fonts) and the pages Impressum, Datenschutz and
-//     Lizenzen are saved with the program files. The app asks no other
+//   • the fonts (public/fonts) and the pages Impressum, Datenschutz,
+//     Lizenzen, AGB and "Vertrag widerrufen" are saved with the program files. The app asks no other
 //     server for anything (the fonts used to come from Google; v1 of the
 //     shell still held them and is dropped).
 const SHELL = 'lumi-shell-v2'
@@ -30,7 +30,10 @@ const MEDIA_DIRS = ['sprites/', 'images/', 'audio/'].map(d => SCOPE + d)
 // checks the list against public/fonts and the pages in public/.
 const FONTS = ['fonts.css', 'fredoka-latin.woff2', 'fredoka-latin-ext.woff2', 'nunito-latin.woff2', 'nunito-latin-ext.woff2']
   .map(f => SCOPE + 'fonts/' + f)
-const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'rechtliches.css'].map(f => SCOPE + f)
+const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css'].map(f => SCOPE + f)
+// the app's own server passes these on (the licence check, the withdrawal
+// form of widerruf.html): never answered or saved here
+const API = SCOPE + 'api/'
 const EXTRA = [...FONTS, ...PAGES]
 // Servers add Vary (Origin, Accept-Encoding); a module script asks with an
 // Origin header, the copy saved by this worker was fetched without one —
@@ -117,9 +120,12 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url)
 
   if (url.origin !== location.origin) return
+  // a page the server answers a form with (or redirects to) must never be
+  // saved as the app's page
+  if (url.pathname.startsWith(API)) return
   if (PAGES.includes(url.pathname) && url.pathname.endsWith('.html')) {
-    // Impressum, Datenschutz, Lizenzen: like the app's page, the network
-    // first; saved under their own name, never as index.html (the app
+    // Impressum, Datenschutz, Lizenzen, AGB, Vertrag widerrufen: like the
+    // app's page, the network first; saved under their own name, never as index.html (the app
     // would start offline as the Impressum)
     event.respondWith(page(req, url.pathname))
   } else if (req.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {

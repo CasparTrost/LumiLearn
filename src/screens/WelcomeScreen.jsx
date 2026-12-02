@@ -13,6 +13,8 @@ const HELLO = line('menue/hallo')
 const SIDEWAYS = '(orientation: landscape) and (max-height: 640px)'
 // small, but a finger still hits it (24 px high at least)
 const LEGAL_LINK = { color: 'inherit', display: 'inline-block', padding: '4px 2px', minHeight: 24 }
+const LEGAL_TEXT = { fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, color: 'var(--px-ink)' }
+const LEGAL_HREF = f => `${import.meta.env.BASE_URL}${f}`
 
 export default function WelcomeScreen() {
   const { dispatch } = useApp()
@@ -126,16 +128,30 @@ export default function WelcomeScreen() {
       {/* For the parents: small plain text at the bottom, without a gate
           (an Impressum must be reachable at once). The pages open inside
           the app (LegalView); the links stay real links to the pages. In
-          the flow below Tolubi, so it never lies over the button. */}
-      <nav aria-label="Rechtliches" style={{ marginTop: low ? 6 : 16, zIndex: 1 }}>
-        <span style={{
-          display: 'inline-block', background: 'rgba(255, 245, 223, 0.88)', borderRadius: 8, padding: '2px 10px',
-          fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, color: 'var(--px-ink)',
-        }}>
-          <a href={`${import.meta.env.BASE_URL}impressum.html`} onClick={openLegal} style={LEGAL_LINK}>Impressum</a>
+          the flow below Tolubi, so it never lies over the button.
+          "Vertrag widerrufen" (§ 356a BGB: easy to reach, set apart from
+          the rest) is a link of its own with a border, on a line of its own
+          (sideways, where there is no room below: beside the others). It
+          opens the page itself, whose form the browser sends. Plain small
+          text for the parents: no picture, no price, nothing about buying.
+          On a short upright phone (320×568) the second line has room only
+          with less air above: the gap shrinks below 624 px of height. */}
+      <nav aria-label="Rechtliches" style={{
+        marginTop: low ? 6 : 'clamp(2px, calc((100dvh - 568px) * 0.25 + 2px), 16px)', zIndex: 1,
+        display: 'flex', flexDirection: low ? 'row' : 'column',
+        flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: low ? '4px 10px' : 4,
+      }}>
+        <span style={{ ...LEGAL_TEXT, display: 'inline-block', background: 'rgba(255, 245, 223, 0.88)', borderRadius: 8, padding: '2px 10px' }}>
+          <a href={LEGAL_HREF('impressum.html')} onClick={openLegal} style={LEGAL_LINK}>Impressum</a>
           {' · '}
-          <a href={`${import.meta.env.BASE_URL}datenschutz.html`} onClick={openLegal} style={LEGAL_LINK}>Datenschutz</a>
+          <a href={LEGAL_HREF('datenschutz.html')} onClick={openLegal} style={LEGAL_LINK}>Datenschutz</a>
+          {' · '}
+          <a href={LEGAL_HREF('agb.html')} onClick={openLegal} style={LEGAL_LINK}>AGB</a>
         </span>
+        <a href={LEGAL_HREF('widerruf.html')} data-withdraw style={{
+          ...LEGAL_TEXT, display: 'inline-flex', alignItems: 'center', minHeight: 24, padding: '1px 12px',
+          background: 'rgba(255, 245, 223, 0.94)', border: '2px solid var(--px-ink)', borderRadius: 8,
+        }}>Vertrag widerrufen</a>
       </nav>
     </div>
   )

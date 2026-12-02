@@ -225,8 +225,9 @@ describe('Alle Daten auf diesem Gerät löschen', () => {
   })
 })
 
-describe('pages Impressum, Datenschutz, Lizenzen', () => {
-  const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html']
+describe('pages Impressum, Datenschutz, Lizenzen, AGB, Vertrag widerrufen', () => {
+  // (what the last two say and do: tests/unit/agbWiderruf.test.js)
+  const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html']
   it('exist as pages of their own, in the app\'s fonts, with a way back', () => {
     for (const f of PAGES) {
       expect(existsSync(join(ROOT, 'public', f)), f).toBe(true)
@@ -246,6 +247,8 @@ describe('pages Impressum, Datenschutz, Lizenzen', () => {
     const welcome = read('src/screens/WelcomeScreen.jsx')
     expect(welcome).toMatch(/impressum\.html/)
     expect(welcome).toMatch(/datenschutz\.html/)
+    expect(welcome).toMatch(/agb\.html/)
+    expect(welcome).toMatch(/widerruf\.html/)
     const parent = read('src/screens/ParentScreen.jsx')
     for (const f of PAGES) expect(parent).toContain(`'${f}'`)
     expect(parent).toMatch(/Rechtliches/)
@@ -278,7 +281,7 @@ describe('no other server', () => {
     expect(fonts.sort()).toEqual(['fonts.css', ...fontFiles].sort())
     const pages = [...sw.match(/const PAGES = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1])
     for (const f of pages) expect(existsSync(join(ROOT, 'public', f)), f).toBe(true)
-    expect(pages).toEqual(expect.arrayContaining(['impressum.html', 'datenschutz.html', 'lizenzen.html', 'rechtliches.css']))
+    expect(pages).toEqual(expect.arrayContaining(['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css']))
   })
   it('the built page carries a Content-Security-Policy of its own server only', () => {
     expect(CSP).toMatch(/default-src 'self'/)

@@ -111,7 +111,7 @@ describe('installable app', () => {
     const index = readFileSync(join(ROOT, 'index.html'), 'utf8')
     expect(index).toMatch(/<title>Tolubi[^<]*<\/title>/)
     expect(index).toMatch(/apple-mobile-web-app-title" content="Tolubi"/)
-    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html']) {
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html']) {
       const html = readFileSync(join(PUBLIC, f), 'utf8')
       expect(html, f).toMatch(/<title>[^<]*· Tolubi<\/title>/)
       expect(html, f).toContain('← Zurück zu Tolubi')
@@ -136,7 +136,7 @@ describe('installable app', () => {
       })
     }
     expect(found).toEqual([])
-    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'manifest.webmanifest']) {
+    for (const f of ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'manifest.webmanifest']) {
       expect(readFileSync(join(PUBLIC, f), 'utf8'), f).not.toMatch(/\bLumis?\b/)
     }
   })

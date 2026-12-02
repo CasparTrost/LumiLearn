@@ -531,6 +531,9 @@ describe('no price and no buying on the child\'s side', () => {
     expect(panel).toMatch(/inkl\. MwSt\., kein Abo/)
     // who sells and who takes the payment, said truthfully next to the button
     expect(panel).toMatch(/Verkäufer ist der Anbieter von Tolubi \(siehe Impressum\)\. Bezahlt wird in einem neuen Fenster auf einer Seite des Zahlungsdienstes Stripe\./)
+    // and where the binding order is placed (the whole step: tests/unit/agbWiderruf.test.js)
+    expect(panel).toMatch(/Deine verbindliche Bestellung gibst du erst dort mit dem Bezahlen-Knopf ab\./)
+    expect(panel).toMatch(/>\s*Jetzt kaufen\s*<\/button>/)
     expect(read('src/screens/ParentScreen.jsx')).toMatch(/<FullVersionPanel /)
     const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
     expect(users).toEqual(['components/FullVersionPanel.jsx', 'screens/ParentScreen.jsx'])
