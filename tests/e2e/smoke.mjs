@@ -1292,6 +1292,8 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
       await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Eingang</title><p>Eingang bestätigt</p>' })
     })
     await page.locator('#w-name').fill('Erika Mustermann')
+    // the contract field is deliberately not pre-filled: "required" must mean the buyer names the purchase
+    await page.locator('#w-vertrag').fill('Tolubi-Vollversion, erika@example.org, 1. Dezember 2026')
     await page.locator('#w-email').fill('erika@example.org')
     await page.getByRole('button', { name: 'Widerruf bestätigen', exact: true }).click(); await page.waitForTimeout(1000)
     const got = sent ? Object.fromEntries(new URLSearchParams(sent.body)) : null
