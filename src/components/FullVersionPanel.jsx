@@ -3,7 +3,8 @@ import { useApp } from '../AppContext.jsx'
 import { PxIcon } from './PixelUI.jsx'
 import { WORLDS, MODULES } from '../modules.js'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
-import { hasFullVersion, isFree, activate, deactivate, paywallOn, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
+import { hasFullVersion, isFree, activate, deactivate, paywallOn, checkoutUrlWithConsent, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
+import { openLegal } from './LegalView.jsx'
 
 /**
  * "Vollversion" in the parent area (only there: behind the parent gate).
@@ -11,17 +12,23 @@ import { hasFullVersion, isFree, activate, deactivate, paywallOn, REASON_TEXT, T
  * lib/fullVersionConfig.js) after the consent to the start before the end
  * of the withdrawal period, the code from the order mail, and the status.
  * Nothing at all while the paywall is off (lib/fullVersionConfig.js).
+ *
+ * The purchase step, from top to bottom: the consent box (never ticked
+ * beforehand; without it the button does nothing), what is bought and what
+ * it costs in all, the terms (public/agb.html, with the
+ * Widerrufsbelehrung), the button, and where the binding order is placed
+ * (on Stripe's page, not here).
  */
 
-// ⚠️ ENTWURF — vom Anwalt zu prüfen. Ausdrückliche Zustimmung und
+// Ausdrückliche Zustimmung zum Beginn vor Ablauf der Widerrufsfrist und
 // Bestätigung der Kenntnis vom Erlöschen des Widerrufsrechts bei digitalen
-// Inhalten (§ 356 Abs. 5 BGB). Verkäufer ist der Anbieter aus dem Impressum,
-// bezahlt wird auf einer Seite von Stripe (Payment Link): ob diese Erklärung
-// hier, im Checkout (als Pflichtfeld am Payment Link) oder in beiden stehen
-// muss und wie sie nachgewiesen wird, klärt der Anwalt.
-export const WAIVER_TEXT_DRAFT =
-  'Ich stimme ausdrücklich zu, dass die Vollversion sofort nach dem Kauf freigeschaltet wird, also vor Ablauf der ' +
-  'Widerrufsfrist. Mir ist bekannt, dass ich damit mein Widerrufsrecht verliere.'
+// Inhalten: § 356 Abs. 6 Nr. 2 Buchst. b und c BGB (Zählung seit 19.06.2026).
+// Der Wortlaut ist Fassung 1 („wz1“ in lib/fullVersion.js, CONSENT_VERSION):
+// wer ihn ändert, zählt dort weiter.
+export const WAIVER_TEXT =
+  'Ich stimme ausdrücklich zu, dass ihr vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags beginnt ' +
+  '(sofortige Freischaltung). Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung mein ' +
+  'Widerrufsrecht verliere.'
 
 const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
 const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, color:'var(--text-secondary)' }
@@ -69,7 +76,9 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
   const buy = () => {
     if (!agreed || !shopOpen) return
-    window.open(FULL_VERSION_CONFIG.checkoutUrl, '_blank', 'noopener,noreferrer')
+    // with the reference of the consent just given (lib/fullVersion.js)
+    const url = checkoutUrlWithConsent(FULL_VERSION_CONFIG.checkoutUrl)
+    if (url) window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -139,16 +148,24 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               <label style={{ display:'flex', gap:10, alignItems:'flex-start', cursor:'pointer' }}>
                 <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
                   style={{ width:24, height:24, marginTop:2, flexShrink:0, accentColor:'var(--px-wood)' }} />
-                <span style={{ ...SMALL, color:'var(--px-ink)' }}>
-                  {WAIVER_TEXT_DRAFT}{import.meta.env.DEV ? ' [Entwurf, vom Anwalt zu prüfen]' : ''}
-                </span>
+                <span style={{ ...SMALL, color:'var(--px-ink)' }}>{WAIVER_TEXT}</span>
               </label>
+              {/* what is bought and what it costs in all, right above the button */}
+              <div id="fv-buy-what" data-buy-summary style={{ ...SMALL, color:'var(--px-ink)' }}>
+                Tolubi-Vollversion: alle Spiele, einmalig {FULL_VERSION_CONFIG.price} inkl. MwSt., kein Abo, keine weiteren Kosten
+              </div>
+              <div id="fv-buy-terms" style={{ ...SMALL, color:'var(--px-ink)' }}>
+                Es gelten die{' '}
+                <a href={`${import.meta.env.BASE_URL}agb.html`} onClick={openLegal} style={{ color:'var(--px-ink)', fontWeight:700 }}>AGB und Kundeninformationen</a>
+                {' '}mit der Widerrufsbelehrung.
+              </div>
               <button className="px-btn px-btn--gold px-btn--md" onClick={buy} disabled={!agreed}
-                aria-describedby="fv-buy-note" style={{ alignSelf:'flex-start' }}>
-                Vollversion kaufen
+                aria-describedby="fv-buy-what fv-buy-terms fv-buy-note" style={{ alignSelf:'flex-start' }}>
+                Jetzt kaufen
               </button>
               <div id="fv-buy-note" style={SMALL}>
                 Verkäufer ist der Anbieter von Tolubi (siehe Impressum). Bezahlt wird in einem neuen Fenster auf einer Seite des Zahlungsdienstes Stripe.
+                Deine verbindliche Bestellung gibst du erst dort mit dem Bezahlen-Knopf ab.
                 Den Code bekommst du danach von uns per E-Mail; kommst du nach dem Bezahlen zu Tolubi zurück, wird dieses Gerät gleich freigeschaltet.
               </div>
             </div>

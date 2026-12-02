@@ -1255,6 +1255,59 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
   await page.context().close()
 }
 
+// 12. "Vertrag widerrufen" (§ 356a BGB), without the parent gate: on the
+// smallest phone the welcome screen still fits with its second line of
+// legal links; the AGB open inside the app, their link to the withdrawal
+// page opens that page itself, and its form is really sent by the browser
+// (answered here in place of the server) with nothing but the three fields.
+{
+  const where = 'Vertrag widerrufen'
+  const page = await newPage([320, 568])
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    const r = await page.evaluate(() => {
+      const cta = [...document.querySelectorAll('button')].find(b => /Los geht/.test(b.textContent)).getBoundingClientRect()
+      const nav = document.querySelector('nav[aria-label="Rechtliches"]').getBoundingClientRect()
+      return { scroll: document.documentElement.scrollHeight - innerHeight, nav: Math.round(nav.bottom - innerHeight), over: Math.round(cta.bottom - nav.top) }
+    })
+    if (r.scroll > 1 || r.nav > 0 || r.over > 0) problems.push(`${where}: the welcome screen does not fit at 320×568 (${JSON.stringify(r)})`)
+    await check(page, `${where}, welcome`)
+    await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('AGB', { exact: true }).click(); await page.waitForTimeout(1200)
+    const shown = await page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
+    if (shown !== 'agb.html:AGB und Kundeninformationen') problems.push(`${where}: the AGB not shown in the app (${shown}, ${page.url()})`)
+    await page.locator('[data-legal]').locator('a', { hasText: 'Vertrag widerrufen' }).click(); await page.waitForTimeout(1200)
+    if (!/\/widerruf\.html$/.test(page.url())) problems.push(`${where}: the link in the AGB did not open the page itself (${page.url()})`)
+    const f = await page.evaluate(() => ({
+      fields: [...document.querySelectorAll('form input')].map(i => `${i.type}:${i.name}`), scripts: document.scripts.length,
+      buttons: [...document.querySelectorAll('button')].map(b => b.textContent), wide: document.documentElement.scrollWidth - innerWidth,
+      low: [...document.querySelectorAll('form input:not([type=hidden]), form button')].filter(e => e.getBoundingClientRect().height < 44).length,
+    }))
+    if (f.fields.join() !== 'hidden:app,text:name,text:contract,email:email') problems.push(`${where}: the form asks for ${f.fields.join()}`)
+    if (f.buttons.join() !== 'Widerruf bestätigen') problems.push(`${where}: the button says "${f.buttons.join()}"`)
+    if (f.scripts) problems.push(`${where}: the page has a script`)
+    if (f.wide > 1 || f.low) problems.push(`${where}: the form does not fit a phone (${JSON.stringify(f)})`)
+    let sent = null
+    await page.route('**/api/widerruf', async route => {
+      sent = { method: route.request().method(), body: route.request().postData() ?? '' }
+      await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Eingang</title><p>Eingang bestätigt</p>' })
+    })
+    await page.locator('#w-name').fill('Erika Mustermann')
+    await page.locator('#w-email').fill('erika@example.org')
+    await page.getByRole('button', { name: 'Widerruf bestätigen', exact: true }).click(); await page.waitForTimeout(1000)
+    const got = sent ? Object.fromEntries(new URLSearchParams(sent.body)) : null
+    if (!sent || sent.method !== 'POST' || Object.keys(got).join() !== 'app,name,contract,email' || got.app !== 'tolubi' || got.name !== 'Erika Mustermann' || got.email !== 'erika@example.org')
+      problems.push(`${where}: the form was not sent as expected (${JSON.stringify(sent)})`)
+    // straight from the welcome screen, and back
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await page.getByRole('link', { name: 'Vertrag widerrufen', exact: true }).click(); await page.waitForTimeout(1200)
+    if (!/\/widerruf\.html$/.test(page.url())) problems.push(`${where}: the link on the welcome screen led to ${page.url()}`)
+    await page.getByRole('link', { name: '← Zurück zu Tolubi' }).first().click(); await page.waitForTimeout(1500)
+    if (!(await page.getByRole('button', { name: /Los geht/ }).count())) problems.push(`${where}: "Zurück zu Tolubi" did not lead back into the app (${page.url()})`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
 await browser.close()
 if (problems.length) {
   console.error(`${problems.length} problem(s):\n- ` + problems.join('\n- '))

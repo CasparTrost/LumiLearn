@@ -20,11 +20,15 @@ import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { openLegal } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
 
-// The pages Impressum, Datenschutz and Lizenzen (public/*.html), next to the
-// app; tapped here they open inside the app over the parent area (LegalView)
+// The pages Impressum, Datenschutz, AGB and Lizenzen (public/*.html), next
+// to the app; tapped here they open inside the app over the parent area
+// (LegalView). "Vertrag widerrufen" is a page with a form the browser has to
+// send (§ 356a BGB): its link opens the page itself.
 const LEGAL = [
   ['impressum.html', 'Impressum'],
   ['datenschutz.html', 'Datenschutzerklärung'],
+  ['agb.html', 'AGB und Kundeninformationen'],
+  ['widerruf.html', 'Vertrag widerrufen'],
   ['lizenzen.html', 'Lizenzen (Schriften und Programmteile)'],
 ]
 const legalHref = f => `${import.meta.env.BASE_URL}${f}`
@@ -548,6 +552,11 @@ export default function ParentScreen({ onClose, focus = null }) {
               ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'
               : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
           </div>
+          {paywallOn() && (
+            <div style={{ ...SMALL, marginBottom:10 }}>
+              Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.
+            </div>
+          )}
           <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {LEGAL.map(([file, label]) => (
               <a key={file} href={legalHref(file)} onClick={openLegal} className="px-btn px-btn--parch px-btn--sm"

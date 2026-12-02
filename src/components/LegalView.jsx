@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 
 /**
- * Impressum, Datenschutz and Lizenzen inside the app.
+ * Impressum, Datenschutz, Lizenzen and the AGB inside the app.
  *
  * The pages are plain files next to the app (public/*.html). Opened as a
  * page they left the app: their "Zurück zu Tolubi" starts the app afresh, on
@@ -20,18 +20,30 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
  * real links: with a modifier key, or if the page cannot be fetched, the
  * browser opens the page as before. Links between the pages stay inside
  * the view; links to other sites open outside the app.
+ *
+ * Not "Vertrag widerrufen" (widerruf.html): its form has to be sent by the
+ * browser to the app's server (§ 356a BGB), and the app's own
+ * Content-Security-Policy allows no form (build/csp.js; the page has its
+ * own). A link to it is an ordinary link everywhere, also in a page shown
+ * here: the browser opens the page itself, and its "Zurück zu Tolubi" leads
+ * back.
  */
 
 const BASE = import.meta.env.BASE_URL
-const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html']
-const pageOf = href => {
+/** The pages shown inside the app. */
+export const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html']
+/** The pages the browser opens itself (a form that is really sent). */
+export const OWN_PAGES = ['widerruf.html']
+/** The file name of a link to one of `pages` on the app's own server, or null. */
+export function legalFile(href, pages = PAGES, here = window.location) {
   try {
-    const u = new URL(href, window.location.href)
-    if (u.origin !== window.location.origin) return null
+    const u = new URL(href, here.href)
+    if (u.origin !== here.origin) return null
     const file = u.pathname.split('/').pop()
-    return PAGES.includes(file) ? file : null
+    return pages.includes(file) ? file : null
   } catch { return null }
 }
+const pageOf = href => legalFile(href)
 
 let show = null
 let openViews = 0
@@ -58,6 +70,14 @@ export function LegalHost() {
   const [file, setFile] = useState(null)
   useEffect(() => {
     show = setFile
+    // The view's history entry (below) outlives a reload, and the way to a
+    // page of its own and back with the browser's back button: with it left
+    // over, the next view would add no entry and, closed, step back out of
+    // the app.
+    if (!openViews && window.history.state?.legal) {
+      const { legal: _legal, ...rest } = window.history.state
+      window.history.replaceState(rest, '')
+    }
     return () => { if (show === setFile) show = null }
   }, [])
   return file ? <LegalView file={file} onGo={setFile} onClose={() => setFile(null)} /> : null
@@ -97,7 +117,12 @@ function LegalView({ file, onGo, onClose }) {
       if (!main) throw new Error('no main')
       main.querySelectorAll('a.back').forEach(a => a.remove())
       main.querySelectorAll('a[href]').forEach(a => {
-        if (!pageOf(a.getAttribute('href')) && /^https?:/i.test(a.getAttribute('href'))) {
+        const to = a.getAttribute('href')
+        const own = legalFile(to, OWN_PAGES)
+        // a page of its own: the address in full, whatever address the app
+        // itself was opened with; the click is left to the browser (below)
+        if (own) a.setAttribute('href', `${BASE}${own}`)
+        else if (!pageOf(to) && /^https?:/i.test(to)) {
           a.target = '_blank'; a.rel = 'noopener noreferrer'
         }
       })
@@ -122,6 +147,8 @@ function LegalView({ file, onGo, onClose }) {
     const onClick = e => {
       const a = e.composedPath().find(n => n.tagName === 'A')
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      // only the pages shown here; every other link (widerruf.html, mailto:,
+      // another site) is the browser's
       const next = pageOf(a.getAttribute('href'))
       if (next) { e.preventDefault(); onGo(next) }
     }

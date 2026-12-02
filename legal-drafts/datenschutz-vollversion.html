@@ -35,14 +35,19 @@
       Löschfrist festlegen.
    e) Die Rechtsgrundlagen (Art. 6 Abs. 1 lit. b, c, f DSGVO) so wie unten
       angenommen.
+   h) Widerrufsformular (public/widerruf.html → /api/widerruf): Empfänger
+      (derselbe Dienst bei Google wie der Lizenzserver, die
+      Eingangsbestätigung über das Postfach des Anbieters) und Speicherdauer
+      wie bei den Kaufdaten, siehe a), b), d) und f).
    f) Versand der Code-E-Mail über das Postfach des Anbieters (derselbe
       E-Mail-Anbieter wie bei den anderen Angeboten der GbR): Empfänger und
       Auftragsverarbeitung benennen.
-   g) Nicht Datenschutz, aber für denselben Termin: Widerrufsbelehrung,
-      Zustimmung zum sofortigen Beginn (§ 356 Abs. 5 BGB; Entwurfstext in
-      src/components/FullVersionPanel.jsx, WAIVER_TEXT_DRAFT), Pflichtangaben
-      im Checkout (§ 312j BGB), Bestätigung auf dauerhaftem Datenträger
-      (§ 312f BGB), AGB bzw. Kaufbedingungen, Umsatzsteuer. Im Impressum von
+   g) Nicht Datenschutz, aber für denselben Termin: Widerrufsbelehrung und
+      AGB (public/agb.html), elektronische Widerrufsfunktion
+      (public/widerruf.html, § 356a BGB), Zustimmung zum sofortigen Beginn
+      (§ 356 Abs. 6 Nr. 2 BGB; Text in src/components/FullVersionPanel.jsx,
+      WAIVER_TEXT), Pflichtangaben im Checkout (§ 312j BGB), Bestätigung auf
+      dauerhaftem Datenträger (§ 312f BGB), Umsatzsteuer. Im Impressum von
       Tolubi fehlt außerdem die Umsatzsteuer-ID, die das Impressum des anderen
       Angebots der GbR nennt, und die Anschriften der beiden Impressen
       unterscheiden sich in einer Zeile: abgleichen.
@@ -77,7 +82,7 @@ Codes der Vollversion gilt Abschnitt 7.
 
 <h3>Bezahlung über Stripe</h3>
 <p>
-  Der Kauf findet nicht in der App statt. „Vollversion kaufen“ öffnet in einem neuen Fenster eine Bezahlseite von
+  Der Kauf findet nicht in der App statt. „Jetzt kaufen“ öffnet in einem neuen Fenster eine Bezahlseite von
   <strong>Stripe</strong>. Zahlungsdienstleister ist die Stripe Payments Europe, Limited, 1 Grand Canal Street Lower,
   Grand Canal Dock, Dublin, D02 H210, Irland. Die App selbst lädt nichts von Stripe und schickt nichts dorthin; Stripe
   erhält erst Daten, wenn du die Bezahlseite öffnest.
@@ -132,6 +137,15 @@ Codes der Vollversion gilt Abschnitt 7.
     E-Mail-Adresse, gesetzliche Aufbewahrungsfristen.] Den Code auf dem Gerät löschst du im Elternbereich mit „Code auf
     diesem Gerät entfernen“ oder mit „Alle Daten auf diesem Gerät löschen“.</li>
 </ul>
+
+<h3>Vertrag widerrufen</h3>
+<p>
+  Unter <a href="widerruf.html">Vertrag widerrufen</a> kannst du den Kauf online widerrufen. Das Formular sendet deinen
+  Namen, deine Angaben zum Vertrag und deine E-Mail-Adresse an unseren Server. Wir verwenden sie, um den Widerruf
+  festzuhalten und zu bearbeiten und dir sofort die Eingangsbestätigung zu schicken, zu der wir verpflichtet sind
+  (Art. 6 Abs. 1 lit. c und lit. b DSGVO). Gespeichert werden sie zusammen mit den Unterlagen zum Kauf und so lange wie
+  diese. [Vom Anwalt zu ergänzen: Empfänger und Speicherdauer wie oben beim Code.]
+</p>
 
 <!-- 6. Im bisherigen Abschnitt 7 "Was es nicht gibt" (dann 8): "Keine Käufe in der App." wird zu -->
 <li>Keine Käufe für Kinder: Das Kind sieht keine Preise und kann nichts kaufen. Die Vollversion kaufen Eltern

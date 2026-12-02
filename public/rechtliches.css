@@ -1,5 +1,5 @@
-/* The pages Impressum, Datenschutz and Lizenzen: plain pages next to the
-   app, in its fonts and colours (src/index.css, src/styles/pixel.css).
+/* The pages Impressum, Datenschutz, Lizenzen, AGB and "Vertrag widerrufen":
+   plain pages next to the app, in its fonts and colours (src/index.css, src/styles/pixel.css).
    The app shows the same pages inside itself, in a shadow root
    (src/components/LegalView.jsx): there :host stands for :root and body. */
 :root, :host {
@@ -41,6 +41,13 @@ main { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
   background: var(--gold); border: 3px solid var(--ink); border-radius: 10px;
   box-shadow: 0 3px 0 var(--ink);
 }
+/* the same as a button (the form on widerruf.html): a button brings its own
+   look and does not inherit the type */
+button.back {
+  -webkit-appearance: none; appearance: none;
+  line-height: inherit; cursor: pointer; margin: 16px 0 4px;
+}
+button.back:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .back:focus-visible, a:focus-visible { outline: 3px solid var(--wood); outline-offset: 2px; }
 h1, h2, h3 { font-family: 'Fredoka', 'Nunito', sans-serif; color: var(--ink); line-height: 1.2; }
 h1 { font-size: 30px; margin: 8px 0 4px; }
@@ -56,6 +63,22 @@ a { color: var(--wood); }
 }
 .card > h2:first-child { margin-top: 4px; }
 .stand { color: var(--muted); font-size: 15px; }
+/* A form (widerruf.html), as the app's parchment inputs (the parent area's
+   code field): each label a line of its own, the field below it, the full
+   width, high enough for a finger. Works without any script. */
+.formular label {
+  display: block; margin: 14px 0 4px;
+  font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; font-size: 17px; color: var(--ink);
+}
+.formular label:first-of-type { margin-top: 4px; }
+.formular .stand { margin: 0 0 6px; }
+.formular input:not([type="hidden"]) {
+  display: block; width: 100%; min-height: 44px; margin: 0; padding: 8px 10px;
+  font-family: 'Fredoka', 'Nunito', sans-serif; font-size: 16px; line-height: 1.3; color: var(--ink);
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 8px;
+  -webkit-appearance: none; appearance: none;
+}
+.formular input:focus-visible { outline: 3px solid var(--wood); outline-offset: 2px; }
 /* what the operator still has to fill in before the page goes live */
 .todo { background: #ffe3c2; border: 2px dashed #a02c1f; border-radius: 4px; padding: 0 4px; font-weight: 700; }
 .table-wrap { overflow-x: auto; }

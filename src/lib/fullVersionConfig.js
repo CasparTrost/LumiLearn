@@ -9,8 +9,10 @@
  * payment runs through Stripe:
  *
  *   1. Shop: one Stripe Payment Link (a hosted checkout page; no Stripe
- *      script and no Stripe request in the app). "Vollversion kaufen" in the
- *      parent area opens it in a new window.                    → checkoutUrl
+ *      script and no Stripe request in the app). "Jetzt kaufen" in the
+ *      parent area opens it in a new window, with the reference of the
+ *      consent to the immediate start as ?client_reference_id=wz1_…
+ *      (lib/fullVersion.js checkoutUrlWithConsent).              → checkoutUrl
  *      On the link, in the Stripe dashboard:
  *        - one-time price 9,99 € incl. VAT
  *        - metadata  app = tolubi,  kind = full_version  (this is how the
@@ -48,7 +50,9 @@
  * answer; the Payment Link exists (checkoutUrl below); the
  * Datenschutzerklärung has its section on Stripe and the licence check
  * (draft: legal-drafts/datenschutz-vollversion.html, reviewed by a lawyer);
- * then paywall: true.
+ * the AGB (public/agb.html) have their telephone number and the withdrawal
+ * form (public/widerruf.html) is answered at /api/widerruf; then
+ * paywall: true.
  */
 export const FULL_VERSION_CONFIG = {
   // The paywall itself. false: every game is open for every child, no

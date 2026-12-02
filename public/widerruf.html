@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8A4F22" />
+  <title>Vertrag widerrufen · Tolubi</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="rechtliches.css" />
+</head>
+<body>
+<!--
+  Die elektronische Widerrufsfunktion nach § 356a BGB (seit 19.06.2026).
+
+  Was das Gesetz verlangt und diese Seite deshalb einhält:
+  - erreichbar ohne Elternbereich und ohne Anmeldung, von jeder Seite aus
+    über den Verweis „Vertrag widerrufen“
+  - abgefragt werden NUR: Name, Angaben zur Identifizierung des Vertrags und
+    die E-Mail-Adresse für die Eingangsbestätigung. Kein Grund, keine
+    weiteren Pflichtfelder.
+  - die Schaltfläche, die die Erklärung abgibt, heißt „Widerruf bestätigen“
+    und nichts anderes
+  - danach geht unverzüglich eine Eingangsbestätigung per E-Mail hinaus, mit
+    dem Inhalt der Erklärung sowie Datum und Uhrzeit des Eingangs. Das macht
+    der Dienst hinter /api/widerruf (Cloud Function withdrawalRequest im
+    Projekt training-optimizer), nicht diese Seite.
+  Die Seite kommt ohne Skript aus: ein gewöhnliches Formular, das der Browser
+  absendet. Deshalb erlaubt ihre Content-Security-Policy form-action 'self'.
+-->
+<main>
+  <a class="back" href="./">← Zurück zu Tolubi</a>
+
+  <h1>Vertrag widerrufen</h1>
+  <p class="stand">für den Kauf der Tolubi-Vollversion</p>
+
+  <p>
+    Hier können Sie den Kauf der Tolubi-Vollversion widerrufen. Sie müssen keinen Grund angeben. Nach dem
+    Absenden erhalten Sie sofort eine E-Mail, die den Eingang Ihrer Erklärung mit Datum und Uhrzeit bestätigt.
+    Wann ein Widerrufsrecht besteht, steht in den <a href="agb.html">AGB und Kundeninformationen</a>.
+  </p>
+
+  <form class="card formular" method="post" action="/api/widerruf" accept-charset="UTF-8">
+    <input type="hidden" name="app" value="tolubi" />
+
+    <label for="w-name">Ihr Name</label>
+    <input id="w-name" name="name" type="text" required maxlength="120" autocomplete="name" />
+
+    <label for="w-vertrag">Welcher Vertrag?</label>
+    <p class="stand" id="w-vertrag-hilfe">
+      Damit wir den Kauf finden: die E-Mail-Adresse, die Sie beim Bezahlen angegeben haben, und wenn möglich das
+      Kaufdatum.
+    </p>
+    <input id="w-vertrag" name="contract" type="text" required maxlength="300" aria-describedby="w-vertrag-hilfe"
+      value="Tolubi-Vollversion, gekauft mit der E-Mail-Adresse " />
+
+    <label for="w-email">E-Mail-Adresse für die Eingangsbestätigung</label>
+    <input id="w-email" name="email" type="email" required maxlength="254" autocomplete="email" />
+
+    <button class="back" type="submit">Widerruf bestätigen</button>
+  </form>
+
+  <p>
+    Sie können den Widerruf auch per E-Mail an
+    <a href="mailto:info@brozillattv.de">info@brozillattv.de</a> oder per Brief erklären; die Anschrift steht im
+    <a href="impressum.html">Impressum</a>.
+  </p>
+
+  <a class="back" href="./">← Zurück zu Tolubi</a>
+</main>
+</body>
+</html>
