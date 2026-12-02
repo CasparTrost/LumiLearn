@@ -29,7 +29,7 @@
  *   POST {licenseApi}/deactivate  license_key, instance_id   → { deactivated, error, license_key, meta }
  *   POST {licenseApi}/claim       session_id                 → { license_key }
  * license_key.status: active | disabled (a full refund disables it).
- * A code works on up to five devices.
+ * A code works on up to three devices.
  *
  * All of this only while the paywall is on (paywallOn below). Off, every
  * game is open, as if every device had the full version, and the licence

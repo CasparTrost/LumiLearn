@@ -65,7 +65,7 @@ describe('the pages AGB and Vertrag widerrufen', () => {
 
   it('the AGB name the price the parent area names', () => {
     expect(visible(agb)).toContain(`einmalig ${FULL_VERSION_CONFIG.price}`)
-    expect(visible(agb)).toContain('bis zu 5 Geräte')
+    expect(visible(agb)).toContain('bis zu 3 Geräte')
   })
 
   it('the withdrawal page is one plain form, sent by the browser to /api/widerruf', () => {

@@ -360,7 +360,7 @@ describe('back from the checkout (?kauf=cs_…)', () => {
     const down = vi.fn(async () => { throw new TypeError('Failed to fetch') })
     expect(await completeCheckout(SESSION, { fetchImpl: down, ...noWait })).toEqual({ ok: false, reason: 'network' })
     expect(down).toHaveBeenCalledTimes(1)
-    // the code is there, but its five devices are used up
+    // the code is there, but its three devices are used up
     const full = server([[200, { license_key: KEY }]], [400, { activated: false, error: 'This license key has reached the activation limit.' }])
     expect(await completeCheckout(SESSION, { fetchImpl: full.fetchImpl, ...noWait })).toEqual({ ok: false, reason: 'limit' })
     // a result that is not an entitlement changes nothing in the app

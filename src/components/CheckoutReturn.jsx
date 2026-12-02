@@ -31,7 +31,7 @@ export default function CheckoutReturn() {
   const [note, setNote] = useState(sessionId ? { busy: true } : null)   // { busy } | { ok, text }
   const had = useRef(hasCode(state.fullVersion))
   // once per page load: React's StrictMode runs an effect twice in a dev
-  // build, and two activations would use up two of the code's five devices
+  // build, and two activations would use up two of the code's three devices
   const started = useRef(false)
   const close = () => setNote(null)
   const ref = useFocusTrap(!!note, { onEscape: close })

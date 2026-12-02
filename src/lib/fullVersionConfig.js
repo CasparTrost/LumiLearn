@@ -25,7 +25,7 @@
  *   2. Licence server: our own. A function in the operator's Firebase
  *      project (repository training-optimizer: functions/lib/tolubiLicense.js,
  *      set-up steps in its LEGAL_TODO.md item 5a) makes a code
- *      (TOLUBI-XXXX-XXXX-XXXX-XXXX, up to five devices) for every paid
+ *      (TOLUBI-XXXX-XXXX-XXXX-XXXX, up to three devices) for every paid
  *      checkout, sends it by e-mail and answers the app's checks:
  *        POST {licenseApi}/activate | /validate | /deactivate | /claim
  *
