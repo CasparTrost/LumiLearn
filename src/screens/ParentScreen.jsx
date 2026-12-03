@@ -19,6 +19,7 @@ import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { openLegal } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
+import '../styles/parent.css'
 
 // The pages Impressum, Datenschutz, AGB and Lizenzen (public/*.html), next
 // to the app; tapped here they open inside the app over the parent area
@@ -33,17 +34,33 @@ const LEGAL = [
 ]
 const legalHref = f => `${import.meta.env.BASE_URL}${f}`
 
+/**
+ * The parts of the parent area, one tab each. It used to be one long page
+ * (children, full version, report, settings, 24 games, PIN, backup, error
+ * log, resets, legal: some 9000 px on a phone); now every setting is at
+ * most two taps away: the tab, then the thing itself (or its fold).
+ * `short` is the label with soft hyphens, for the narrow tabs of a phone;
+ * "Vollversion" only with the paywall on (nothing about buying without it).
+ */
+export const AREAS = [
+  { id: 'kids',     icon: '🧒', label: 'Kinder' },
+  { id: 'games',    icon: '🎮', label: 'Spiele' },
+  { id: 'settings', icon: '⚙️', label: 'Einstellungen', short: 'Einstel\u00adlungen' },
+  { id: 'full',     icon: '⭐', label: 'Vollversion', short: 'Voll\u00adversion', paywall: true },
+  { id: 'data',     icon: '💾', label: 'Daten & Recht' },
+]
+export const shownAreas = () => AREAS.filter(a => !a.paywall || paywallOn())
+
 // ── Styles of the parent area: pixel panels, ink text, ≥4.5:1 contrast ──
-const H2 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:'0 0 10px' }
+const H3 = { fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', margin:0, display:'flex', alignItems:'center', gap:8 }
 const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, color:'var(--text-secondary)' }
-const SECTION = { padding:'16px 14px', marginBottom:14 }
+const INK = { ...SMALL, color:'var(--px-ink)' }
 const INPUT = {
-  padding:'8px 10px', minHeight:44, borderRadius:8, border:'3px solid var(--px-ink)',
+  padding:'8px 10px', minHeight:48, borderRadius:8, border:'3px solid var(--px-ink)',
   background:'var(--px-parch-light)', color:'var(--px-ink)', fontFamily:'var(--font-heading)', fontSize:16,
 }
 
 const minutes = ms => Math.round((ms ?? 0) / 60000)
-const tage = n => n ? `${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge gespielt` : 'gerade keine Serie'
 // todayStr() is for today only; the play log of the last seven days
 function localDate(d) {
   const pad = x => String(x).padStart(2, '0')
@@ -58,17 +75,43 @@ function weekMs(profile) {
   return ms
 }
 
+// ── A part of a tab: a parchment card with an icon, a title and one line
+// of plain language under it ─────────────────────────────────────────────
+function Card({ icon, title, hint, children, danger = false, id }) {
+  const headId = id ? `${id}-title` : undefined
+  return (
+    <section className={`px-panel pa-card${danger ? ' pa-card--danger' : ''}`} aria-labelledby={headId}>
+      {title && <h3 id={headId} style={H3}>{icon && <span aria-hidden="true">{icon}</span>}{title}</h3>}
+      {hint && <p style={{ ...SMALL, margin:'4px 0 0' }}>{hint}</p>}
+      {children && <div style={{ marginTop: title || hint ? 12 : 0 }}>{children}</div>}
+    </section>
+  )
+}
+
+// A fold (native <details>): the summary is a big button-like row
+function Fold({ summary, children, className = '', summaryProps = {}, ...rest }) {
+  return (
+    <details className={`pa-fold ${className}`} {...rest}>
+      <summary className="pa-fold-summary" {...summaryProps}>
+        <span className="pa-chevron" aria-hidden="true">▸</span>
+        {summary}
+      </summary>
+      <div className="pa-fold-body">{children}</div>
+    </details>
+  )
+}
+
 // ── Edit a child's profile (moved here from the children's switcher) ──────
 function EditProfile({ profile, onSave, onCancel }) {
   const [name, setName]     = useState(profile.name)
   const [age, setAge]       = useState(profile.age)
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:10 }}>
+    <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:12 }}>
       <label style={{ display:'flex', flexDirection:'column', gap:4 }}>
         <span style={SMALL}>Name</span>
         <input type="text" value={name} maxLength={20} onChange={e => setName(e.target.value)} style={INPUT} />
       </label>
-      <div>
+      <div role="group" aria-label="Alter">
         <div style={{ ...SMALL, marginBottom:4 }}>Alter</div>
         <div style={{ display:'flex', gap:8 }}>
           {AGES.map(a => (
@@ -87,26 +130,63 @@ function EditProfile({ profile, onSave, onCancel }) {
   )
 }
 
-// focus 'fullversion': opened from a locked game, the parent area goes to
-// its "Vollversion" part once the gate is passed
-export default function ParentScreen({ onClose, focus = null }) {
+// ── Which child the tabs "Kinder" and "Spiele" are about ─────────────────
+function ChildPicker({ overview, viewId, onPick }) {
+  if (overview.length < 2) return null
+  return (
+    <div role="group" aria-label="Kind wählen" className="pa-kids">
+      {overview.map(o => (
+        <button key={o.p.id} className={`px-btn pa-kid ${o.p.id === viewId ? 'px-btn--gold' : 'px-btn--parch'}`}
+          aria-pressed={o.p.id === viewId} onClick={() => onPick(o.p.id)}>
+          <ChildLumi profile={o.p} size={36} />
+          <span style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', minWidth:0 }}>
+            <span className="pa-kid-name">{o.p.name}</span>
+            <span className="pa-kid-sub">heute {o.today} Min.</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Stat({ icon, value, label }) {
+  return (
+    <div className="pa-stat">
+      <span aria-hidden="true" style={{ fontSize:22 }}>{icon}</span>
+      <span style={{ minWidth:0 }}>
+        <span className="pa-stat-value">{value}</span>
+        <span className="pa-stat-label">{label}</span>
+      </span>
+    </div>
+  )
+}
+
+/**
+ * The parent area once the gate is passed: the tabs and their parts.
+ * Exported for the tests (tests/unit/parentArea.test.js), which render it
+ * on its own, tab by tab; ParentScreen puts it over the app.
+ */
+export function ParentArea({ onClose, focus = null, initialTab = null, dialogRef = null }) {
   const { state, dispatch } = useApp()
   const music = useMusic()
   const profiles = Object.values(state.profiles ?? {})
   const [viewId, setViewId] = useState(state.activeProfileId ?? profiles[0]?.id)
-  const view = state.profiles[viewId] ?? profiles[0]
+  const view = state.profiles?.[viewId] ?? profiles[0]
   const progress = view?.progress ?? {}
   const pinIsDefault = !hasOwnPin(state.settings)
-  const [unlocked, setUnlocked] = useState(false)
+  const areas = shownAreas()
+  const [tab, setTab] = useState(() => {
+    const want = initialTab ?? (focus === 'fullversion' ? 'full' : 'kids')
+    return areas.some(a => a.id === want) ? want : 'kids'
+  })
   const [toast, setToast] = useState(null)
   const [confirm, setConfirm] = useState(null)   // { title, text, yesLabel, onYes }
-  const [editingId, setEditingId] = useState(null)
+  const [editing, setEditing] = useState(false)
   // ErrorBoundary.jsx has always written crashes here for "parent panel
   // debugging" per its own comment — nothing ever read it back until now.
   const [errorLog, setErrorLog] = useState(() => {
     try { return JSON.parse(readStore('lumilearn_errors', '[]')) } catch { return [] }
   })
-  const [showErrors, setShowErrors] = useState(false)
   // PIN change state
   const [showPinChange, setShowPinChange] = useState(false)
   const [pinCurrent, setPinCurrent] = useState('')
@@ -115,22 +195,32 @@ export default function ParentScreen({ onClose, focus = null }) {
   const [pinError, setPinError] = useState('')
   const fileRef = useRef(null)
   const fullRef = useRef(null)
-  useEffect(() => {
-    if (unlocked && focus === 'fullversion') setTimeout(() => fullRef.current?.scrollIntoView({ block: 'start' }), 350)
-  }, [unlocked, focus])
+  const bodyRef = useRef(null)
+  const tabRefs = useRef({})
+  // a phone held sideways: the tabs stand on the left (styles/parent.css)
+  const sideways = useSideways()
 
   const toastTimer = useRef(null)
   const showToast = (msg) => { setToast(msg); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(null), 2400) }
   useEffect(() => () => clearTimeout(toastTimer.current), [])
 
-  // PIN gate, then the parent area: Tab stays inside, Escape closes, and the
-  // focus goes back to the ⚙️ button (a confirm on top takes the keys first)
-  const gateRef  = useFocusTrap(!unlocked, { onEscape: onClose })
-  // a phone held sideways: the number pad beside the question, the dialog wide and low
-  const sideways = useSideways()
-  const panelRef = useFocusTrap(unlocked, { onEscape: onClose })
+  // another tab starts at its top
+  const go = (id, { focusTab = false } = {}) => {
+    setTab(id); setEditing(false)
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+    if (focusTab) tabRefs.current[id]?.focus()
+  }
+  // the tabs as one control: arrow keys, Home and End move between them
+  const onTabKey = e => {
+    const i = areas.findIndex(a => a.id === tab)
+    const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: areas.length - 1 }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    go(areas[(next + areas.length) % areas.length].id, { focusTab: true })
+  }
 
   const name = view?.name ?? 'Kind'
+  const pickChild = id => { setViewId(id); setEditing(false) }
 
   // Resetting a game took one tap on a red button next to the level select.
   const resetModule = (id) => setConfirm({
@@ -248,147 +338,104 @@ export default function ParentScreen({ onClose, focus = null }) {
       streak: liveStreak(p.streak),
     }
   }), [state.profiles]) // eslint-disable-line react-hooks/exhaustive-deps
+  const o = overview.find(x => x.p.id === view?.id)
+  const noChild = <Card icon="🧒" title="Noch kein Kind" hint="Ein Kind legst du auf dem Startbildschirm an." />
 
-  if (!unlocked) {
-    return createPortal(
-      // keyed: gate and parent area are different dialogs, not one reused
-      // element (its ref would stay with the gate's focus trap)
-      <div key="gate" className="px-backdrop" onClick={onClose}>
-        <motion.div ref={gateRef} initial={{scale:0.85,y:20}} animate={{scale:1,y:0}}
-          role="dialog" aria-modal="true" aria-label="Elternbereich öffnen"
-          onClick={e => e.stopPropagation()}
-          className="px-panel"
-          style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
-          <Gate sideways={sideways} onUnlock={() => setUnlocked(true)} onCancel={onClose} />
-        </motion.div>
-      </div>,
-      document.body,
-    )
-  }
-
-  return createPortal(
-    <div key="panel" className="px-backdrop" style={{ alignItems:'flex-start', overflowY:'auto', padding:'16px 12px' }}>
-      <motion.div ref={panelRef} initial={{scale:0.95,y:20}} animate={{scale:1,y:0}}
-        role="dialog" aria-modal="true" aria-label="Elternbereich"
-        style={{ width:'100%', maxWidth:640, margin:'0 auto' }}>
-
-        {/* Header */}
-        <div className="px-wood" style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 14px', borderRadius:10, border:'3px solid var(--px-ink)', marginBottom:14 }}>
+  // ── Tab "Kinder": how the child is doing, the learning report, the profile
+  const kidsTab = !view || !o ? noChild : (
+    <>
+      <ChildPicker overview={overview} viewId={view.id} onPick={pickChild} />
+      <section className="px-panel pa-card" aria-label={`So geht es ${o.p.name}`}>
+        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+          <ChildLumi profile={o.p} size={56} />
           <div style={{ flex:1, minWidth:0 }}>
-            <div className="px-title" style={{ fontSize:24 }}>Elternbereich</div>
+            <h3 style={{ ...H3, fontSize:21, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', display:'block' }}>
+              {o.p.name}{o.p.age ? `, ${o.p.age} Jahre` : ''}
+            </h3>
+            <div style={SMALL}>Zuletzt: {o.last}</div>
           </div>
-          <button className="px-btn px-btn--parch px-btn--icon" onClick={onClose} aria-label="Elternbereich schließen">
-            <PxIcon name="close" size={20} color="var(--px-ink)" />
-          </button>
         </div>
-
-        {state._saveFailed && (
-          <div role="alert" className="px-panel" style={{ ...SECTION, background:'#ffe3c2' }}>
-            <div style={H2}>⚠️ Speichern klappt nicht</div>
-            <div style={SMALL}>Der Browser lässt Tolubi gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte unten eine Sicherung herunterladen.</div>
+        <div className="pa-stats">
+          <Stat icon="⏱️" value={`${o.today} Min.`} label={`heute, ${o.gamesToday}\u00a0${o.gamesToday === 1 ? 'Runde' : 'Runden'}`} />
+          <Stat icon="📅" value={`${o.week} Min.`} label="letzte 7 Tage" />
+          <Stat icon="⭐" value={o.stars} label="Sterne" />
+          <Stat icon="🏆" value={`${o.mastered} von ${MODULES.length}`} label="gemeistert" />
+          <Stat icon="🔥" value={o.streak ? `${o.streak} ${o.streak === 1 ? 'Tag' : 'Tage'}` : '–'} label={o.streak ? 'in Folge gespielt' : 'gerade keine Serie'} />
+        </div>
+        {o.struggling.length > 0 && (
+          <div className="pa-note">
+            <span aria-hidden="true">💡</span>
+            <span>Fällt gerade schwer: <strong>{o.struggling.join(', ')}</strong>. Gemeinsam spielen hilft.</span>
           </div>
         )}
-
-        {/* Kinder */}
-        <div className="px-panel" style={SECTION}>
-          <div style={H2}>Kinder</div>
-          <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-            {overview.map(o => (
-              <div key={o.p.id} style={{ border:'3px solid var(--px-ink)', borderRadius:10, padding:'10px 12px', background: o.p.id === viewId ? '#fff1c2' : 'var(--px-parch-light)' }}>
-                <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                  <ChildLumi profile={o.p} size={44} />
-                  <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ fontFamily:'var(--font-heading)', fontSize:19, fontWeight:700, color:'var(--px-ink)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                      {o.p.name}{o.p.age ? `, ${o.p.age} Jahre` : ''}
-                    </div>
-                    <div style={SMALL}>Zuletzt: {o.last}</div>
-                  </div>
-                </div>
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:6, marginTop:8, ...SMALL, color:'var(--px-ink)' }}>
-                  <span>⏱️ Heute {o.today} Min. ({o.gamesToday}&nbsp;{o.gamesToday === 1 ? 'Runde' : 'Runden'})</span>
-                  <span>📅 7 Tage: {o.week} Min.</span>
-                  <span>⭐ {o.stars} Sterne</span>
-                  <span>🏆 {o.mastered} von {MODULES.length} gemeistert</span>
-                  <span>🔥 {tage(o.streak)}</span>
-                  {o.hidden > 0 && <span>🙈 {o.hidden} {o.hidden === 1 ? 'Spiel' : 'Spiele'} ausgeblendet</span>}
-                </div>
-                {o.struggling.length > 0 && (
-                  <div style={{ ...SMALL, marginTop:6 }}>Fällt gerade schwer: {o.struggling.join(', ')}</div>
-                )}
-                {editingId === o.p.id ? (
-                  <EditProfile profile={o.p} onCancel={() => setEditingId(null)}
-                    onSave={data => { dispatch({ type: 'UPDATE_PROFILE', payload: { id: o.p.id, ...data } }); setEditingId(null); showToast('Gespeichert') }} />
-                ) : (
-                  <div style={{ display:'flex', gap:8, marginTop:10, flexWrap:'wrap' }}>
-                    <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setViewId(o.p.id)} aria-pressed={o.p.id === viewId}>🎮 Spiele</button>
-                    <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setEditingId(o.p.id)}>✏️ Bearbeiten</button>
-                    <button className="px-btn px-btn--parch px-btn--sm" onClick={() => deleteProfile(o.p)}>🗑️ Löschen</button>
-                  </div>
-                )}
-              </div>
-            ))}
+        {o.hidden > 0 && (
+          <div className="pa-note pa-note--plain">
+            <span aria-hidden="true">🙈</span>
+            <span style={{ flex:1 }}>{o.hidden} {o.hidden === 1 ? 'Spiel ist' : 'Spiele sind'} ausgeblendet.</span>
+            <button className="px-btn px-btn--parch px-btn--sm" onClick={() => go('games')}>Spiele ansehen</button>
           </div>
-        </div>
+        )}
+      </section>
 
-        {/* Vollversion: what it holds, the price, buying, the code (only with the paywall on) */}
-        <FullVersionPanel ref={fullRef} onToast={showToast} onConfirm={setConfirm} />
-
-        {/* Lernbericht des gewählten Kindes */}
-        {view && <LearningReport profile={view} />}
-
-        {/* Einstellungen */}
-        <div className="px-panel" style={SECTION}>
-          <div style={H2}>Einstellungen</div>
-          <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-            <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🎵 Musik</span>
-              <button className={`px-btn px-btn--sm ${music.enabled ? 'px-btn--green' : 'px-btn--parch'}`} onClick={() => music.setEnabled(!music.enabled)} aria-pressed={music.enabled}>
-                {music.enabled ? 'An' : 'Aus'}
-              </button>
-              <input type="range" min={0} max={0.5} step={0.01} value={music.volume} aria-label="Lautstärke der Musik"
-                onChange={e => music.setVolume(parseFloat(e.target.value))} style={{ flex:1, minWidth:120, height:44, accentColor:'var(--px-wood)' }} />
-            </label>
-            <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>🔊 Tolubis Stimme</span>
-              <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
-                onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} style={{ flex:1, minWidth:120, height:44, accentColor:'var(--px-wood)' }} />
-            </label>
-            <label style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-              <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>⏱️ Spielzeit am Tag</span>
-              <select value={state.settings?.dailyLimitMin ?? 0} style={INPUT}
-                onChange={e => dispatch({ type: 'SET_SETTING', payload: { dailyLimitMin: parseInt(e.target.value, 10) } })}>
-                <option value={0}>ohne Grenze</option>
-                {[15, 20, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m} Minuten</option>)}
-              </select>
-            </label>
-            <div style={SMALL}>Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</div>
-            {ENGLISH_ENABLED && (
-              <label style={{ display:'flex', alignItems:'center', gap:10 }}>
-                <span style={{ ...SMALL, color:'var(--px-ink)', minWidth:130 }}>Sprache</span>
-                <select value={state.language} style={INPUT} onChange={e => dispatch({ type: 'SET_LANGUAGE', payload: e.target.value })}>
-                  <option value="de">Deutsch</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-            )}
-          </div>
-        </div>
-
-        {/* Spiele des gewählten Kindes */}
-        {view && (
-          <div className="px-panel" style={SECTION}>
-            <div style={H2}>Spiele von {name}</div>
-            <div style={{ ...SMALL, marginBottom:10 }}>
-              An oder Aus: ob {name} das Spiel auf der Startseite sieht. Mindestens ein Spiel bleibt an{full ? '' : ', ohne Vollversion ein freies'}.
-              Die Zahl ist das Level, mit dem das Spiel beginnt; Sterne bleiben dabei erhalten. 🔄 setzt ein Spiel ganz zurück.
+      {/* Name, age, starting over, deleting: folded, right under the numbers */}
+      <Fold className="px-panel pa-world" data-profile
+        summary={<>
+          <span aria-hidden="true">✏️</span>
+          <span style={{ flex:1 }}>{name} verwalten</span>
+          <span className="pa-count">Name, Alter, löschen</span>
+        </>}>
+        {editing ? (
+          <EditProfile key={view.id} profile={view} onCancel={() => setEditing(false)}
+            onSave={data => { dispatch({ type: 'UPDATE_PROFILE', payload: { id: view.id, ...data } }); setEditing(false); showToast('Gespeichert') }} />
+        ) : (
+          <button className="px-btn px-btn--parch px-btn--md" onClick={() => setEditing(true)}>✏️ Name und Alter ändern</button>
+        )}
+        {/* Full reset — scoped to one child. RESET_ALL used to be
+            dispatched here, which wipes every profile in the whole family. */}
+        <div className="pa-danger-zone" role="group" aria-label={`${name} zurücksetzen oder löschen`}>
+          <div className="pa-danger-row">
+            <div style={{ flex:'1 1 200px' }}>
+              <div style={{ ...INK, fontWeight:800 }}>{name} zurücksetzen</div>
+              <div style={SMALL}>Fängt bei null an: Spielstände, Sterne, Sticker und Bilder von {name} sind weg. Andere Kinder bleiben.</div>
             </div>
-            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {/* in the worlds and the order of the child's home screen, each under its heading */}
-              {WORLDS.flatMap(w => [
-                <div key={`world-${w.id}`} style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize:16, color:'var(--px-ink)', marginTop: w === WORLDS[0] ? 0 : 6 }}>
-                  {w.emoji} {w.label}
-                </div>,
-                ...sortForAge(MODULES.filter(m => m.world === w.id), view).map(({ id, title }) => {
+            <button className="px-btn px-btn--red px-btn--sm" onClick={resetProfile}>{name} zurücksetzen</button>
+          </div>
+          <div className="pa-danger-row">
+            <div style={{ flex:'1 1 200px' }}>
+              <div style={{ ...INK, fontWeight:800 }}>{name} löschen</div>
+              <div style={SMALL}>Das Profil verschwindet ganz, mit allen Bildern im Mal-Atelier.</div>
+            </div>
+            <button className="px-btn px-btn--red px-btn--sm" onClick={() => deleteProfile(view)}>🗑️ {name} löschen</button>
+          </div>
+        </div>
+      </Fold>
+
+      {/* Lernbericht des gewählten Kindes */}
+      <LearningReport profile={view} />
+    </>
+  )
+
+  // ── Tab "Spiele": on/off per game, by world; level and reset folded away
+  const gamesTab = !view ? noChild : (
+    <>
+      <ChildPicker overview={overview} viewId={view.id} onPick={pickChild} />
+      <Card icon="🎮" title={`Spiele von ${name}`}
+        hint={`Aus heißt: ${name} sieht das Spiel nicht auf der Startseite. Sterne bleiben erhalten. Ein Spiel bleibt immer an${full ? '' : ', ohne Vollversion ein freies'}.`}>
+        <div style={{ ...INK, fontWeight:800 }} aria-live="polite">{shownCount} von {MODULES.length} Spielen an</div>
+      </Card>
+      {/* in the worlds and the order of the child's home screen, each in its fold */}
+      {WORLDS.map(w => {
+        const mods = sortForAge(MODULES.filter(m => m.world === w.id), view)
+        const on = mods.filter(m => !hiddenGames.includes(m.id)).length
+        return (
+          <Fold key={w.id} className="px-panel pa-world" data-world={w.id}
+            summary={<>
+              <span aria-hidden="true">{w.emoji}</span>
+              <span style={{ flex:1 }}>{w.label}</span>
+              <span className="pa-count">{on} von {mods.length} an</span>
+            </>}>
+            <ul className="pa-games">
+              {mods.map(({ id, title }) => {
                 const prog = progress[id]
                 const curLv = prog?.currentLevel ?? 1
                 const maxLv = MAX_LEVELS[id] ?? 10
@@ -399,170 +446,259 @@ export default function ParentScreen({ onClose, focus = null }) {
                 const last = shown && (shownCount <= 1 || lastFree)
                 const needsFull = !full && !isFree(id)
                 return (
-                  // wraps on a phone: switch and name on top, level and reset below
-                  <div key={id} style={{
-                    display:'flex', flexWrap:'wrap', alignItems:'center', gap:8,
-                    padding:'8px 10px', borderRadius:8, border:'2px solid var(--px-parch-dark)',
-                    background: shown ? 'var(--px-parch-light)' : 'var(--px-parch-dark)',
-                  }}>
-                    <button className={`px-btn px-btn--sm ${shown ? 'px-btn--green' : 'px-btn--parch'}`}
-                      role="switch" aria-checked={shown} aria-label={`${title} anzeigen`}
-                      disabled={last} title={last ? (lastFree ? 'Ein freies Spiel bleibt immer an' : 'Ein Spiel bleibt immer an') : undefined}
-                      onClick={() => setGameShown(id, !shown)} style={{ width:64, flexShrink:0 }}>
-                      {shown ? 'An' : 'Aus'}
-                    </button>
-                    <div style={{ flex:'1 1 140px', minWidth:0 }}>
-                      <div style={{ fontFamily:'var(--font-heading)', fontSize:16, fontWeight:700, color:'var(--px-ink)', overflowWrap:'anywhere' }}>
-                        {title}{prog?.completed && hasLevels(id) ? ' 🏆' : ''}
-                      </div>
-                      <div style={{ ...SMALL, fontSize:14, color: shown ? SMALL.color : 'var(--px-ink)' }}>
-                        {shown ? '' : 'Ausgeblendet · '}{needsFull ? 'Vollversion · ' : ''}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
+                  <li key={id} className="pa-game" data-shown={shown}>
+                    <div className="pa-game-main">
+                      <button className={`px-btn pa-switch ${shown ? 'px-btn--green' : 'px-btn--parch'}`}
+                        role="switch" aria-checked={shown} aria-label={`${title} anzeigen`}
+                        disabled={last} title={last ? (lastFree ? 'Ein freies Spiel bleibt immer an' : 'Ein Spiel bleibt immer an') : undefined}
+                        onClick={() => setGameShown(id, !shown)}>
+                        {shown ? 'An' : 'Aus'}
+                      </button>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div className="pa-game-title">{title}{prog?.completed && hasLevels(id) ? ' 🏆' : ''}</div>
+                        <div style={{ ...SMALL, fontSize:14, color: shown ? SMALL.color : 'var(--px-ink)' }}>
+                          {shown ? '' : 'Ausgeblendet · '}{needsFull ? 'Vollversion · ' : ''}{hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
+                        </div>
                       </div>
                     </div>
-                    <div style={{ display:'flex', gap:8, marginLeft:'auto' }}>
-                      {/* numbers only: "Level 1" options squeezed the game's name */}
+                    <Fold className="pa-game-more"
+                      summaryProps={{ 'data-game-details': id, 'aria-label': `${title}: ${hasLevels(id) ? 'Level und ' : ''}Zurücksetzen` }}
+                      summary={<span>{hasLevels(id) ? 'Level' : 'Mehr'}</span>}>
                       {hasLevels(id) && (
-                        <select value={curLv} aria-label={`${title}: Start-Level`} title="Start-Level"
-                          onChange={e => setModuleLevel(id, parseInt(e.target.value, 10))} style={{ ...INPUT, minHeight:44, width:64 }}>
-                          {Array.from({length: maxLv}, (_,i) => i+1).map(l => (
-                            <option key={l} value={l}>{l}</option>
-                          ))}
-                        </select>
+                        <label className="pa-level">
+                          <span style={INK}>Startet bei Level</span>
+                          {/* numbers only: "Level 1" options squeezed the game's name */}
+                          <select value={curLv} aria-label={`${title}: Start-Level`}
+                            onChange={e => setModuleLevel(id, parseInt(e.target.value, 10))} style={{ ...INPUT, width:76 }}>
+                            {Array.from({length: maxLv}, (_,i) => i+1).map(l => (
+                              <option key={l} value={l}>{l}</option>
+                            ))}
+                          </select>
+                          <span style={{ ...SMALL, flexBasis:'100%' }}>Sterne bleiben dabei erhalten.</span>
+                        </label>
                       )}
                       <button className="px-btn px-btn--parch px-btn--sm" onClick={() => resetModule(id)} aria-label={`${title} zurücksetzen`}>
-                        🔄
+                        🔄 Spiel zurücksetzen
                       </button>
-                    </div>
-                  </div>
+                    </Fold>
+                  </li>
                 )
-              })])}
-            </div>
-          </div>
-        )}
+              })}
+            </ul>
+          </Fold>
+        )
+      })}
+    </>
+  )
 
-        {/* PIN ändern */}
-        <div className="px-panel" style={SECTION}>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10 }}>
-            <div style={{ ...H2, margin:0 }}>🔑 PIN {pinIsDefault ? 'festlegen' : 'ändern'}</div>
-            <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setShowPinChange(v => !v); setPinError('') }}>
-              {showPinChange ? 'Abbrechen' : pinIsDefault ? 'Festlegen' : 'Ändern'}
+  // ── Tab "Einstellungen": for every child on this device ─────────────────
+  const limit = state.settings?.dailyLimitMin ?? 0
+  const settingsTab = (
+    <>
+      <Card id="pa-sound" icon="🔊" title="Ton" hint="Gilt für alle Kinder auf diesem Gerät.">
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          <div className="pa-row">
+            <span className="pa-row-label">🎵 Musik</span>
+            <button className={`px-btn px-btn--sm pa-switch ${music.enabled ? 'px-btn--green' : 'px-btn--parch'}`}
+              role="switch" aria-checked={music.enabled} aria-label="Musik" onClick={() => music.setEnabled(!music.enabled)}>
+              {music.enabled ? 'An' : 'Aus'}
             </button>
+            <input type="range" min={0} max={0.5} step={0.01} value={music.volume} aria-label="Lautstärke der Musik"
+              onChange={e => music.setVolume(parseFloat(e.target.value))} className="pa-range" />
           </div>
-          <AnimatePresence>
-            {showPinChange && (
-              <motion.div initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} style={{ overflow:'hidden' }}>
-                <div style={{ display:'flex', flexDirection:'column', gap:10, marginTop:12 }}>
-                  {[
-                    ...(pinIsDefault ? [] : [{ label:'Aktuelle PIN', value:pinCurrent, setter:setPinCurrent }]),
-                    { label:'Neue PIN (4 Ziffern)', value:pinNew, setter:setPinNew },
-                    { label:'Neue PIN wiederholen', value:pinRepeat, setter:setPinRepeat },
-                  ].map(({ label, value, setter }) => (
-                    <label key={label} style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                      <span style={SMALL}>{label}</span>
-                      <input type="password" inputMode="numeric" value={value} maxLength={4}
-                        onChange={e => setter(e.target.value.replace(/\D/g,'').slice(0,4))}
-                        style={{ ...INPUT, letterSpacing:8, fontSize:20 }} />
-                    </label>
-                  ))}
-                  {pinError && <div role="alert" style={{ ...SMALL, color:'#a02c1f' }}>⚠️ {pinError}</div>}
-                  <button className="px-btn px-btn--green px-btn--md" onClick={handlePinChange}>
-                    PIN speichern
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Sicherung */}
-        <div className="px-panel" style={SECTION}>
-          <div style={H2}>💾 Sicherung</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät. Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.</div>
-          <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
-            <button className="px-btn px-btn--parch px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
-            <button className="px-btn px-btn--parch px-btn--sm" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden
-              onChange={e => { importSave(e.target.files?.[0]); e.target.value = '' }} />
+          <div className="pa-row">
+            <span className="pa-row-label">🗣️ Tolubis Stimme</span>
+            <span style={SMALL} aria-hidden="true">leise</span>
+            <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
+              onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} className="pa-range" />
+            <span style={SMALL} aria-hidden="true">laut</span>
           </div>
         </div>
-
-        {/* Error log — collected by ErrorBoundary.jsx whenever a game
-            crashes, previously never surfaced anywhere. */}
-        <div className="px-panel" style={SECTION}>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10 }}>
-            <div style={{ ...H2, margin:0, display:'flex', alignItems:'center', gap:8 }}>
-              🐞 Fehler-Log
-              {errorLog.length > 0 && <span className="px-chip" style={{ fontSize:14, minHeight:28 }}>{errorLog.length}</span>}
-            </div>
-            <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setShowErrors(v => !v)}>
-              {showErrors ? 'Verbergen' : 'Anzeigen'}
+      </Card>
+      <Card id="pa-time" icon="⏱️" title="Spielzeit am Tag"
+        hint="Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.">
+        <div role="radiogroup" aria-label="Spielzeit am Tag" className="pa-chips">
+          {[0, 15, 20, 30, 45, 60, 90].map(m => (
+            <button key={m} role="radio" aria-checked={limit === m}
+              className={`px-btn px-btn--sm ${limit === m ? 'px-btn--gold' : 'px-btn--parch'}`}
+              onClick={() => dispatch({ type: 'SET_SETTING', payload: { dailyLimitMin: m } })}>
+              {m ? `${m} Min.` : 'ohne Grenze'}
             </button>
-          </div>
-          {showErrors && (
-            errorLog.length === 0 ? (
-              <div style={{ ...SMALL, marginTop:10 }}>Keine Fehler aufgezeichnet.</div>
-            ) : (
-              <>
-                <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:280, overflowY:'auto', marginTop:10 }}>
-                  {errorLog.map((e, i) => (
-                    <div key={i} style={{ border:'2px solid var(--px-parch-dark)', borderRadius:8, padding:'8px 10px', background:'var(--px-parch-light)' }}>
-                      <div style={{ display:'flex', justifyContent:'space-between', gap:8, fontFamily:'var(--font-heading)', fontSize:14, color:'var(--px-ink)', fontWeight:700 }}>
-                        <span>{e.module === 'app' ? 'Außerhalb eines Spiels' : moduleTitle(e.module) ?? 'Unbekannt'}</span>
-                        <span style={{ ...SMALL, fontSize:13 }}>{e.ts ? new Date(e.ts).toLocaleString('de-DE') : ''}</span>
-                      </div>
-                      <div style={{ ...SMALL, fontSize:14, wordBreak:'break-word' }}>{e.message || 'Unbekannter Fehler'}</div>
-                    </div>
-                  ))}
-                </div>
-                <button className="px-btn px-btn--parch px-btn--sm" style={{ marginTop:10 }}
-                  onClick={() => { removeStore('lumilearn_errors'); setErrorLog([]); showToast('Fehler-Log geleert') }}>
-                  🗑️ Log leeren
+          ))}
+        </div>
+      </Card>
+      {ENGLISH_ENABLED && (
+        <Card id="pa-lang" icon="🔤" title="Sprache">
+          <select value={state.language} aria-label="Sprache" style={INPUT} onChange={e => dispatch({ type: 'SET_LANGUAGE', payload: e.target.value })}>
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </Card>
+      )}
+      {/* PIN ändern */}
+      <Card id="pa-pin" icon="🔑" title={`Eltern-PIN ${pinIsDefault ? 'festlegen' : 'ändern'}`}
+        hint={pinIsDefault ? 'Noch keine eigene PIN: der Elternbereich fragt eine Rechenaufgabe. Mit einer PIN kommen nur Erwachsene hinein.' : 'Die PIN schützt den Elternbereich.'}>
+        <button className="px-btn px-btn--parch px-btn--md" aria-expanded={showPinChange} onClick={() => { setShowPinChange(v => !v); setPinError('') }}>
+          {showPinChange ? 'Abbrechen' : pinIsDefault ? 'PIN festlegen' : 'PIN ändern'}
+        </button>
+        <AnimatePresence>
+          {showPinChange && (
+            <motion.div initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} style={{ overflow:'hidden' }}>
+              <div style={{ display:'flex', flexDirection:'column', gap:10, marginTop:12 }}>
+                {[
+                  ...(pinIsDefault ? [] : [{ label:'Aktuelle PIN', value:pinCurrent, setter:setPinCurrent }]),
+                  { label:'Neue PIN (4 Ziffern)', value:pinNew, setter:setPinNew },
+                  { label:'Neue PIN wiederholen', value:pinRepeat, setter:setPinRepeat },
+                ].map(({ label, value, setter }) => (
+                  <label key={label} style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                    <span style={SMALL}>{label}</span>
+                    <input type="password" inputMode="numeric" value={value} maxLength={4}
+                      onChange={e => setter(e.target.value.replace(/\D/g,'').slice(0,4))}
+                      style={{ ...INPUT, letterSpacing:8, fontSize:20 }} />
+                  </label>
+                ))}
+                {pinError && <div role="alert" style={{ ...SMALL, color:'#a02c1f' }}>⚠️ {pinError}</div>}
+                <button className="px-btn px-btn--green px-btn--md" onClick={handlePinChange}>
+                  PIN speichern
                 </button>
-              </>
-            )
+              </div>
+            </motion.div>
           )}
-        </div>
+        </AnimatePresence>
+      </Card>
+    </>
+  )
 
-        {/* Full reset — scoped to one child. RESET_ALL used to be
-            dispatched here, which wipes every profile in the whole family. */}
-        {view && (
-          <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
-            <div style={H2}>{name} zurücksetzen</div>
-            <div style={{ ...SMALL, marginBottom:10 }}>
-              Löscht alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von {name}; danach sucht sich {name} Tolubi neu aus. Andere Kinder sind nicht betroffen.
-            </div>
-            <button className="px-btn px-btn--red px-btn--md" onClick={resetProfile}>{name} zurücksetzen</button>
+  // ── Tab "Vollversion" (only with the paywall on) ─────────────────────────
+  const fullTab = (
+    <>
+      {/* Vollversion: what it holds, the price, buying, the code (only with the paywall on) */}
+      <FullVersionPanel ref={fullRef} onToast={showToast} onConfirm={setConfirm} />
+      <p style={{ ...SMALL, margin:'0 4px 14px' }}>
+        Einen Kauf widerrufen: <a href={legalHref('widerruf.html')} style={{ color:'var(--px-ink)', fontWeight:800 }}>Vertrag widerrufen</a>.
+        Alle Rechtstexte stehen unter <button className="pa-link" onClick={() => go('data')}>Daten & Recht</button>.
+      </p>
+    </>
+  )
+
+  // ── Tab "Daten & Recht": backup, legal, error log, deleting everything ──
+  const dataTab = (
+    <>
+      {/* Sicherung */}
+      <Card id="pa-backup" icon="💾" title="Sicherung"
+        hint={`Der Fortschritt liegt nur in diesem Browser. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät.`}>
+        <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
+          <button className="px-btn px-btn--parch px-btn--md" onClick={exportSave}>Sicherung herunterladen</button>
+          <button className="px-btn px-btn--parch px-btn--md" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden
+            onChange={e => { importSave(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
+        <p style={{ ...SMALL, margin:'10px 0 0' }}>Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.</p>
+      </Card>
+
+      {/* Rechtliches: plain pages next to the app (no other server) */}
+      <Card id="pa-legal" icon="⚖️" title="Rechtliches">
+        <div style={{ ...SMALL, marginBottom:10 }}>
+          {paywallOn()
+            ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'
+            : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
+        </div>
+        {paywallOn() && (
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.
           </div>
         )}
+        <nav aria-label="Rechtliches" className="pa-legal">
+          {LEGAL.map(([file, label]) => (
+            <a key={file} href={legalHref(file)} onClick={openLegal} className="px-btn px-btn--parch px-btn--sm"
+              style={{ textDecoration:'none', color:'var(--px-ink)' }}>{label}</a>
+          ))}
+        </nav>
+      </Card>
 
-        {/* Everything on this device */}
-        <div className="px-panel" style={{ ...SECTION, background:'#ffe9e4' }}>
-          <div style={H2}>Alle Daten auf diesem Gerät löschen</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>
-            Löscht alles, was Tolubi in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.
-          </div>
-          <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
+      {/* Error log — collected by ErrorBoundary.jsx whenever a game
+          crashes, previously never surfaced anywhere. */}
+      <Fold className="px-panel pa-world" data-error-log
+        summary={<>
+          <span aria-hidden="true">🐞</span>
+          <span style={{ flex:1 }}>Fehler-Log</span>
+          <span className="pa-count">{errorLog.length ? `${errorLog.length} ${errorLog.length === 1 ? 'Eintrag' : 'Einträge'}` : 'leer'}</span>
+        </>}>
+        <p style={{ ...SMALL, margin:'0 0 10px' }}>Stürzt ein Spiel ab, steht es hier. Hilfreich, wenn du uns einen Fehler meldest.</p>
+        {errorLog.length === 0 ? (
+          <div style={SMALL}>Keine Fehler aufgezeichnet.</div>
+        ) : (
+          <>
+            <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:280, overflowY:'auto' }}>
+              {errorLog.map((e, i) => (
+                <div key={i} style={{ border:'2px solid var(--px-parch-dark)', borderRadius:8, padding:'8px 10px', background:'var(--px-parch-light)' }}>
+                  <div style={{ display:'flex', justifyContent:'space-between', gap:8, fontFamily:'var(--font-heading)', fontSize:14, color:'var(--px-ink)', fontWeight:700 }}>
+                    <span>{e.module === 'app' ? 'Außerhalb eines Spiels' : moduleTitle(e.module) ?? 'Unbekannt'}</span>
+                    <span style={{ ...SMALL, fontSize:13 }}>{e.ts ? new Date(e.ts).toLocaleString('de-DE') : ''}</span>
+                  </div>
+                  <div style={{ ...SMALL, fontSize:14, wordBreak:'break-word' }}>{e.message || 'Unbekannter Fehler'}</div>
+                </div>
+              ))}
+            </div>
+            <button className="px-btn px-btn--parch px-btn--sm" style={{ marginTop:10 }}
+              onClick={() => { removeStore('lumilearn_errors'); setErrorLog([]); showToast('Fehler-Log geleert') }}>
+              🗑️ Log leeren
+            </button>
+          </>
+        )}
+      </Fold>
+
+      {/* Everything on this device: set apart, at the very end */}
+      <Card id="pa-wipe" danger icon="⚠️" title="Alle Daten auf diesem Gerät löschen"
+        hint="Löscht alles, was Tolubi in diesem Browser gespeichert hat: alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.">
+        <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
+      </Card>
+    </>
+  )
+
+  const content = { kids: kidsTab, games: gamesTab, settings: settingsTab, full: fullTab, data: dataTab }[tab]
+  const current = areas.find(a => a.id === tab)
+
+  return (
+    <>
+      <motion.div ref={dialogRef} initial={{scale:0.97,y:16}} animate={{scale:1,y:0}}
+        role="dialog" aria-modal="true" aria-label="Elternbereich" className="pa-shell" data-sideways={sideways || undefined}>
+
+        {/* Header */}
+        <div className="px-wood pa-head">
+          <h2 className="px-title pa-title">Elternbereich</h2>
+          <button className="px-btn px-btn--parch px-btn--icon" onClick={onClose} aria-label="Elternbereich schließen">
+            <PxIcon name="close" size={20} color="var(--px-ink)" />
+          </button>
         </div>
 
-        {/* Rechtliches: plain pages next to the app (no other server) */}
-        <div className="px-panel" style={SECTION}>
-          <div style={H2}>Rechtliches</div>
-          <div style={{ ...SMALL, marginBottom:10 }}>
-            {paywallOn()
-              ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'
-              : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
-          </div>
-          {paywallOn() && (
-            <div style={{ ...SMALL, marginBottom:10 }}>
-              Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.
+        {/* The parts, one tab each */}
+        <div role="tablist" aria-label="Bereiche" aria-orientation={sideways ? 'vertical' : 'horizontal'} className="pa-tabs" onKeyDown={onTabKey}>
+          {areas.map(a => (
+            <button key={a.id} ref={el => { tabRefs.current[a.id] = el }}
+              id={`pa-tab-${a.id}`} role="tab" aria-selected={a.id === tab} aria-controls={a.id === tab ? `pa-panel-${a.id}` : undefined}
+              aria-label={a.label} tabIndex={a.id === tab ? 0 : -1} data-autofocus={a.id === tab ? true : undefined}
+              className={`px-btn pa-tab ${a.id === tab ? 'px-btn--gold' : 'px-btn--parch'}`}
+              onClick={() => go(a.id)}>
+              <span className="pa-tab-icon" aria-hidden="true">{a.icon}</span>
+              <span className="pa-tab-label" aria-hidden="true">{a.short ?? a.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* only this part scrolls; the tabs stay where they are */}
+        <div ref={bodyRef} className="pa-body" data-parent-scroll style={{ overflow:'auto' }}>
+          {state._saveFailed && (
+            <div role="alert" className="px-panel pa-card" style={{ background:'#ffe3c2' }}>
+              <h3 style={H3}>⚠️ Speichern klappt nicht</h3>
+              <p style={{ ...SMALL, margin:'4px 0 10px' }}>Der Browser lässt Tolubi gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte eine Sicherung herunterladen.</p>
+              <button className="px-btn px-btn--gold px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
             </div>
           )}
-          <nav aria-label="Rechtliches" style={{ display:'flex', flexDirection:'column', gap:8 }}>
-            {LEGAL.map(([file, label]) => (
-              <a key={file} href={legalHref(file)} onClick={openLegal} className="px-btn px-btn--parch px-btn--sm"
-                style={{ alignSelf:'flex-start', textDecoration:'none', color:'var(--px-ink)' }}>{label}</a>
-            ))}
-          </nav>
+          <div role="tabpanel" id={`pa-panel-${tab}`} aria-labelledby={`pa-tab-${tab}`} data-area={tab}>
+            <h2 className="pa-visually-hidden">{current?.label}</h2>
+            {content}
+          </div>
         </div>
       </motion.div>
 
@@ -589,6 +725,42 @@ export default function ParentScreen({ onClose, focus = null }) {
           </motion.div>
         )}
       </AnimatePresence>
+    </>
+  )
+}
+
+// focus 'fullversion': opened from a locked game, the parent area opens on
+// its tab "Vollversion" once the gate is passed
+export default function ParentScreen({ onClose, focus = null }) {
+  const [unlocked, setUnlocked] = useState(false)
+
+  // PIN gate, then the parent area: Tab stays inside, Escape closes, and the
+  // focus goes back to the ⚙️ button (a confirm on top takes the keys first)
+  const gateRef  = useFocusTrap(!unlocked, { onEscape: onClose })
+  // a phone held sideways: the number pad beside the question, the dialog wide and low
+  const sideways = useSideways()
+  const panelRef = useFocusTrap(unlocked, { onEscape: onClose })
+
+  if (!unlocked) {
+    return createPortal(
+      // keyed: gate and parent area are different dialogs, not one reused
+      // element (its ref would stay with the gate's focus trap)
+      <div key="gate" className="px-backdrop" onClick={onClose}>
+        <motion.div ref={gateRef} initial={{scale:0.85,y:20}} animate={{scale:1,y:0}}
+          role="dialog" aria-modal="true" aria-label="Elternbereich öffnen"
+          onClick={e => e.stopPropagation()}
+          className="px-panel"
+          style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
+          <Gate sideways={sideways} onUnlock={() => setUnlocked(true)} onCancel={onClose} />
+        </motion.div>
+      </div>,
+      document.body,
+    )
+  }
+
+  return createPortal(
+    <div key="panel" className="px-backdrop pa-backdrop">
+      <ParentArea onClose={onClose} focus={focus} dialogRef={panelRef} />
     </div>,
     document.body,
   )

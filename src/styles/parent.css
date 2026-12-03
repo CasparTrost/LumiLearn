@@ -1,0 +1,174 @@
+/* ===== The parent area (screens/ParentScreen.jsx) =====================
+   A fixed frame: the title, the tabs, and below them the one part that
+   scrolls. On a phone held sideways the tabs stand on the left. Every
+   control is at least 48 px high. */
+
+/* nearly opaque: the child's tiles behind would show between the parts */
+.pa-backdrop { padding: 10px; align-items: stretch; background: rgba(42, 27, 61, 0.94); }
+
+.pa-shell {
+  width: 100%; max-width: 820px; margin: 0 auto;
+  height: 100%; min-height: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.pa-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 8px 6px 14px; border-radius: 10px; border: 3px solid var(--px-ink);
+  flex-shrink: 0;
+}
+.pa-title { flex: 1; min-width: 0; font-size: 24px; margin: 0; }
+
+/* ── The tabs: big buttons in the pixel style; the chosen one gold and pressed ── */
+.pa-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  gap: 6px; flex-shrink: 0; padding-bottom: 4px;
+}
+.pa-tab {
+  flex-direction: column; gap: 2px;
+  min-height: 62px; padding: 6px 2px;
+  font-size: 13px; line-height: 1.15;
+  white-space: normal; text-align: center; hyphens: manual;
+}
+.pa-tab-icon { font-size: 22px; line-height: 1; }
+.pa-tab-label { overflow-wrap: break-word; max-width: 100%; }
+.pa-tab[aria-selected='true'] {
+  transform: translateY(4px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 1px 0 var(--px-ink);
+}
+
+@media (min-width: 560px) {
+  .pa-tab { flex-direction: row; gap: 8px; font-size: 16px; min-height: 56px; padding: 6px 8px; }
+  .pa-tab-label { white-space: nowrap; }
+}
+
+/* ── The part that scrolls ── */
+.pa-body {
+  flex: 1; min-height: 0;
+  overscroll-behavior: contain;
+  padding: 2px 2px 28px;
+  border-radius: 10px;
+}
+
+.pa-card { padding: 16px 14px; margin-bottom: 14px; }
+.pa-card--danger { background: #ffe9e4; }
+
+.pa-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; margin: -1px;
+}
+
+/* ── Which child: big chips ── */
+.pa-kids { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.pa-kid {
+  flex: 1 1 150px; justify-content: flex-start; gap: 10px;
+  min-height: 56px; padding: 6px 12px; font-size: 17px;
+}
+.pa-kid-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pa-kid-sub { font-family: var(--font-body); font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+
+/* ── The child's numbers ── */
+.pa-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px; margin-top: 12px;
+}
+.pa-stat {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px;
+  border: 2px solid var(--px-parch-dark); background: var(--px-parch-light);
+}
+.pa-stat-value { display: block; font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--px-ink); }
+.pa-stat-label { display: block; font-family: var(--font-body); font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+
+.pa-note {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+  border: 2px solid var(--px-ink); background: #fff1c2;
+  font-family: var(--font-body); font-size: 15px; font-weight: 600; color: var(--px-ink);
+}
+.pa-note > span:last-of-type { flex: 1 1 0; min-width: 0; }
+.pa-note > .px-btn { flex-shrink: 0; }
+.pa-note--plain { background: var(--px-parch-light); border-color: var(--px-parch-dark); }
+
+/* ── Danger: set apart with a red edge ── */
+.pa-danger-zone {
+  margin-top: 16px; padding: 10px 12px; border-radius: 8px;
+  border: 2px dashed #a02c1f; background: #fff4f1;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.pa-danger-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ── Folds (native <details>): a summary as big as a button ── */
+.pa-fold > summary { list-style: none; }
+.pa-fold > summary::-webkit-details-marker { display: none; }
+.pa-fold-summary {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 52px; cursor: pointer;
+  font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--px-ink);
+}
+.pa-fold-summary:focus-visible { outline: 3px solid var(--px-blue); outline-offset: 2px; border-radius: 6px; }
+.pa-chevron { display: inline-block; width: 1em; transition: transform 120ms; }
+.pa-fold[open] > summary .pa-chevron { transform: rotate(90deg); }
+
+.pa-world { padding: 2px 14px; margin-bottom: 12px; }
+.pa-world[open] { padding-bottom: 12px; }
+.pa-count { font-family: var(--font-body); font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+
+/* ── A game: switch, name, and its fold with the level ── */
+.pa-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pa-game {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 8px 10px; border-radius: 8px; border: 2px solid var(--px-parch-dark);
+  background: var(--px-parch-light);
+}
+.pa-game[data-shown='false'] { background: var(--px-parch-dark); }
+.pa-game-main { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; }
+.pa-game-title { font-family: var(--font-heading); font-size: 16px; font-weight: 700; color: var(--px-ink); overflow-wrap: anywhere; }
+.pa-switch { width: 72px; min-height: 48px; font-size: 17px; flex-shrink: 0; padding: 0; }
+
+.pa-game-more { margin-left: auto; flex: 0 0 auto; }
+.pa-game-more > .pa-fold-summary {
+  min-height: 48px; padding: 0 12px; font-size: 15px;
+  border: 2px solid var(--px-ink); border-radius: 8px; background: var(--px-parch);
+  justify-content: center;
+}
+.pa-game-more[open] { flex-basis: 100%; }
+.pa-game-more[open] > .pa-fold-summary { display: inline-flex; }
+.pa-game-more .pa-fold-body {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--px-parch-dark);
+}
+.pa-level { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+
+/* ── Settings rows ── */
+.pa-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pa-row-label { font-family: var(--font-body); font-size: 16px; font-weight: 700; color: var(--px-ink); flex: 0 0 100%; }
+@media (min-width: 560px) { .pa-row-label { flex: 0 0 170px; } }
+.pa-range { flex: 1; min-width: 120px; height: 48px; accent-color: var(--px-wood); }
+.pa-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-chips .px-btn { min-height: 48px; }
+
+.pa-legal { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.pa-legal .px-btn { min-height: 48px; white-space: normal; text-align: center; }
+
+.pa-link {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font: inherit; font-weight: 800; color: var(--px-ink); text-decoration: underline;
+}
+
+/* ── A phone held sideways: title on top, tabs on the left, the part beside ── */
+@media (orientation: landscape) and (max-height: 499px) {
+  .pa-backdrop { padding: 6px 10px; }
+  .pa-shell {
+    max-width: none;
+    display: grid; grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .pa-head { grid-column: 1 / -1; padding: 2px 6px 2px 12px; }
+  .pa-title { font-size: 20px; }
+  .pa-head .px-btn--icon { width: 44px; height: 44px; }
+  .pa-tabs { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: min-content; align-content: start; overflow: auto; padding: 0 2px 6px; }
+  .pa-tab { flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 4px 10px; font-size: 15px; text-align: left; }
+  .pa-tab-label { white-space: nowrap; }
+  .pa-body { padding-bottom: 16px; }
+}
