@@ -1028,8 +1028,15 @@ for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
     // the parent area
     await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
     await passGate(page)
-    await check(page, `${where} parent area`)
-    const text = await page.evaluate(() => document.body.innerText)
+    // the parent area is in tabs: every one of them is read
+    let text = ''
+    const tabs = await page.getByRole('tab').allInnerTexts()
+    if (tabs.length !== 4) problems.push(`${where}: the parent area has ${tabs.length} tabs, expected 4 (no "Vollversion")`)
+    for (let i = 0; i < tabs.length; i++) {
+      await page.getByRole('tab').nth(i).click(); await page.waitForTimeout(400)
+      await check(page, `${where} parent area, tab ${i + 1}`)
+      text += await page.evaluate(() => document.body.innerText)
+    }
     const m = text.match(/Vollversion|Stripe|Lizenzserver|€|kaufen|Freischalten|Code der/i)
     if (m) problems.push(`${where}: the parent area says "${m[0]}"`)
     if (!text.includes('schickt nichts an andere Server')) problems.push(`${where}: the parent area lacks "schickt nichts an andere Server"`)
@@ -1240,6 +1247,7 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
     await page.goto(URL); await page.waitForTimeout(1500)
     await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
     await passGate(page)
+    await page.getByRole('tab', { name: 'Daten & Recht' }).click(); await page.waitForTimeout(400)
     await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
     const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
     if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
@@ -1250,6 +1258,52 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
     if (await shown()) problems.push(`${where}: still open after "Zurück"`)
     if (!(await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Datenschutzerklärung').isVisible())) problems.push(`${where}: "Zurück" did not lead back into the parent area`)
     if (await page.getByText(/Wie viel ist/).count()) problems.push(`${where}: the gate again after "Zurück"`)
+  } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
+  problems.push(...page.errors.map(e => `${where}: ${e}`))
+  await page.context().close()
+}
+
+// 11b. The parent area in tabs, on a phone upright and sideways and on a
+// tablet: every tab by tap and by the arrow keys, its part shown under the
+// tabs, the tabs staying in view while the part scrolls, nothing off screen,
+// and a game's start level two taps into "Spiele" (its world, then "Level").
+for (const [label, dim] of [['phone', [390, 844]], ['phone sideways', [844, 390]], ['tablet', SIZES.tablet]]) {
+  const where = `parent area tabs (${label})`
+  const page = await newPage(dim, freeSave(), PAYWALL)
+  try {
+    await page.goto(URL); await page.waitForTimeout(1500)
+    await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
+    await passGate(page)
+    const tabs = page.getByRole('tab')
+    const names = await tabs.evaluateAll(t => t.map(b => b.getAttribute('aria-label')))
+    if (names.join() !== 'Kinder,Spiele,Einstellungen,Vollversion,Daten & Recht') problems.push(`${where}: tabs ${names.join()}`)
+    for (let i = 0; i < names.length; i++) {
+      await tabs.nth(i).click(); await page.waitForTimeout(400)
+      const r = await page.evaluate(() => {
+        const sel = [...document.querySelectorAll('[role=tab]')].filter(t => t.getAttribute('aria-selected') === 'true')
+        const panel = document.querySelector('[role=tabpanel]')
+        const small = [...document.querySelectorAll('[role=tab], .pa-fold-summary, .pa-switch')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 44).length
+        return { sel: sel.map(t => t.getAttribute('aria-label')), panel: panel?.getAttribute('aria-labelledby'), small }
+      })
+      if (r.sel.join() !== names[i] || r.panel !== `pa-tab-${['kids', 'games', 'settings', 'full', 'data'][i]}`) problems.push(`${where}: tab ${names[i]}: ${JSON.stringify(r)}`)
+      if (r.small) problems.push(`${where}: tab ${names[i]}: ${r.small} controls lower than 44 px`)
+      await check(page, `${where}, ${names[i]}`)
+    }
+    // the arrow keys move between the tabs, round at the end
+    await tabs.first().click(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300)
+    const last = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+    if (last !== 'Daten & Recht') problems.push(`${where}: ArrowLeft on the first tab went to ${last}`)
+    // scrolled to the bottom of a long part, the tabs are still in view
+    await tabs.first().click(); await page.waitForTimeout(300)
+    await page.evaluate(() => { const b = document.querySelector('[data-parent-scroll]'); b.scrollTop = b.scrollHeight })
+    const top = await page.evaluate(() => document.querySelector('[role=tablist]').getBoundingClientRect().top)
+    if (top < 0 || top > dim[1] - 40) problems.push(`${where}: the tabs scrolled away (${top})`)
+    // a start level: "Spiele", the world, "Level"
+    await page.getByRole('tab', { name: 'Spiele' }).click(); await page.waitForTimeout(300)
+    await page.locator('[data-world="zahlen"] > summary').click(); await page.waitForTimeout(300)
+    await page.locator('[data-game-details="number-intro"]').click(); await page.waitForTimeout(300)
+    if (!(await page.getByLabel('Zahlen entdecken: Start-Level').isVisible())) problems.push(`${where}: the start level is not two taps into "Spiele"`)
+    await check(page, `${where}, a game's level`)
   } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
   problems.push(...page.errors.map(e => `${where}: ${e}`))
   await page.context().close()
