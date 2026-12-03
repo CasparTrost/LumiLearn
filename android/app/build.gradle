@@ -1,0 +1,81 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+/* The release is signed with the Google Play UPLOAD key, which never lives in
+   this repository: TOLUBI_UPLOAD_PROPERTIES (environment variable or Gradle
+   property) names a properties file OUTSIDE it with storeFile (relative to
+   that file), storePassword, keyAlias and keyPassword — see
+   store/RELEASE.md. Without it a release builds unsigned and Play refuses it,
+   which is the safe failure. */
+def uploadProps = null
+def uploadPath = System.getenv('TOLUBI_UPLOAD_PROPERTIES') ?: (project.findProperty('TOLUBI_UPLOAD_PROPERTIES') ?: '')
+if (uploadPath) {
+    def f = file(uploadPath)
+    if (!f.exists()) throw new GradleException("TOLUBI_UPLOAD_PROPERTIES points to ${uploadPath}, which does not exist")
+    uploadProps = new Properties()
+    f.withInputStream { uploadProps.load(it) }
+    uploadProps.setProperty('storeFile', new File(f.parentFile, uploadProps.getProperty('storeFile')).absolutePath)
+}
+
+android {
+    namespace = "de.brozilla.tolubi"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "de.brozilla.tolubi"
+        minSdkVersion rootProject.ext.minSdkVersion
+        // versionCode goes up by one for every upload to Play (store/RELEASE.md)
+        versionCode 1
+        versionName "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (uploadProps) {
+            upload {
+                storeFile file(uploadProps.getProperty('storeFile'))
+                storePassword uploadProps.getProperty('storePassword')
+                keyAlias uploadProps.getProperty('keyAlias')
+                keyPassword uploadProps.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (uploadProps) signingConfig signingConfigs.upload
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
