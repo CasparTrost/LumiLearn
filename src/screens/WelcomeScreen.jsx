@@ -66,8 +66,8 @@ export default function WelcomeScreen() {
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [low])
-  // upright Tolubi grows on tall screens too (176 px on a phone, up to 280 on a tablet or a big window)
-  const lumiSize = low ? Math.round(Math.min(230, Math.max(150, lowH * 0.46))) : Math.round(Math.max(176, Math.min(280, (lowH - 640) * 0.45 + 176, winW * 0.42)))
+  // upright Tolubi grows on tall screens too (about 210 px on a phone, up to 330 on a tablet or a big window)
+  const lumiSize = low ? Math.round(Math.min(250, Math.max(160, lowH * 0.5))) : Math.round(Math.max(200, Math.min(330, (lowH - 600) * 0.55 + 210, winW * 0.58, lowH * (winW < lowH ? 0.27 : 0.38))))
 
   // The word mark: every letter in a colour of Tolubi and the friends, thick ink outline,
   // a little tilted. The letters drop in one after another, then sway gently.
@@ -129,7 +129,12 @@ export default function WelcomeScreen() {
     >
       <motion.div animate={calm ? undefined : { scale: [1, 1.06, 1] }}
         transition={calm ? undefined : { duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: 2 }}>
-        <Button size="lg" variant="gold" onClick={start}>
+        {/* the one thing a child taps here: big, a finger can't miss it */}
+        <Button size="lg" variant="gold" onClick={start} style={{
+          fontSize: low ? 'clamp(26px, 8vh, 34px)' : 'clamp(30px, 8vw, 44px)',
+          padding: low ? '14px 44px' : '18px clamp(48px, 12vw, 72px)',
+          minHeight: low ? 68 : 'clamp(84px, 11vw, 104px)', minWidth: low ? 220 : 'clamp(240px, 62vw, 340px)',
+        }}>
           {t('welcome.cta')}
         </Button>
       </motion.div>
