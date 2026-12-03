@@ -8,6 +8,7 @@ import { narrate } from '../narrator.js'
 import { line } from '../lib/lumiLines.js'
 import { useSideways } from '../components/ParentGate.jsx'
 import { openLegal } from '../components/LegalView.jsx'
+import ParentInfo from '../components/ParentInfo.jsx'
 
 const HELLO = line('menue/hallo')
 const SIDEWAYS = '(orientation: landscape) and (max-height: 640px)'
@@ -19,6 +20,7 @@ const LEGAL_HREF = f => `${import.meta.env.BASE_URL}${f}`
 export default function WelcomeScreen() {
   const { dispatch } = useApp()
   const t = useT()
+  const [info, setInfo] = useState(false)
 
   // Most children who start the app can't read: Lumi says what to do.
   // Browsers may hold speech back until the first touch, so tapping Lumi
@@ -153,6 +155,14 @@ export default function WelcomeScreen() {
           background: 'rgba(255, 245, 223, 0.94)', border: '2px solid var(--px-ink)', borderRadius: 8,
         }}>Vertrag widerrufen</a>
       </nav>
+
+      {/* For the parents: a small button top left (the music button is top right), out of the child's way */}
+      <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setInfo(true)} data-parent-info-open
+        style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))',
+          zIndex: 2, minHeight: 40, fontSize: 14, gap: 6 }}>
+        Für Eltern
+      </button>
+      {info && <ParentInfo onClose={() => setInfo(false)} />}
     </div>
   )
 }

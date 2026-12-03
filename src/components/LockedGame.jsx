@@ -12,7 +12,8 @@ import { MODULE_BY_ID } from '../modules.js'
  * (cheerful, not sad), Mama and Papa, "Frag Mama oder Papa" and the way
  * back. Nothing to buy, no price, no "full version", no voice that keeps
  * asking (there is no recorded line for it). The grown-ups find the rest
- * in the parent area, behind the parent gate (the small ⚙️ in the corner).
+ * in the parent area, behind the parent gate (the small "⚙️ Für Eltern"
+ * button in the corner, which opens it right at the full version).
  *
  * `flat`: a phone held sideways (the pictures beside the words).
  */
@@ -65,10 +66,12 @@ export default function LockedGame({ moduleId, onClose, onParents, flat }) {
           </button>
         </div>
 
-        {/* for the grown-ups: the parent area (its gate first), like the ⚙️ on the home screen */}
-        <button className="px-btn px-btn--wood px-btn--icon" onClick={onParents} aria-label="Elternbereich" title="Elternbereich"
-          style={{ position: 'absolute', top: 8, right: 8, width: 40, height: 40, fontSize: 19 }}>
-          ⚙️
+        {/* for the grown-ups: a small labelled button to the parent area (its gate first), which opens
+            right where the game can be unlocked; the child sees only "Für Eltern" */}
+        <button className="px-btn px-btn--wood px-btn--sm" onClick={onParents} aria-label="Für Eltern: Elternbereich öffnen"
+          data-locked-parents
+          style={{ position: 'absolute', top: 8, right: 8, minHeight: 40, fontSize: 14, gap: 6, padding: '0 12px' }}>
+          ⚙️ Für Eltern
         </button>
       </motion.div>
     </div>
