@@ -18,7 +18,8 @@ describe("Lumi's recorded sentences", () => {
       expect(existsSync(join(ROOT, 'public', line(key).src)), key).toBe(true)
     }
     const files = list(join(ROOT, 'public', 'audio', 'lumi'))
-      .map(p => p.split(join('audio', 'lumi') + '/')[1].replace(/\.mp3$/, ''))
+      // either separator: on Windows the list has backslashes up to the file
+      .map(p => p.split(/[\\/]/).join('/').split('audio/lumi/')[1].replace(/\.mp3$/, ''))
     expect(files.filter(k => !(k in LINES))).toEqual([])
   })
 

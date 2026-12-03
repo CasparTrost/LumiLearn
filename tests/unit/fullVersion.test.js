@@ -403,7 +403,7 @@ describe('back from the checkout (?kauf=cs_…)', () => {
     const html = renderToStaticMarkup(createElement(AppContext.Provider, { value: { state: stateWith(null), dispatch: () => {} } }, createElement(CheckoutReturn, {})))
     expect(html).toBe('')
     expect(read('src/App.jsx')).toMatch(/<CheckoutReturn \/>/)
-    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('CheckoutReturn')).map(f => f.replace(/\\/g, '/')).sort()
+    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).map(f => f.split(/[\\/]/).join('/')).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('CheckoutReturn')).map(f => f.replace(/\\/g, '/')).sort()
     expect(users).toEqual(['App.jsx', 'components/CheckoutReturn.jsx'])
   })
   it('a window left open during the purchase takes over the code the other window saved, and never loses one', () => {
@@ -538,7 +538,7 @@ describe('no price and no buying on the child\'s side', () => {
     expect(panel).toMatch(/Deine verbindliche Bestellung gibst du erst dort mit dem Bezahlen-Knopf ab\./)
     expect(panel).toMatch(/>\s*Jetzt kaufen\s*<\/button>/)
     expect(read('src/screens/ParentScreen.jsx')).toMatch(/<FullVersionPanel /)
-    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
+    const users = readdirSync(join(ROOT, 'src'), { recursive: true }).map(f => f.split(/[\\/]/).join('/')).filter(f => /\.(js|jsx)$/.test(f) && read(`src/${f}`).includes('FullVersionPanel')).sort()
     expect(users).toEqual(['components/FullVersionPanel.jsx', 'screens/ParentScreen.jsx'])
   })
   it('the shop is open: the paywall is on and the checkout is a live Stripe Payment Link (not test mode)', () => {
