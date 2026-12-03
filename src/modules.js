@@ -82,8 +82,8 @@ const PATH = [
 const pathIndex = id => { const i = PATH.indexOf(id); return i < 0 ? PATH.length : i }
 
 // The age was asked in the onboarding and then never used. A child counts
-// as 4 at the least (the app is made for 4 to 7).
-const ageOf = profile => Math.max(4, Math.min(7, profile?.age ?? 5))
+// as 4 at the least (the app is made for children up to 8).
+const ageOf = profile => Math.max(4, Math.min(8, profile?.age ?? 5))
 
 /** All games, the ones that suit the child's age first. */
 export function sortForAge(mods, profile) {

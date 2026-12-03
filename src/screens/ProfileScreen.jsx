@@ -11,8 +11,8 @@ import { ChildLumi } from '../components/ShapeFigure.jsx'
 import { Ring } from './ShapesScreen.jsx'
 import { LINES } from '../lib/lumiLines.js'
 
-// The app is made for children from 4 to 7
-export const AGES = [4, 5, 6, 7]
+// The app is made for children up to 8 (from 4 on)
+export const AGES = [4, 5, 6, 7, 8]
 
 const SAY_AGE  = line('menue/wie-alt')
 // Lumi's sentences for the choice (looked up: a missing one is left out)

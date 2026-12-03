@@ -1,6 +1,6 @@
 # Lernkonzept von LumiLearn
 
-LumiLearn ist für Kinder von 4 bis 7 Jahren, von denen die meisten noch nicht lesen.
+LumiLearn ist für Kinder bis 8 Jahre, von denen die meisten noch nicht lesen.
 Jede Entscheidung darüber, *was* ein Kind wann spielt und *wie* die App reagiert, folgt
 einem belegten Mechanismus aus der Lern- oder Entwicklungspsychologie. Diese Seite sagt,
 welcher es ist, wo er im Code steckt und worauf er sich stützt.
