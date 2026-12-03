@@ -25,15 +25,19 @@ function mediaManifest() {
   }
 }
 
-export default defineConfig({
-  base: '/LumiLearn/',
+// `vite build --mode android` (npm run build:android) is the Android app's
+// web part, wrapped by Capacitor (capacitor.config.json, android/): served
+// from the app's root, into dist-android/, with .env.android saying which
+// build it is (src/lib/platform.js). Everything else is the same app.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'android' ? '/' : '/LumiLearn/',
   // emojiArt: emoji in the UI become pictures (see the plugin);
   // contentSecurityPolicy: only the app's own server (build/csp.js)
-  plugins: [react({ babel: { plugins: [emojiArt] } }), mediaManifest(), contentSecurityPolicy()],
+  plugins: [react({ babel: { plugins: [emojiArt] } }), mediaManifest(), contentSecurityPolicy({ native: mode === 'android' })],
   // the list of program files the service worker saves for offline play
-  build: { manifest: 'asset-manifest.json' },
+  build: { manifest: 'asset-manifest.json', ...(mode === 'android' ? { outDir: 'dist-android' } : {}) },
   server: {
     port: 3000,
     open: true,
   },
-})
+}))

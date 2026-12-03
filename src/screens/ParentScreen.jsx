@@ -19,6 +19,7 @@ import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { openLegal } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
+import { saveNative } from '../lib/nativeFiles.js'
 
 // The pages Impressum, Datenschutz, AGB and Lizenzen (public/*.html), next
 // to the app; tapped here they open inside the app over the parent area
@@ -209,8 +210,11 @@ export default function ParentScreen({ onClose, focus = null }) {
   // Backup: the progress lives only in this browser. Without the PIN
   // (a file that is mailed around should not carry it) and without the
   // Mal-Atelier's pictures (IndexedDB).
-  const exportSave = () => {
+  const exportSave = async () => {
     const blob = new Blob([JSON.stringify(backupData(state), null, 1)], { type: 'application/json' })
+    // the Android app has no downloads: Android's "save as" screen (lib/nativeFiles.js)
+    const native = await saveNative(blob, `tolubi-sicherung-${todayStr()}.json`, 'application/json').catch(() => null)
+    if (native) { if (native === 'saved') showToast('Sicherung gespeichert'); return }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `tolubi-sicherung-${todayStr()}.json`

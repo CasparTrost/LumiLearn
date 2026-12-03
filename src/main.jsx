@@ -6,6 +6,7 @@ import './index.css'
 import './styles/pixel.css'
 import { installErrorLog } from './lib/errorLog.js'
 import { SAVE_KEY } from './AppContext.jsx'
+import { isNativeApp } from './lib/platform.js'
 
 // errors outside drawing (tap handlers, timers, promises) go into the
 // parent area's error log too, named by the game on screen (GameScreen
@@ -23,8 +24,10 @@ function ownedFigures() {
 }
 
 // Offline play (public/sw.js). Only in the built app: in development a
-// worker would serve stale modules.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// worker would serve stale modules. Not in the Android app (lib/platform.js):
+// every file is inside the app already, and a worker there would only keep
+// a second, older copy of them after an update from Google Play.
+if (import.meta.env.PROD && !isNativeApp() && 'serviceWorker' in navigator) {
   const base = import.meta.env.BASE_URL
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base })

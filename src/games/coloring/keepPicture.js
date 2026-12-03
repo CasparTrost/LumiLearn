@@ -11,6 +11,8 @@ export const pictureName = () => {
   return `Mal-Atelier-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`
 }
 
+import { saveNative, printNative } from '../../lib/nativeFiles.js'
+
 // Any picture (a Blob or a URL) as a PNG blob
 export async function toPng(src) {
   if (src instanceof Blob && src.type === 'image/png') return src
@@ -31,8 +33,12 @@ export async function toPng(src) {
 }
 
 // Saves the PNG as a download (on a phone: the browser's downloads or
-// files). Returns 'downloaded'.
+// files). Returns 'downloaded'. In the Android app, where a WebView has no
+// downloads, Android's own "save as" screen (lib/nativeFiles.js): 'saved'
+// or 'cancelled'.
 export async function savePicture(blob, name = pictureName()) {
+  const native = await saveNative(blob, name, 'image/png')
+  if (native) return native
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url; a.download = name; a.rel = 'noopener'
@@ -75,6 +81,8 @@ export async function preparePrint(src) {
 
 export async function printPicture(src) {
   const root = await preparePrint(src)
+  // the Android app: its print bridge, which returns when the print screen closes
+  if (await printNative('Tolubi Mal-Atelier').catch(() => null)) { root.remove(); return }
   const done = () => { root.remove(); window.removeEventListener('afterprint', done) }
   window.addEventListener('afterprint', done)
   window.print()

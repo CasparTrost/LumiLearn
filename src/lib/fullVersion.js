@@ -38,6 +38,18 @@
  * that purchase's code whether the paywall is on or not.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
+import { isNativeApp } from './platform.js'
+
+/**
+ * The shop settings this build uses. The Android app (lib/platform.js)
+ * asks the licence server at its full address; the web app through its
+ * own server (same-origin).
+ */
+export function activeConfig() {
+  return isNativeApp() ? { ...FULL_VERSION_CONFIG, licenseApi: FULL_VERSION_CONFIG.nativeLicenseApi } : FULL_VERSION_CONFIG
+}
+/** How this device is named among a code's three (the parents see no list; it helps the operator). */
+export const instanceName = () => (isNativeApp() ? 'Tolubi (Android)' : 'Tolubi (Web)')
 
 /**
  * A device can turn the paywall on for itself (the smoke test does, against
@@ -98,6 +110,8 @@ export function cleanFullVersion(raw) {
     lastCheck: num(raw.lastCheck),
     lastTry: num(raw.lastTry),
     ...(raw.test ? { test: true } : {}),
+    // bought through Google Play (Android app): the purchase, re-checked with Google monthly
+    ...(typeof raw.playToken === 'string' && PLAY_TOKEN_RE.test(raw.playToken) ? { playToken: raw.playToken } : {}),
   }
 }
 
@@ -141,14 +155,14 @@ const sameId = (want, got) => !want || String(want) === String(got ?? '')
  * → { ok: true, fullVersion } or { ok: false, reason }
  *   reason: 'empty' | 'offline' | 'network' | 'server' | 'invalid' | 'limit' | 'product'
  */
-export async function activate(code, { fetchImpl, now = Date.now(), online = true, config = FULL_VERSION_CONFIG, allowTest = !!TEST_CODE } = {}) {
+export async function activate(code, { fetchImpl, now = Date.now(), online = true, config = activeConfig(), allowTest = !!TEST_CODE } = {}) {
   const key = cleanCode(code)
   if (!key) return { ok: false, reason: 'empty' }
   if (allowTest && TEST_CODE && key.toUpperCase() === TEST_CODE) {
     return { ok: true, fullVersion: { key: TEST_CODE, instanceId: null, activatedAt: new Date(now).toISOString(), lastCheck: now, lastTry: now, test: true } }
   }
   if (!online) return { ok: false, reason: 'offline' }
-  const { status, data } = await post('activate', { license_key: key, instance_name: 'Tolubi (Web)' }, { fetchImpl, config })
+  const { status, data } = await post('activate', { license_key: key, instance_name: instanceName() }, { fetchImpl, config })
   if (!status) return { ok: false, reason: 'network' }
   if (status === 429 || status >= 500 || !data) return { ok: false, reason: 'server' }
   if (data.activated !== true) {
@@ -172,8 +186,9 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
  * 'unknown' (no answer, server error, rate limit, an answer that says
  * nothing clear) keeps the full version and only notes the try.
  */
-export async function revalidate(fv, { fetchImpl, now = Date.now(), config = FULL_VERSION_CONFIG } = {}) {
+export async function revalidate(fv, { fetchImpl, now = Date.now(), config = activeConfig() } = {}) {
   if (!hasCode(fv) || fv.test) return { outcome: 'valid', fullVersion: fv }
+  if (fv.playToken) return revalidatePlay(fv, { fetchImpl, now, config })
   const fields = { license_key: fv.key, ...(fv.instanceId ? { instance_id: fv.instanceId } : {}) }
   const { status, data } = await post('validate', fields, { fetchImpl, config })
   const tried = { ...fv, lastTry: now }
@@ -191,7 +206,7 @@ export async function revalidate(fv, { fetchImpl, now = Date.now(), config = FUL
  * effort: offline it is removed here all the same. → true when the server
  * said yes.
  */
-export async function deactivate(fv, { fetchImpl, config = FULL_VERSION_CONFIG } = {}) {
+export async function deactivate(fv, { fetchImpl, config = activeConfig() } = {}) {
   if (!paywallOn() || !hasCode(fv) || fv.test || !fv.instanceId) return false
   const { status, data } = await post('deactivate', { license_key: fv.key, instance_id: fv.instanceId }, { fetchImpl, config })
   return status >= 200 && status < 300 && data?.deactivated === true
@@ -280,7 +295,7 @@ export function withoutCheckoutParam(href) {
  *   payment has not reached the server yet) | 'gone' (the day is over, or
  *   refunded) | 'network' | 'server'
  */
-export async function claim(sessionId, { fetchImpl, config = FULL_VERSION_CONFIG } = {}) {
+export async function claim(sessionId, { fetchImpl, config = activeConfig() } = {}) {
   if (typeof sessionId !== 'string' || !SESSION_RE.test(sessionId)) return { ok: false, reason: 'invalid' }
   const { status, data } = await post('claim', { session_id: sessionId }, { fetchImpl, config })
   if (!status) return { ok: false, reason: 'network' }
@@ -299,7 +314,7 @@ export async function claim(sessionId, { fetchImpl, config = FULL_VERSION_CONFIG
  * → { ok: true, fullVersion } or { ok: false, reason }
  *   reason: claim's or activate's
  */
-export async function completeCheckout(sessionId, { fetchImpl, now = Date.now(), online = true, config = FULL_VERSION_CONFIG,
+export async function completeCheckout(sessionId, { fetchImpl, now = Date.now(), online = true, config = activeConfig(),
   tries = CLAIM_TRIES, waitMs = CLAIM_WAIT_MS, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   if (!online) return { ok: false, reason: 'offline' }
   let got = { ok: false, reason: 'pending' }
@@ -334,4 +349,71 @@ export const REASON_TEXT = {
   invalid: 'Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
   limit: 'Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
   product: 'Dieser Code gehört nicht zur Tolubi-Vollversion.',
+}
+
+/* ── Google Play (the Android app) ───────────────────────────────────────
+   The Android app sells the full version through Google Play Billing
+   (lib/playBilling.js talks to Play). What Play hands the app after a
+   purchase is a PURCHASE TOKEN; the licence server checks it with Google,
+   turns it into an ordinary licence (the same key, the same three devices)
+   and acknowledges the purchase to Google:
+     POST {licenseApi}/play  purchase_token, product_id, instance_name, instance_id?
+       → activate's answer, plus license_key.key (no mail on Android: the
+         parent area shows the code for further devices)
+   The same purchase always comes back as the same key: that is "Kauf
+   wiederherstellen" after a reinstall, and the monthly re-check (which
+   sends this device's instance_id, so it keeps its place). A purchase Play
+   reports refunded disables the licence — the answer then says "disabled",
+   and the full version ends here like a refunded web purchase. */
+export const PLAY_TOKEN_RE = /^[A-Za-z0-9._-]{20,2048}$/
+
+/**
+ * A Play purchase token → this device's full version.
+ * → { ok: true, fullVersion } or { ok: false, reason }
+ *   reason: 'network' | 'server' | 'pending' | 'notfound' | 'revoked' | 'limit' | 'product' | 'invalid'
+ */
+export async function redeemPlay(token, { fetchImpl, now = Date.now(), instanceId = null, config = activeConfig() } = {}) {
+  if (typeof token !== 'string' || !PLAY_TOKEN_RE.test(token)) return { ok: false, reason: 'invalid' }
+  const fields = { purchase_token: token, product_id: config.playProductId, instance_name: instanceName(), ...(instanceId ? { instance_id: instanceId } : {}) }
+  const { status, data } = await post('play', fields, { fetchImpl, config })
+  if (!status) return { ok: false, reason: 'network' }
+  if (status === 429 || status >= 500 || !data) return { ok: false, reason: 'server' }
+  if (status === 202) return { ok: false, reason: 'pending' }
+  if (data.activated !== true) {
+    if (/limit/i.test(String(data.error ?? ''))) return { ok: false, reason: 'limit' }
+    if (data.license_key?.status === 'disabled') return { ok: false, reason: 'revoked' }
+    return { ok: false, reason: status === 404 ? 'notfound' : 'invalid' }
+  }
+  if (!sameId(config.storeId, data.meta?.store_id) || !sameId(config.productId, data.meta?.product_id)) return { ok: false, reason: 'product' }
+  const key = cleanCode(data.license_key?.key)
+  if (!key) return { ok: false, reason: 'server' }
+  return {
+    ok: true,
+    fullVersion: { key, instanceId: data.instance?.id ?? null, activatedAt: new Date(now).toISOString(), lastCheck: now, lastTry: now, playToken: token },
+  }
+}
+
+/** The monthly re-check of a Play purchase: Google's answer through /play. Only "disabled" ends it. */
+async function revalidatePlay(fv, { fetchImpl, now, config }) {
+  const r = await redeemPlay(fv.playToken, { fetchImpl, now, instanceId: fv.instanceId, config })
+  const tried = { ...fv, lastTry: now }
+  if (r.ok) return { outcome: 'valid', fullVersion: { ...tried, lastCheck: now, ...(r.fullVersion.instanceId ? { instanceId: r.fullVersion.instanceId } : {}) } }
+  if (r.reason === 'revoked') return { outcome: 'revoked', fullVersion: { revokedAt: new Date(now).toISOString() } }
+  return { outcome: 'unknown', fullVersion: tried }
+}
+
+/** What the parent area of the Android app says when a Play purchase did not unlock. */
+export const PLAY_REASON_TEXT = {
+  cancelled: '',
+  pending: 'Der Kauf ist bei Google Play noch nicht abgeschlossen. Sobald Google Play die Zahlung bestätigt, wird Tolubi hier freigeschaltet.',
+  none: 'Für das Google-Konto auf diesem Gerät hat Google Play keinen Kauf der Vollversion gefunden.',
+  offline: 'Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
+  network: 'Der Kauf konnte gerade nicht geprüft werden (keine Verbindung). Bitte später „Kauf wiederherstellen“ wählen.',
+  server: 'Der Kauf konnte gerade nicht geprüft werden. Bitte in ein paar Minuten „Kauf wiederherstellen“ wählen.',
+  store: 'Google Play ist auf diesem Gerät gerade nicht erreichbar. Bitte später noch einmal versuchen.',
+  notfound: 'Google Play kennt diesen Kauf nicht. Bitte „Kauf wiederherstellen“ wählen.',
+  revoked: 'Dieser Kauf wurde erstattet oder storniert und schaltet nichts mehr frei.',
+  limit: 'Die Vollversion ist schon auf drei Geräten aktiv. Auf einem alten Gerät im Elternbereich „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
+  product: 'Dieser Kauf gehört nicht zur Tolubi-Vollversion.',
+  invalid: 'Der Kauf konnte nicht freigeschaltet werden. Bitte „Kauf wiederherstellen“ wählen.',
 }

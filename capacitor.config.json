@@ -1,0 +1,22 @@
+{
+  "appId": "de.brozilla.tolubi",
+  "appName": "Tolubi",
+  "webDir": "dist-android",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
+  }
+}

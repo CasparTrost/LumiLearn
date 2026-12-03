@@ -72,6 +72,18 @@ export const FULL_VERSION_CONFIG = {
   productId: 'tolubi-vollversion',
   // same-origin: the app's own server passes it on (3. above)
   licenseApi: '/api/licenses',
+  // The Android app (lib/platform.js) has no same-origin proxy: its pages
+  // are served from inside the app. It asks the same proxy at its full
+  // address, through Capacitor's native HTTP (capacitor.config.json
+  // CapacitorHttp), so no CORS is involved and the policy names this one
+  // origin (build/csp.js, cspFor({ native: true })).
+  nativeLicenseApi: 'https://tolubi.com/api/licenses',
+  // The Android app sells through Google Play Billing, never through the
+  // Payment Link above (Play's payments policy): one one-time in-app
+  // product, created in Play Console with this id (store/RELEASE.md).
+  // The licence server turns a Play purchase into the same licence
+  // (POST {nativeLicenseApi}/play, training-optimizer tolubiLicense.js).
+  playProductId: 'tolubi_vollversion',
   // what the parent area says (the checkout itself shows the real price)
   price: '9,99 €',
 }

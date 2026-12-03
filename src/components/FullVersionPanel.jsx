@@ -5,6 +5,8 @@ import { WORLDS, MODULES } from '../modules.js'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
 import { hasFullVersion, isFree, activate, deactivate, paywallOn, checkoutUrlWithConsent, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
 import { openLegal } from './LegalView.jsx'
+import PlayShop from './PlayShop.jsx'
+import { isNativeApp } from '../lib/platform.js'
 
 /**
  * "Vollversion" in the parent area (only there: behind the parent gate).
@@ -18,6 +20,11 @@ import { openLegal } from './LegalView.jsx'
  * it costs in all, the terms (public/agb.html, with the
  * Widerrufsbelehrung), the button, and where the binding order is placed
  * (on Stripe's page, not here).
+ *
+ * In the Android app (lib/platform.js) the shop is Google Play's instead
+ * (components/PlayShop.jsx): no consent box, no Stripe, Play's price and
+ * Play's purchase dialog, and "Kauf wiederherstellen". The code a Play
+ * purchase was turned into is shown once unlocked, for further devices.
  */
 
 // Ausdrückliche Zustimmung zum Beginn vor Ablauf der Widerrufsfrist und
@@ -50,6 +57,9 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
   const [error, setError] = useState('')
   const [agreed, setAgreed] = useState(false)
   const shopOpen = !!FULL_VERSION_CONFIG.checkoutUrl
+  const native = isNativeApp()
+  // the Android app: Play's price for this country, once Play has said it
+  const [playPrice, setPlayPrice] = useState('')
 
   const unlock = async () => {
     if (busy) return
@@ -64,7 +74,9 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
   const remove = () => onConfirm?.({
     title: 'Code auf diesem Gerät entfernen?',
-    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
+    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. ' + (fv?.playToken
+      ? 'Mit „Kauf wiederherstellen“ (gleiches Google-Konto) oder mit dem Code lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.'
+      : 'Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.'),
     yesLabel: 'Entfernen',
     onYes: async () => {
       // frees this device's activation (best effort: offline it goes here all the same)
@@ -95,10 +107,19 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               Vollversion aktiv seit {longDate(fv.activatedAt)}{fv.test ? ' (Test-Code)' : ''}
             </span>
           </div>
-          <div style={{ ...SMALL, marginBottom:10 }}>
-            Alle {MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet.
-            Auf einem neuen Gerät hier den Code aus der Kauf-E-Mail eingeben. Eine Sicherung enthält den Code nicht.
-          </div>
+          {fv.playToken ? (
+            <div style={{ ...SMALL, marginBottom:10 }}>
+              Alle {MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet.
+              Gekauft über Google Play: auf einem weiteren Gerät mit demselben Google-Konto „Kauf wiederherstellen“ wählen,
+              auf jedem anderen Gerät diesen Code im Elternbereich eingeben (bis zu 3 Geräte):
+              <div data-play-code style={{ fontFamily:'var(--font-heading)', fontSize:17, fontWeight:700, color:'var(--px-ink)', letterSpacing:0.5, margin:'6px 0 0', userSelect:'all' }}>{fv.key}</div>
+            </div>
+          ) : (
+            <div style={{ ...SMALL, marginBottom:10 }}>
+              Alle {MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet.
+              Auf einem neuen Gerät hier den Code aus der Kauf-E-Mail eingeben. Eine Sicherung enthält den Code nicht.
+            </div>
+          )}
           <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>Code auf diesem Gerät entfernen</button>
         </>
       ) : (
@@ -139,11 +160,13 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
           {/* the price, plainly */}
           <div style={{ display:'flex', alignItems:'baseline', flexWrap:'wrap', gap:'4px 12px', padding:'10px 12px', borderRadius:10, border:'3px solid var(--px-ink)', background:'var(--px-parch-light)', marginBottom:12 }}>
-            <span style={{ fontFamily:'var(--font-heading)', fontSize:26, fontWeight:700, color:'var(--px-ink)' }}>{FULL_VERSION_CONFIG.price} einmalig</span>
+            <span style={{ fontFamily:'var(--font-heading)', fontSize:26, fontWeight:700, color:'var(--px-ink)' }}>{(native && playPrice) || FULL_VERSION_CONFIG.price} einmalig</span>
             <span style={{ ...SMALL, color:'var(--px-ink)' }}>inkl. MwSt., kein Abo</span>
           </div>
 
-          {shopOpen ? (
+          {native ? (
+            <PlayShop onToast={onToast} onPrice={setPlayPrice} />
+          ) : shopOpen ? (
             <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:14 }}>
               <label style={{ display:'flex', gap:10, alignItems:'flex-start', cursor:'pointer' }}>
                 <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
@@ -181,7 +204,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
             <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
               <input id="fv-code" type="text" value={code} onChange={e => { setCode(e.target.value); setError('') }}
                 autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
-                placeholder="Code aus der Kauf-E-Mail" aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
+                placeholder={native ? 'TOLUBI-…' : 'Code aus der Kauf-E-Mail'} aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
                 style={{ ...INPUT, flex:'1 1 220px', minWidth:0, fontSize:15, letterSpacing:0.5 }} />
               <button type="submit" className="px-btn px-btn--green px-btn--sm" disabled={busy || !code.trim()} style={{ flex:'0 0 auto' }}>
                 {busy ? 'Wird geprüft …' : 'Freischalten'}

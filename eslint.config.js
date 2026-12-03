@@ -3,7 +3,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', '.tile-art-work/**', 'public/**', '!public/sw.js'] },
+  { ignores: ['dist/**', 'dist-android/**', 'android/**', 'node_modules/**', '.tile-art-work/**', 'public/**', '!public/sw.js'] },
   {
     files: ['src/**/*.{js,jsx}'],
     languageOptions: {

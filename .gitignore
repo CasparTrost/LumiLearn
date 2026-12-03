@@ -6,3 +6,6 @@ __pycache__/
 .claude/
 
 .tile-art-work/
+
+# the Android app (npm run build:android): the built web part, Gradle output, local SDK path
+dist-android/

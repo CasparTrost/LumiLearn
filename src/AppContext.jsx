@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react'
+import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react'
 import * as narrator from './narrator.js'
 import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
 import { ENGLISH_ENABLED } from './i18n.js'
 import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
-import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
+import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, paywallOn, FREE_GAMES } from './lib/fullVersion.js'
+import { settle as settlePlay } from './lib/playBilling.js'
+import { isNativeApp } from './lib/platform.js'
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
@@ -1023,6 +1025,28 @@ export function AppProvider({ children }) {
     window.addEventListener('online', check)
     return () => { live = false; window.removeEventListener('online', check) }
   }, [fv?.key, fv?.lastTry]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The Android app: what Google Play holds is settled at start and when the
+  // app comes back to the front (lib/playBilling.js settle) — a purchase
+  // paid while the app was closed, a pending payment that has gone through,
+  // one Play still waits to hear acknowledged. Quietly: it can only unlock.
+  const fvRef = useRef(fv)
+  fvRef.current = fv
+  useEffect(() => {
+    if (!isNativeApp() || !paywallOn()) return
+    let live = true, running = false
+    const run = () => {
+      if (running || document.visibilityState === 'hidden') return
+      running = true
+      settlePlay(fvRef.current, { online: navigator.onLine !== false })
+        .then(r => { if (live && r.ok) dispatch({ type: 'FULL_VERSION_SET', payload: r.fullVersion }) })
+        .catch(() => {})
+        .finally(() => { running = false })
+    }
+    run()
+    document.addEventListener('visibilitychange', run)
+    return () => { live = false; document.removeEventListener('visibilitychange', run) }
+  }, [])
 
   // Bought in another window: the checkout opens in a new one, and Stripe
   // sends the parents back into THAT one, where the code is activated and
