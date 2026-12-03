@@ -15,7 +15,7 @@ export const LANGUAGES_OFFERED = ENGLISH_ENABLED ? ['de', 'en'] : ['de']
 export const translations = {
   de: {
     'welcome.tagline': '✨ Lernen macht Spaß ✨',
-    'welcome.subtitle': 'Spielen und lernen mit Tolubi – für\u00a0Kinder von\u00a04 bis\u00a07\u00a0Jahren',
+    'welcome.subtitle': 'Spielen und lernen mit Tolubi – für\u00a0Kinder bis\u00a08\u00a0Jahre',
     'welcome.cta': 'Los geht’s!',
 
     'language.title': 'Wähle deine Sprache',
@@ -109,7 +109,7 @@ export const translations = {
 
   en: {
     'welcome.tagline': '✨ Learning is fun ✨',
-    'welcome.subtitle': 'Your personal learning companion for kids aged 3–7',
+    'welcome.subtitle': 'Your personal learning companion for kids up to 8',
     'welcome.cta': "Let's go 🚀",
 
     'language.title': 'Choose your language',

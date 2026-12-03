@@ -100,7 +100,7 @@ export function mastery(p) {
  *
  *   mods      the games this child sees, in learning order (sortForAge)
  *   progress  profile.progress
- *   age       4..7
+ *   age       4..8
  *   maxLevels MAX_LEVELS
  *
  * Stops: { kind: 'warmup' | 'learn' | 'new' | 'review' | 'move', moduleId?, level? }

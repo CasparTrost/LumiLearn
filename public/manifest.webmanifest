@@ -1,7 +1,7 @@
 {
   "name": "Tolubi",
   "short_name": "Tolubi",
-  "description": "Lernspiele mit Tolubi für Kinder von 4 bis 7",
+  "description": "Lernspiele mit Tolubi für Kinder bis 8 Jahre",
   "lang": "de",
   "start_url": "/LumiLearn/",
   "scope": "/LumiLearn/",
