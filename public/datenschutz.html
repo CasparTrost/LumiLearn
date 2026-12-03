@@ -23,6 +23,7 @@
       <li>Alles, was Tolubi über dein Kind speichert, bleibt <strong>auf diesem Gerät</strong>, im Browser. Wir bekommen davon nichts.</li>
       <li>Es gibt <strong>kein Konto</strong>, keine Anmeldung, <strong>keine Werbung</strong>, <strong>kein Tracking</strong>, keine Analyse-Dienste und <strong>keine Cookies</strong>.</li>
       <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Zwei Ausnahmen gibt es, beide nur für Eltern und nur mit der Vollversion: Gekauft wird auf einer Seite des Zahlungsdienstes Stripe, und der Code der Vollversion wird über unseren Server bei unserem Lizenzserver geprüft (Abschnitt 7).</li>
+      <li>In der <strong>Android-App</strong> aus Google Play steckt die ganze App schon im Download; gekauft wird dort über Google Play (Abschnitt 8).</li>
       <li>Ein eigenes Foto im Mal-Atelier gibt es nur nach dem Elterntor. Es wird auf dem Gerät in eine Linienzeichnung umgewandelt und nirgends hochgeladen.</li>
       <li>Löschen kannst du alles selbst, im Elternbereich.</li>
     </ul>
@@ -219,7 +220,56 @@
       auf diesem Gerät entfernen“ oder mit „Alle Daten auf diesem Gerät löschen“.</li>
   </ul>
 
-  <h2>8. Formular „Vertrag widerrufen“</h2>
+  <h2>8. Die Android-App aus Google Play</h2>
+  <p>
+    Tolubi gibt es auch als App für Android, die du über Google Play installierst. Für sie gilt alles oben Gesagte,
+    mit diesen Unterschieden:
+  </p>
+  <ul>
+    <li><strong>Installation und Updates:</strong> Die App lädst du über Google Play. Dabei verarbeitet Google
+      (Google Ireland Limited) Daten zu deinem Google-Konto und Gerät in eigener Verantwortung, nach der
+      Datenschutzerklärung von Google (https://policies.google.com/privacy). Google Play zeigt uns zusammengefasste Statistiken (etwa wie oft die App
+      installiert wurde) und, wenn jemand Android erlaubt hat, Diagnosedaten an Google zu senden, Absturzberichte ohne
+      Angaben zur Person. Mehr bekommen wir von Google Play nicht.</li>
+    <li><strong>Keine Ladevorgänge vom Server:</strong> Programm, Bilder, Töne und Schriften stecken in der App selbst.
+      Sie lädt beim Start nichts von unserem Server; Abschnitt 6 gilt für sie nur bei der Prüfung der Vollversion.
+      Einen Offline-Speicher (Service Worker) braucht sie deshalb nicht.</li>
+    <li><strong>Speicher:</strong> Was Abschnitt 2 aufzählt, liegt im Speicher der App auf diesem Gerät statt im
+      Browser. Die automatische Android-Sicherung in dein Google-Konto ist für Tolubi ausgeschaltet. Deinstallierst du
+      die App, sind die Daten auf diesem Gerät gelöscht; eine eigene Sicherung (Abschnitt 5) bleibt bei dir.</li>
+    <li><strong>Speichern und Drucken:</strong> Bilder und Sicherungen speicherst du über den „Speichern unter“-Dialog
+      von Android, gedruckt wird über den Druckdienst von Android. Die App bekommt dabei nur den Ort, den du wählst,
+      und braucht keine Speicher-Berechtigung.</li>
+    <li><strong>Berechtigungen:</strong> Die App verlangt nur den Zugang zum Internet (für den Kauf und die Prüfung der
+      Vollversion) und die Kauf-Funktion von Google Play. Sie greift nicht auf Kamera, Mikrofon, Standort, Kontakte oder
+      Werbe-ID zu.</li>
+  </ul>
+  <h3>Kauf in der Android-App über Google Play</h3>
+  <ul>
+    <li><strong>Wie:</strong> In der Android-App kaufen Eltern die Vollversion im Elternbereich über Google Play,
+      nicht über Stripe. Verkäufer ist dabei Google (Google Commerce Limited, Gordon House, Barrow Street, Dublin 4,
+      Irland); Zahlungsart und Zahlungsdaten gibst du nur bei Google an, und Google verarbeitet sie in eigener
+      Verantwortung nach seiner Datenschutzerklärung. Deine E-Mail-Adresse, deinen Namen und deine Zahlungsdaten
+      erhalten wir nicht.</li>
+    <li><strong>Was die App an unseren Lizenzserver schickt:</strong> den Kaufnachweis, den Google Play der App nach
+      dem Kauf gibt (ein Kauf-Token), die Bezeichnung des Produkts, als Name der Freischaltung „Tolubi (Android)“ und,
+      wenn dieses Gerät schon freigeschaltet ist, seine zufällige Kennung. Der Weg ist derselbe wie in Abschnitt 7
+      (unser Server bei Hetzner, dann unser Lizenzserver bei Google Cloud).</li>
+    <li><strong>Was der Lizenzserver damit tut:</strong> Er fragt bei Google Play nach, ob der Kauf echt und bezahlt
+      ist (Google Play Developer API), erzeugt einen Code wie bei einem Kauf über Stripe, bestätigt Google den Kauf und
+      gibt der App den Code zurück. Die App zeigt den Code im Elternbereich, damit du ihn auf weiteren Geräten eingeben
+      kannst (höchstens drei). Etwa einmal im Monat, wenn das Gerät online ist, fragt die App auf demselben Weg nach,
+      ob der Kauf noch gilt (zum Beispiel nicht erstattet wurde). „Kauf wiederherstellen“ fragt Google Play nach den
+      Käufen des Google-Kontos auf dem Gerät und schickt unseren Kauf auf demselben Weg.</li>
+    <li><strong>Was dort gespeichert ist:</strong> zum Kauf ein Prüfwert (SHA-256) des Kauf-Tokens, Googles
+      Bestellnummer, der Zeitpunkt des Kaufs, ob es ein Testkauf war und wann er bestätigt wurde, und der Code
+      verschlüsselt, sodass ihn nur öffnen kann, wer den Kauf-Token hat; zum Code dasselbe wie in Abschnitt 7.</li>
+    <li><strong>Zweck, Rechtsgrundlage, Dauer:</strong> wie in Abschnitt 7: die gekaufte Vollversion freizuschalten und
+      freigeschaltet zu halten (Art. 6 Abs. 1 lit. b DSGVO). Die Kaufdaten bewahren wir auf, solange der Code gilt, und
+      danach so lange, wie handels- und steuerrechtliche Aufbewahrungsfristen es verlangen (bis zu zehn Jahre).</li>
+  </ul>
+
+  <h2>9. Formular „Vertrag widerrufen“</h2>
   <p>
     Unter <a href="widerruf.html">Vertrag widerrufen</a> können Eltern den Kauf der Vollversion online widerrufen. Nur
     wer dieses Formular absendet, übermittelt uns Daten: den Namen, die Angaben zum Vertrag und die E-Mail-Adresse für
@@ -235,18 +285,18 @@
     danach. Die App selbst sendet dabei nichts; das Formular ist eine eigene Seite.
   </p>
 
-  <h2>9. Was es nicht gibt</h2>
+  <h2>10. Was es nicht gibt</h2>
   <ul>
     <li>Keine Schriften, Skripte oder Bilder von anderen Servern (auch nicht von Google): alles kommt mit der App.</li>
     <li>Keine Analyse- oder Statistik-Dienste, keine Werbung, keine Social-Media-Knöpfe, keine Fehlerberichte an uns.</li>
     <li>Keine Konten, kein Geburtsdatum. Eine E-Mail-Adresse erfahren wir nur, wenn Eltern die Vollversion kaufen
-      (Abschnitt 7) oder das Formular „Vertrag widerrufen“ absenden (Abschnitt 8).</li>
+      (Abschnitt 7; in der Android-App erfahren wir sie auch dann nicht, Abschnitt 8) oder das Formular „Vertrag widerrufen“ absenden (Abschnitt 9).</li>
     <li>Tolubis Stimme besteht aus Aufnahmen, die mit der App kommen. Es wird kein Text an einen Sprachdienst geschickt.</li>
     <li>Keine Käufe für Kinder: Das Kind sieht keine Preise und kann nichts kaufen. Die Vollversion kaufen Eltern
       hinter dem Elterntor (Abschnitt 7).</li>
   </ul>
 
-  <h2>10. Deine Rechte</h2>
+  <h2>11. Deine Rechte</h2>
   <p>
     Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der
     Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Weil die Daten deines Kindes nur
@@ -258,7 +308,7 @@
     der Sächsischen Datenschutz- und Transparenzbeauftragten, Devrientstraße 5, 01067 Dresden (<a href="https://www.datenschutz.sachsen.de">www.datenschutz.sachsen.de</a>).
   </p>
 
-  <h2>11. Kinder</h2>
+  <h2>12. Kinder</h2>
   <p>
     Tolubi ist für Kinder von 4 bis 7 Jahren gemacht und wird von den Eltern eingerichtet. Wir erheben keine Daten
     von Kindern: Was die App speichert, bleibt auf dem Gerät der Familie.
