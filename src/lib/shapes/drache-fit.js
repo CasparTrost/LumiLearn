@@ -42,6 +42,16 @@ const FIT = {
   // the moustache right under the nostrils, above the open mouth (the
   // chick's lowered it laughing and waving: on the dragon it hung on the chin)
   schnurrbart: { pose: { idle: { dy: -6 }, happy: { dy: -4 }, sad: { dy: -4 }, wave: { dy: -4 } } },
+  // asleep, worn wings sat so low that their lower ends (the rocket's flames)
+  // peeped out under its feet: higher, as high as its own wings
+  schmetterling: { pose: { sleep: { dy: -20, size: 0.9 } } },
+  engel: { pose: { sleep: { dy: -18, size: 0.8 } } },
+  fee: { pose: { sleep: { dy: -16, size: 0.75 } } },
+  // the rocket pushed that high hid its silver tubes behind the wide head,
+  // only the red fins showed (read as its own wings): less high, and the two
+  // halves turned a little further out, so a tube shows on each side of the
+  // head and the flames stay above the feet
+  rakete: { pose: { sleep: { dy: -26, size: 0.86, spread: 24 } } },
 }
 
 // Off the eyes and the mouth (offFace in ../wardrobe.js; checked by

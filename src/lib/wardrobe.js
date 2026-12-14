@@ -210,6 +210,7 @@ import BOTTOM from './wardrobe/bottom.js'
 import SHOES from './wardrobe/shoes.js'
 import CHICK_WORN from './wardrobe/chick-worn.js'
 import CHICK_OFF_FACE from './wardrobe/chick-off-face.js'
+import CHICK_CORR from './wardrobe/chick-fit.js'
 
 export const SLOTS = ['head', 'face', 'neck', 'back', 'hold', 'outfit', 'shoes']
 /** The anchors measured on every pose of a figure (an outfit has none; top and bottom: where its parts were cut). */
@@ -511,7 +512,7 @@ export function offFace(fit, table) {
   return out
 }
 // the chick's own fit: the things painted onto it, and what keeps things off its eyes
-export const CHICK_FIT = wornFit('chick', CHICK_WORN, offFace({}, CHICK_OFF_FACE))
+export const CHICK_FIT = wornFit('chick', CHICK_WORN, offFace(CHICK_CORR, CHICK_OFF_FACE))
 /** The style that masks a picture of the figure with a painted bottom's mask (`url`: the mask's address). */
 export const maskStyle = url => (url ? { WebkitMaskImage: `url("${url}")`, maskImage: `url("${url}")`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } : null)
 export const wornSrc = (item, pose) => `sprites/wardrobe/worn/${item.worn}/${item.id}-${pose}.webp`
