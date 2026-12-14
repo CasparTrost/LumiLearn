@@ -821,17 +821,25 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   const trail = upright ? 32 : flat ? 36 : 40
   const mini = upright ? 40 : flat ? 58 : 52
   // the turn button sits on the corner of its piece's tile; on an upright
-  // phone, where four tiles fill the width, under the tile (on its corner
-  // it covered a third of the piece)
-  const badge = rules.turn ? (flat ? 76 : upright ? 44 : 50) : 0
+  // phone, where four tiles fill the width, wholly under the tile (on its
+  // corner it covered a third of the piece, and half under the tile still
+  // hid the piece's lower edge)
+  const badge = rules.turn ? (flat ? 76 : upright ? 48 : 50) : 0
   const cellGap = flat ? 14 : 8
   const perRow = upright || flat ? 4 : 8
-  const tile = Math.floor(flat ? 112 : upright ? Math.min(80, (box.w - 2 * pad - (perRow - 1) * cellGap) / perRow) : 92)
-  const cell = upright ? { w: tile, h: tile + badge * 0.72 } : { w: tile + badge * 0.4, h: tile + badge * 0.3 }
   // the tray keeps the room of the fullest tray of the level, so the bench
   // never jumps: two rows only where seven pieces can come
   const trayRows = (upright || flat) && rules.maxParts > 3 ? 2 : 1
-  const trayH = trayRows * cell.h + (trayRows - 1) * cellGap
+  // (two rows of tiles with their turn buttons under them: the tiles a
+  // little smaller and the rows closer, or the bench shrank and the last
+  // buttons sat on the screen's edge)
+  const twoTurnRows = upright && badge && trayRows > 1
+  const tile = Math.floor(flat ? 112 : upright ? Math.min(twoTurnRows ? 70 : 80, (box.w - 2 * pad - (perRow - 1) * cellGap) / perRow) : 92)
+  const rowGap = twoTurnRows ? 4 : cellGap
+  const cell = upright ? { w: tile, h: tile + badge } : { w: tile + badge * 0.4, h: tile + badge * 0.3 }
+  // on an upright phone a little more floor under the last row of buttons
+  const padBottom = upright ? pad + 8 : pad
+  const trayH = trayRows * cell.h + (trayRows - 1) * rowGap
   const panel = 28                                             // the bench's frame around the paper
   const custSize = upright ? 72 : flat ? 150 : 110
   // the wish, and on an upright phone the room above the customer that its
@@ -839,11 +847,17 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   const wishSize = upright ? 38 : flat ? 60 : 44
   const wishRise = upright ? Math.ceil(wishSize + 22 + custSize * 0.55 - custSize + 4) : 0
   const headH = flat ? Math.max(trail * 1.35, mini + 10) : trail * 1.35
+  // customer and bench side by side (tablets): the bench may take the width
+  // the row really has. A fixed 330 left half of an upright tablet empty.
+  // (The paper is drawn 4.8 % wider than the bench on each side, over its
+  // frame: 1.1 keeps it inside the row.)
+  const sideGap = Math.round(clamp(box.w * 0.03, 8, 28))
+  const maxBoard = flat ? 420 : upright ? 330 : Math.max(330, Math.floor((box.w - 2 * pad - custSize - sideGap) / 1.1))
   const boardPx = Math.round(clamp(
     flat ? box.h - 2 * pad - headH - gap - panel
-      : upright ? Math.min(box.w - 2 * pad - panel - 12, box.h - 2 * pad - headH - (mini + 10) - (custSize + wishRise + 14) - trayH - 4 * gap - panel)
+      : upright ? Math.min(box.w - 2 * pad - panel - 12, box.h - pad - padBottom - headH - (mini + 10) - (custSize + wishRise + 14) - trayH - 4 * gap - panel)
       : box.h - 2 * pad - headH - (mini + 10) - trayH - 3 * gap - panel,
-    160, flat ? 420 : 330))
+    160, maxBoard))
 
   const customer = (
     <AnimatePresence mode="wait">
@@ -868,7 +882,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
 
   const trayBox = (
     <div ref={trayRef} style={{
-      display: 'flex', gap: cellGap, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', alignContent: 'center', flexShrink: 0,
+      display: 'flex', gap: `${rowGap}px ${cellGap}px`, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', alignContent: 'center', flexShrink: 0,
       width: flat ? perRow * (cell.w + cellGap) : '100%', maxWidth: perRow * (cell.w + cellGap), minHeight: trayH,
     }}>
       {tray.map((p, i) => {
@@ -893,7 +907,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
                 onClick={() => turn(i)} disabled={used || complete}
                 animate={turnHint?.i === i && !reduceMotion() ? { scale: [1, 1.3, 1, 1.3, 1], rotate: [0, 40, 0, 40, 0] } : {}} transition={{ duration: 1.2 }}
                 aria-label={`${SHAPE[p.shape].name} drehen`}
-                style={{ position: 'absolute', ...(upright ? { left: (tile - badge) / 2 } : { right: 0 }), bottom: 0, width: badge, height: badge, borderRadius: '50%', background: 'var(--px-gold)', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+                style={{ position: 'absolute', ...(upright ? { left: (tile - badge) / 2, top: tile } : { right: 0, bottom: 0 }), width: badge, height: badge, borderRadius: '50%', background: 'var(--px-gold)', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                 <svg width={badge * 0.54} height={badge * 0.54} viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </motion.button>
             )}
@@ -910,7 +924,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   return (
     <div ref={rootRef} style={{
       flex: 1, minHeight: 0, minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center',
-      padding: pad, gap,
+      padding: `${pad}px ${pad}px ${padBottom}px`, gap,
     }}>
       {bursts}
       {juice.layer}
@@ -936,7 +950,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
               <>{customer}{bench}{trayBox}</>
             ) : (
               <>
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: Math.round(clamp(box.w * 0.03, 8, 28)) }}>{customer}{bench}</div>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: sideGap }}>{customer}{bench}</div>
                 {trayBox}
               </>
             )}

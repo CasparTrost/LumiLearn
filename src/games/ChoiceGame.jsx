@@ -127,7 +127,7 @@ function layout(W, H, q) {
     const e = clamp((Math.min(cellW, 220) - 18) / (cols * GROUP_PITCH), 30, short ? 36 : narrow ? 46 : 56)
     card = { w: Math.max(68, cols * e * GROUP_PITCH + 18), h: Math.max(68, groupH(3, e) + 18), e }
   } else {
-    const c = clamp(cellW, 64, short ? 80 : narrow ? 96 : 124)
+    const c = clamp(cellW, 64, short ? 80 : narrow ? 96 : clamp(H * 0.11, 124, 150))
     card = { w: c, h: c, e: c * 0.8 }
   }
   const trayH = trayRows * card.h + (trayRows - 1) * cgap
@@ -154,7 +154,10 @@ function layout(W, H, q) {
   // the lamp needs LAMP_MIN pixels above the animals at least: with less,
   // its shade hung into the row (a group of three on a phone)
   const LAMP_MIN = 30
-  const fit = lines => Math.min(grow ? 84 : 104, RW / Math.max(...lines.map(lineU)),
+  // on a tall screen (a tablet held upright) the animals may grow with the
+  // height; on phones and landscape tablets the caps stay 84 / 104
+  const cap = grow ? clamp(H * 0.07, 84, 120) : clamp(H * 0.12, 104, 150)
+  const fit = lines => Math.min(cap, RW / Math.max(...lines.map(lineU)),
     roomOf(lines) / (bodyU + stoolU + lampU), (roomOf(lines) - LAMP_MIN) / (bodyU + stoolU))
   let lines = [all], s = fit(lines)
   if (!short && n > (narrow && !grow ? 5 : 3) && s < (grow ? 50 : narrow ? 72 : 54)) {
@@ -385,7 +388,9 @@ export default function ChoiceGame({ level = 1, onComplete }) {
       fly({ art, from: G.L.seatAt(Math.max(0, place)), to, size: Math.min(G.L.s, 80), toSize: G.L.a, then: () => setCrowd(c => [...c, { id: c.length, art }]) })
     }
     setDone(idx + 1)
-    later(reduce ? 350 : 1000, () => (idx + 1 < questions.length ? setIdx(idx + 1) : finale()))
+    // as long as the row takes to fade (0.25 s wait + 0.5 s): a whole
+    // second more made the wait between rows long
+    later(reduce ? 350 : 750, () => (idx + 1 < questions.length ? setIdx(idx + 1) : finale()))
   }
 
   const win = () => {
@@ -393,7 +398,9 @@ export default function ChoiceGame({ level = 1, onComplete }) {
     go('cheer')
     sayRight()
     const places = G.q.tokens.length
-    later(380, () => band.play({ ...timeline(G.q, G.seats, { rest: 0.5 }), beat: 60 / cheerBpm(level, places), passes: 2, onEnd: leave }))
+    // the whole row twice for the level's first row, after that once: eight
+    // double rounds per level made the reward a 7-8 s wait each time
+    later(380, () => band.play({ ...timeline(G.q, G.seats, { rest: 0.5 }), beat: 60 / cheerBpm(level, places), passes: idx === 0 ? 2 : 1, onEnd: leave }))
   }
 
   // The try-out is over, it did not fit: a shake of the head, and back

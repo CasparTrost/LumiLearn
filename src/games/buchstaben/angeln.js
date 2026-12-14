@@ -26,7 +26,7 @@ export const WORDS = [
   ['H','Hund','🐕'],  ['H','Haus','🏠'], ['H','Hase','🐰'], ['H','Hahn','🐓'], ['H','Hai','🦈'],
   ['B','Banane','🍌'], ['B','Biene','🐝'], ['B','Bär','🐻'], ['B','Baum','🌳'], ['B','Bus','🚌'], ['B','Buch','📖'],
   ['P','Pilz','🍄'],  ['P','Pinguin','🐧'], ['P','Panda','🐼'], ['P','Pinsel','🖌️'], ['P','Pizza','🍕'],
-  ['D','Dose','🥫'],  ['D','Dino','🦖'], ['D','Delfin','🐬'],
+  ['D','Dose','🥫'],  ['D','Dino','🦕'], ['D','Delfin','🐬'],
   ['T','Tomate','🍅'], ['T','Tiger','🐯'], ['T','Tür','🚪'],
   ['G','Giraffe','🦒'], ['G','Gurke','🥒'], ['G','Geist','👻'], ['G','Geschenk','🎁'],
   ['K','Katze','🐱'], ['K','Koala','🐨'], ['K','Kuh','🐄'], ['K','Käse','🧀'],
@@ -194,15 +194,23 @@ export function layoutFor(w, h, n, lanes) {
     bank = { x: x1, y: 0, w: cw, h }
     pond = { x: 0, y: 0, w: x1, h }
   }
-  const sand = 12, k = 0.8
-  // the surface band is C + 36 high and C = 1.3 S; the water holds the lanes and a strip of sand
-  const S = Math.round(clamp(Math.min((pond.h - sand - 36) / (1.3 + 0.75 + k * lanes), pond.w / 4.4), 52, 96))
+  const sand = 12, k = LANE_GAP
+  // the surface band is C + 36 high and C = 1.3 S; below it the first lane
+  // keeps about 0.75 S off the keel, and the bottom 1.25 S are for the chest
+  // and the boot (lanesFor). What is left holds the lanes, k S apart: sized
+  // without those two reserves, the lanes were squeezed to half a swimmer
+  // apart on a short pond and the swimmers swam over one another.
+  const S = Math.round(clamp(Math.min((pond.h - sand - 36) / (1.3 + 0.75 + 1.25 + k * (lanes - 1)), pond.w / 4.4), 52, 96))
   const C = Math.round(S * 1.3)
   const rodUp = C + 22
   const surface = pond.y + rodUp + 14
   const water = { top: surface, bottom: pond.y + pond.h - sand }
   return { side, strip, bank, units, gapAt, pond, S, C, rodUp, surface, water, lumi: Math.round(clamp(S * 0.95, 54, 88)) }
 }
+
+// Lanes at least this many swimmers apart: at 0.8 (and less on a short
+// pond) the swimmers of neighbouring lanes swam half over one another
+const LANE_GAP = 0.9
 
 /** The depths (y) of the lanes: shallow ones first, deeper ones in the later levels. */
 export function lanesFor(L, lanes, depth) {
@@ -211,7 +219,7 @@ export function lanesFor(L, lanes, depth) {
   // the bottom is for the chest and the boot
   const deepest = L.water.bottom - L.S * 1.25
   const want = top + (deepest - top) * depth
-  const bottom = Math.min(deepest, Math.max(want, top + (lanes - 1) * L.S * 0.8))
+  const bottom = Math.min(deepest, Math.max(want, top + (lanes - 1) * L.S * LANE_GAP))
   if (lanes <= 1) return [top]
   return Array.from({ length: lanes }, (_, i) => top + ((bottom - top) * i) / (lanes - 1))
 }

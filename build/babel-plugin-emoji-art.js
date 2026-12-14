@@ -23,7 +23,9 @@ const SOURCE = '/src/lib/emojiArt.jsx'
 
 export default function emojiArtPlugin({ types: t }) {
   const inSrc = state => {
-    const file = state.filename ?? ''
+    // with / on every system: on Windows Babel gives backslashes, and the
+    // dev server then drew system emoji where the live site has pictures
+    const file = (state.filename ?? '').replace(/\\/g, '/')
     return file.includes('/src/') && !file.endsWith('/lib/emojiArt.jsx')
   }
   const tagOf = node => {

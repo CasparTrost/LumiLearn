@@ -15,7 +15,9 @@ const N = TOP + 1
 
 export function layout(w, h) {
   const m = 10
-  const vertical = (w - 2 * m) / N < 62 && h > w
+  // upright also on a tall tablet: across, its planets were phone-sized in
+  // a thin band with empty sky above and below
+  const vertical = h > w && ((w - 2 * m) / N < 62 || h > w * 1.3)
   return vertical ? tall(w, h, m) : wide(w, h, m)
 }
 

@@ -35,16 +35,22 @@ export function layoutFor(W, H, n, total) {
   const lw = side ? clamp(W * 0.23, 140, 250) : 0
   const zone = { x: pad + lw, y: top, w: W - pad * 2 - lw, h: mainH }
   const gap = narrow ? 3 : clamp(zone.w * 0.018, 4, 16)
-  // a bush with its thing standing on top and room for a jump: 1.85 B high
-  let B = Math.min(210, (zone.w - (n - 1) * gap) / n)
+  // a bush with its thing standing on top and room for a jump: 1.85 B high.
+  // Beside Lumi (a landscape tablet) the bushes may be wider: at 210 the
+  // upper half of the screen stayed empty
+  let B = Math.min(side ? 260 : 210, (zone.w - (n - 1) * gap) / n)
   B = Math.min(B, side ? (zone.h - 6) / 1.85 : (mainH - 170) / 1.85)
   B = Math.max(B, 64)
-  // on a phone held upright the bushes may grow upwards too: more to hit
-  const bh = B * (narrow && H > W * 1.25 ? 0.95 : BUSH_RATIO), T = B * (narrow ? 0.68 : THING_RATIO)
   // a screen held upright: the ground comes up to four fifths of the
-  // field, Lumi and her bubble stand in the sky above
+  // field (seven tenths on a tablet, where the field is much taller), Lumi
+  // and her bubble stand in the sky above
   const tall = !side && H > W * 1.15
-  const ground = tall ? Math.round(zone.y + zone.h * 0.8) : zone.y + zone.h - 4
+  // held upright (a phone, and a tablet too) the bushes may grow upwards
+  // and the things are a little bigger for their bush: more to hit, and
+  // less empty sky
+  const up = H > W * 1.25
+  const bh = B * (up ? 0.95 : BUSH_RATIO), T = B * (narrow || up ? 0.68 : THING_RATIO)
+  const ground = tall ? Math.round(zone.y + zone.h * (narrow ? 0.8 : 0.7)) : zone.y + zone.h - 4
   const rowW = n * B + (n - 1) * gap
   const x0 = zone.x + (zone.w - rowW) / 2
   const slots = Array.from({ length: n }, (_, i) => x0 + i * (B + gap) + B / 2)

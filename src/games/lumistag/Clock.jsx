@@ -150,7 +150,28 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
           </g>
         )}
 
-        {/* the numbers; the cuckoo's calls light them one after another */}
+        {/* the hands: short and blue, long and red */}
+        <motion.line x1={CX} y1={CY} x2={hEnd.x} y2={hEnd.y} stroke={HOUR_C} strokeLinecap="round"
+          animate={pulseH && !reduce ? { strokeWidth: [10, 17, 10] } : { strokeWidth: 10 }}
+          transition={pulseH ? { duration: 0.9, repeat: Infinity } : { duration: 0.2 }} style={{ pointerEvents: 'none' }} />
+        <motion.line x1={CX} y1={CY} x2={mEnd.x} y2={mEnd.y} stroke={MIN_C} strokeLinecap="round"
+          animate={pulseM && !reduce ? { strokeWidth: [6, 12, 6] } : { strokeWidth: 6 }}
+          transition={pulseM ? { duration: 0.9, repeat: Infinity, delay: pulse === 'both' ? 0.45 : 0 } : { duration: 0.2 }} style={{ pointerEvents: 'none' }} />
+        {/* grips: where a finger takes the hand */}
+        {hands && (
+          <g style={{ pointerEvents: 'none' }}>
+            <circle cx={tip(hourAngle, HOUR_LEN * 0.78).x} cy={tip(hourAngle, HOUR_LEN * 0.78).y} r={15}
+              fill={HOUR_C} fillOpacity={grab === 'hour' ? 0.45 : 0.22} stroke={HOUR_C} strokeWidth={3} />
+            {hands === 'both' && (
+              <circle cx={mEnd.x} cy={mEnd.y} r={12} fill={MIN_C} fillOpacity={grab === 'minute' ? 0.45 : 0.22} stroke={MIN_C} strokeWidth={3} />
+            )}
+          </g>
+        )}
+        {/* the numbers; the cuckoo's calls light them one after another.
+            Drawn over the hands: the number the long hand points at is the
+            one to read, and under the hand it was cut in two (the 12) or
+            hidden by the grip (the 6). Their light outline cuts a gap into
+            the hand behind. */}
         {Array.from({ length: 12 }, (_, i) => {
           const n = i + 1, a = rad(n * 30), r2 = R - 34
           const x = CX + r2 * Math.sin(a), y = CY - r2 * Math.cos(a)
@@ -181,23 +202,6 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
           )
         })}
 
-        {/* the hands: short and blue, long and red */}
-        <motion.line x1={CX} y1={CY} x2={hEnd.x} y2={hEnd.y} stroke={HOUR_C} strokeLinecap="round"
-          animate={pulseH && !reduce ? { strokeWidth: [10, 17, 10] } : { strokeWidth: 10 }}
-          transition={pulseH ? { duration: 0.9, repeat: Infinity } : { duration: 0.2 }} style={{ pointerEvents: 'none' }} />
-        <motion.line x1={CX} y1={CY} x2={mEnd.x} y2={mEnd.y} stroke={MIN_C} strokeLinecap="round"
-          animate={pulseM && !reduce ? { strokeWidth: [6, 12, 6] } : { strokeWidth: 6 }}
-          transition={pulseM ? { duration: 0.9, repeat: Infinity, delay: pulse === 'both' ? 0.45 : 0 } : { duration: 0.2 }} style={{ pointerEvents: 'none' }} />
-        {/* grips: where a finger takes the hand */}
-        {hands && (
-          <g style={{ pointerEvents: 'none' }}>
-            <circle cx={tip(hourAngle, HOUR_LEN * 0.78).x} cy={tip(hourAngle, HOUR_LEN * 0.78).y} r={15}
-              fill={HOUR_C} fillOpacity={grab === 'hour' ? 0.45 : 0.22} stroke={HOUR_C} strokeWidth={3} />
-            {hands === 'both' && (
-              <circle cx={mEnd.x} cy={mEnd.y} r={12} fill={MIN_C} fillOpacity={grab === 'minute' ? 0.45 : 0.22} stroke={MIN_C} strokeWidth={3} />
-            )}
-          </g>
-        )}
         <circle cx={CX} cy={CY} r={8} fill={INK} style={{ pointerEvents: 'none' }} />
         <circle cx={CX} cy={CY} r={3} fill="#fff" style={{ pointerEvents: 'none' }} />
       </svg>

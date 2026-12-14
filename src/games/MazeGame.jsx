@@ -167,6 +167,12 @@ function SpriteStrip({ sprite, size, className, style }) {
   )
 }
 
+// The maze's own dragon, standing still: the warning and the intro showed
+// the green 🐉 picture, a dragon the child never meets in the maze
+function DragonStill({ size }) {
+  return <SpriteStrip sprite={DRAGON_WALK} size={size} style={{ animation: 'none', flexShrink: 0 }} />
+}
+
 // One potion sprite, three colours: pink, turquoise, gold.
 const POTION_HUES = [0, 190, 60]
 // Level 9–10: the Kerker glows red-hot, as if deep under a volcano.
@@ -847,6 +853,7 @@ export default function MazeGame({ level = 1, onComplete }) {
   const [sparkles, setSparkles]     = useState([]) // [{ id, x, y }]
   const [gateNag, setGateNag]       = useState(0)  // bumped into the closed gate (time)
   const [hitFx, setHitFx]           = useState(0)  // the dragon caught Lumi (time)
+  const [hitAt, setHitAt]           = useState(null) // … and where (a cell)
   const [showOverlay, setShowOverlay] = useState(null) // 'won' | 'dead'
   const [power, setPower]           = useState(null) // { type, until } — the last potion's power, until that many moves
   const [prints, setPrints]         = useState([])   // turquoise footprints: [{ x, y, k }]
@@ -999,6 +1006,7 @@ export default function MazeGame({ level = 1, onComplete }) {
         hitsRef.current++
         miss()   // the row of pick-ups is over
         try { sfx.hitPlayer() } catch { /* ignore */ }
+        setHitAt(ev.at ?? null)
         setHitFx(Date.now())
         navigator.vibrate?.([60, 40, 60])
         break
@@ -1008,6 +1016,7 @@ export default function MazeGame({ level = 1, onComplete }) {
       case 'dead':
         hitsRef.current++
         try { sfx.hitPlayer() } catch { /* ignore */ }
+        setHitAt(ev.at ?? null)
         setHitFx(Date.now())
         navigator.vibrate?.([80, 40, 80, 40, 80])
         setShowOverlay('dead')
@@ -1229,7 +1238,7 @@ export default function MazeGame({ level = 1, onComplete }) {
             padding: '2px 14px', borderRadius: 20,
           }}
         >
-          <Art art="⚠️" size={26} /><Art art="🐉" size={30} />
+          <Art art="⚠️" size={26} /><DragonStill size={30} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -1689,9 +1698,13 @@ export default function MazeGame({ level = 1, onComplete }) {
                 <motion.div key={hitFx} aria-hidden="true" initial={{ opacity: 0.75 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }}
                   onAnimationComplete={() => setHitFx(0)}
                   style={{ position: 'absolute', inset: 0, zIndex: 45, pointerEvents: 'none', background: 'rgba(230,40,40,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <motion.div initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: 1.4, rotate: 10 }} transition={{ duration: 0.5 }}>
-                    <Art art="💥" size={Math.min(140, cellSize * 3)} />
-                  </motion.div>
+                  {/* the star on the cell where Lumi met the dragon (it was
+                      always in the middle of the view, often on a bare wall) */}
+                  <div style={hitAt ? { position: 'absolute', left: (hitAt.x - cam.x + 0.5) * cellSize, top: (hitAt.y - cam.y + 0.5) * cellSize, transform: 'translate(-50%, -50%)' } : undefined}>
+                    <motion.div initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: 1.4, rotate: 10 }} transition={{ duration: 0.5 }}>
+                      <Art art="💥" size={Math.min(140, cellSize * 3)} />
+                    </motion.div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1713,7 +1726,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                     ))}
                     <span style={{ fontSize: 34, fontWeight: 900, color: 'var(--px-ink)' }}>→</span>
                     <Gate size={50} open={false} theme={theme} still />
-                    {hasDragon && <><Art art="⚠️" size={34} /><Art art="🐉" size={44} /></>}
+                    {hasDragon && <><Art art="⚠️" size={34} /><DragonStill size={44} /></>}
                   </div>
                   {/* and the treasure on the side: coins → chest */}
                   {coinList.length > 0 && (
