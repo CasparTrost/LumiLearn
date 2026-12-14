@@ -198,6 +198,11 @@ export function preloadVoice(srcs) {
 const RECORDED_ONLY = true
 export const isLumiVoice = p => !!p?.src && /(^|\/)audio\/lumi\//.test(p.src)
 
+/** Pause zwischen zwei Abschnitten einer Ansage, in Millisekunden. */
+export const PART_GAP_MS = 450
+/** Die Pause vor dem Abschnitt `index`: vor dem ersten nur die eigene, sonst mindestens PART_GAP_MS. */
+export const partGap = (p, index) => (index === 0 ? (p?.gap ?? 0) : Math.max(p?.gap ?? 0, PART_GAP_MS))
+
 export function narrate(parts, { onEnd, skipIfSame = false, priority = 'normal' } = {}) {
   const list = (Array.isArray(parts) ? parts : [parts])
     .filter(p => p && (p.src || p.text))
@@ -235,7 +240,10 @@ export function narrate(parts, { onEnd, skipIfSame = false, priority = 'normal' 
     if (i >= list.length) { finish(); return }
     const p = list[i++]
     const go = () => (p.src ? playClip(p, next, mySeq) : speakPart(p, next, mySeq))
-    if (p.gap) setTimeout(() => { if (mySeq === seq) go() }, p.gap)
+    // Zwischen zwei Abschnitten immer eine hörbare Pause: die Aufnahmen sind
+    // knapp geschnitten, ohne Pause klebten zwei Sätze aneinander.
+    const gap = partGap(p, i - 1)
+    if (gap) setTimeout(() => { if (mySeq === seq) go() }, gap)
     else go()
   }
 
