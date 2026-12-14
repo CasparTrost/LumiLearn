@@ -86,7 +86,7 @@ describe('the free games', () => {
 })
 
 describe('every way into a game is gated', () => {
-  it('START_GAME of a locked game opens no game but "Frag Mama oder Papa" on the home screen', () => {
+  it('START_GAME of a locked game opens no game but "Dieses Spiel schläft noch" on the home screen', () => {
     const s = stateWith(null)
     for (const id of LOCKED_IDS) {
       const r = reducer({ ...s, screen: 'results' }, { type: 'START_GAME', payload: { moduleId: id, level: 3 } })

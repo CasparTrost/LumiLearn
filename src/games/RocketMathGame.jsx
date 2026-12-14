@@ -939,7 +939,9 @@ export default function RocketMathGame({ level = 1, onComplete }) {
                   {/* the hint hand taps beside the row, never on a bubble */}
                   <span ref={bubbleRef} aria-hidden="true" style={{ position: 'absolute', ...(vertical ? { left: '-18%', top: '50%' } : { left: -40, top: '50%' }), width: 2, height: 2 }} />
                   {choices.map(k => (
-                    <CountBubble key={k} k={k} size={L.btn} state={tried.includes(k) ? 'tried' : null}
+                    // while the arcs count themselves after a wrong bubble, the others
+                    // rest visibly ('wait'): they looked tappable and ignored every tap
+                    <CountBubble key={k} k={k} size={L.btn} state={tried.includes(k) ? 'tried' : plan.mode !== 'pick' && phase !== 'count' ? 'wait' : null}
                       onPress={(kk) => (plan.mode === 'pick' ? pick(kk) : confirm(kk, document.querySelector(`[data-count="${kk}"]`)))} />
                   ))}
                 </div>

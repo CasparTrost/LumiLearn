@@ -307,13 +307,21 @@ export default function RhymeGame({ level = 1, onComplete }) {
     })
   }
   const dropWrong = (opt, from) => {
-    // it lands where no one stands
-    const near = Math.abs(from.x - baseX) < lay.S * 0.9 || Math.abs(from.x - slotX) < lay.S * 0.9
+    // it lands where no one stands: of the stage's edges, its middle and
+    // under the balloon, the place farthest from both figures
     const edge = lay.S * 0.6
-    const side = from.x < lay.cx ? lay.open.left + edge : lay.open.right - edge
-    const landX = near ? side : clamp(from.x, lay.open.left + edge, lay.open.right - edge)
+    const away = x => Math.min(Math.abs(x - baseX), Math.abs(x - slotX))
+    const landX = [lay.open.left + edge, lay.cx, lay.open.right - edge, clamp(from.x, lay.open.left + edge, lay.open.right - edge)]
+      .reduce((a, b) => (away(b) > away(a) ? b : a))
+    // A narrow stage (a phone) has no such place: the goat landed on the
+    // beach, and for a moment it looked like a new pair. There the new
+    // balloon catches it in the air, above the figures' heads.
+    const air = away(landX) < lay.S * 0.8
     const color = BALLOONS[r.options.indexOf(opt) % BALLOONS.length]
-    setFallers(f => [...f, { id: `${idx}-${opt.w}`, item: opt, from, to: { x: landX, y: lay.feetY - lay.S * 0.35 }, color }])  // to.y: its middle on the boards
+    const to = air
+      ? { x: clamp(from.x, lay.open.left + edge, lay.open.right - edge), y: lay.feetY - lay.S * 1.4, air: true }
+      : { x: landX, y: lay.feetY - lay.S * 0.35 }   // to.y: its middle on the boards
+    setFallers(f => [...f, { id: `${idx}-${opt.w}`, item: opt, from, to, color }])
     later(600, () => { sfx.boing(); setNope(n => n + 1) })
     later(1650, () => sfx.whoosh())
     later(3100, () => setFallers(f => f.filter(x => x.item !== opt)))
@@ -599,7 +607,8 @@ function Faller({ lay, item, from, to, right, color }) {
     )
   }
   const s = lay.S * 0.7
-  const fy = lay.feetY - s / 2, up = -s * 1.8
+  // on the boards, or (to.air) caught in the air above the figures
+  const fy = to.air ? to.y : lay.feetY - s / 2, up = -s * 1.8
   return (
     <motion.div aria-hidden="true"
       initial={{ x: from.x - s / 2, y: from.y - s / 2 }}

@@ -49,6 +49,36 @@ const label = id => id.charAt(0).toUpperCase() + id.slice(1)
 const FUNNY = [() => sfx.giggle(), () => sfx.burp(), () => { sfx.boing(); sfx.giggle() }, () => sfx.sparkle()]
 
 // A squirt flies in a bow from the tap into the tank
+/**
+ * A lever to pull, a wheel to turn: a press works however the finger moves
+ * on it. The help says "zieh am Hebel", but a finger pulling it down was a
+ * pan for the browser, and the click never came; only a still tap worked.
+ * The finger is captured on the press, so its release always arrives here.
+ * (onClick stays for the keyboard; a click right after a release is the
+ * same press.)
+ */
+function usePull(action) {
+  const act = useRef(action)
+  act.current = action
+  const down = useRef(false)
+  const done = useRef(0)
+  return {
+    onPointerDown: e => {
+      down.current = true
+      try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+    },
+    onPointerUp: () => {
+      if (!down.current) return
+      down.current = false
+      done.current = Date.now()
+      act.current()
+    },
+    onPointerCancel: () => { down.current = false },
+    onClick: () => { if (Date.now() - done.current > 700) act.current() },
+    style: { touchAction: 'none' },
+  }
+}
+
 function bow(a, b, lift, steps = 8) {
   const xs = [], ys = []
   for (let i = 0; i <= steps; i++) {
@@ -186,6 +216,8 @@ export default function PainterGame({ level = 1, onComplete }) {
     later(reduce ? 500 : 1450, () => { setRain(null); setPuddle(hex) })
     later(reduce ? 700 : 1750, () => judge(got, missed))
   }
+  const leverPress = usePull(pull)
+  const drainPress = usePull(drain)
 
   const judge = (got, missed) => {
     sayColour(got)
@@ -335,12 +367,12 @@ export default function PainterGame({ level = 1, onComplete }) {
           <div style={{ position: 'absolute', left: L.machine.x, top: L.machine.y, width: L.machine.w, height: L.machine.h, zIndex: 2 }}>
             <Machine squirts={tank.length} hex={lastHex.current} slow={phase === 'pour'} puddle={puddle} wobble={wobble} />
           </div>
-          <button type="button" className="fd-btn" aria-label="Tank leeren" aria-disabled={!(canFill && tank.length)} ref={drainEl} onClick={drain}
-            style={{ left: L.drain.x, top: L.drain.y, width: L.drain.size, height: L.drain.size, zIndex: 3 }}>
+          <button type="button" className="fd-btn" aria-label="Tank leeren" aria-disabled={!(canFill && tank.length)} ref={drainEl}
+            {...drainPress} style={{ ...drainPress.style, left: L.drain.x, top: L.drain.y, width: L.drain.size, height: L.drain.size, zIndex: 3 }}>
             <Drain on={canFill && tank.length > 0} turn={turn} />
           </button>
-          <button type="button" className="fd-btn" aria-label="Dusche an" aria-disabled={leverState !== 'ready'} ref={leverEl} onClick={pull}
-            style={{ left: L.lever.x, top: L.lever.y, width: L.lever.size, height: L.lever.size, zIndex: 3 }}>
+          <button type="button" className="fd-btn" aria-label="Dusche an" aria-disabled={leverState !== 'ready'} ref={leverEl}
+            {...leverPress} style={{ ...leverPress.style, left: L.lever.x, top: L.lever.y, width: L.lever.size, height: L.lever.size, zIndex: 3 }}>
             <div key={rattle} className={leverState === 'ready' ? 'fd-pulse' : rattle ? 'fd-wobble' : undefined} style={{ width: '100%', height: '100%' }}><Lever state={leverState} /></div>
           </button>
 

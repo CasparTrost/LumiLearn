@@ -113,7 +113,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
   // What the clock, the timers and the taps work on; the state above is its picture
   const g = useRef({
     phase: 'intro', hops: 0, next: 0, misses: 0, wrongRow: 0, heard: new Set(), done: new Set(), help: false,
-    air: false, lock: 0, queued: null, at: null, t: 0, idle: 0, repeated: false, fly: null, duck: null, firstTry: 0, started: -1,
+    air: false, lock: 0, queue: [], at: null, t: 0, idle: 0, repeated: false, fly: null, duck: null, firstTry: 0, started: -1,
   }).current
   const S = useRef({}).current
   Object.assign(S, { L, round, n, isHop, spots, cells, slots, drift, cfg, idx, paused, reduce, hand })
@@ -180,7 +180,10 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     later(ms, () => { g.air = false; onLand?.() })
   }
 
-  // ── A tap asks for a move; one tap made in the air is kept for the landing ──
+  // ── A tap asks for a move; taps made in the air wait for the landing ──
+  // All of them, in order: only one used to wait, each further tap took its
+  // place, and a child clapping "La-ter-ne" at a lively pace and then
+  // tapping the lantern got two pads and a splash.
   const act = () => {
     g.idle = 0
     const st = g.duck
@@ -193,17 +196,22 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     }
   }
   const run = q => (q === 'hop' ? hop() : q === 'leap' ? leap() : tapPad(q.pad))
+  const QUEUE_MAX = 8
   const flush = () => {
-    const q = g.queued
-    g.queued = null
-    if (q && g.phase === 'play' && !g.air) run(q)
+    if (g.phase !== 'play' || g.air || !g.queue.length) return
+    const wait = g.lock - g.t
+    if (wait > 0) { later(wait, flush); return }
+    run(g.queue.shift())
   }
   const request = q => {
     if (g.phase !== 'play' || S.paused) return
     act()
-    if (g.air) { g.queued = q; return }
-    const wait = g.lock - g.t
-    if (wait > 0) { g.queued = q; later(wait, flush); return }
+    if (g.air || g.queue.length || g.lock > g.t) {
+      if (g.queue.length < QUEUE_MAX) g.queue.push(q)
+      // (in the air, the landing flushes)
+      if (!g.air) later(Math.max(0, g.lock - g.t), flush)
+      return
+    }
     run(q)
   }
 
@@ -218,16 +226,21 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     }
     setUp(u => Math.max(u, k))
     if (!g.help) sfx.pop()   // the pad pops up out of the water
-    if (S.cfg.speak || g.help) later(HOP_MS * 0.4, () => voice([KEY.syllable(S.round.syllables[k - 1])]))
-    jump({ spot: k }, { h: S.spots.lift, onLand: () => {
+    // taps still waiting: quicker hops, so the frog keeps up with a child
+    // clapping three syllables a second
+    const quick = g.queue.length > 0
+    const ms = quick ? Math.round(HOP_MS * 0.7) : HOP_MS
+    const settle = quick ? SETTLE_MS / 2 : SETTLE_MS
+    if (S.cfg.speak || g.help) later(ms * 0.4, () => voice([KEY.syllable(S.round.syllables[k - 1])]))
+    jump({ spot: k }, { h: S.spots.lift, ms, onLand: () => {
       g.hops = k
-      g.lock = g.t + SETTLE_MS
+      g.lock = g.t + settle
       setHops(k)
       setShown(s => Math.max(s, k))
       bumpPad(`h${k}`)
       addFx('ring', S.spots.at(k), S.spots.pad.w * 1.25)
       sfx.note(k - 1, S.cfg.speak || g.help ? 0.1 : 0.2)
-      later(SETTLE_MS, flush)
+      later(settle, flush)
     } })
   }
 
@@ -244,7 +257,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
   const splash = () => {
     const { L } = S
     g.misses += 1
-    g.queued = null
+    g.queue = []
     miss(bodyRef.current)
     sfx.splash()
     addFx('splash', { x: fx.get(), y: fy.get() }, L.frog)
@@ -379,7 +392,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
   useEffect(() => {
     if (!ready || g.started === idx) return
     g.started = idx
-    Object.assign(g, { hops: 0, next: 0, misses: 0, wrongRow: 0, heard: new Set(), done: new Set(), help: false, queued: null, idle: 0, repeated: false, fly: null, pinned: null })
+    Object.assign(g, { hops: 0, next: 0, misses: 0, wrongRow: 0, heard: new Set(), done: new Set(), help: false, queue: [], idle: 0, repeated: false, fly: null, pinned: null })
     setHops(0); setUp(0); setShown(0); setPadFx({}); setHelp(false); setHint(null); setFlyOn(false); setFrogMode('sit')
     if (g.duck) { g.duck.state = 'go'; setDuck({ flip: !g.duck.flip, walking: true, peck: 0 }) }
     setPhase('intro')

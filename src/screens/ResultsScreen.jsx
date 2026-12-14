@@ -142,7 +142,9 @@ export default function ResultsScreen() {
   // what the stars count (answers right on the first try) and is left out
   // for games that rate otherwise (Memo by moves, the maze by dragon hits)
   // and for free painting, where nothing is right or wrong.
-  const showFraction = total > 0 && starsFor(score, total) === stars && !NO_FRACTION.has(moduleId)
+  // Only as good news, too: "0 von 5" under "Geschafft!" read as "nothing
+  // right" (the first-try numbers stay in the parents' learning report).
+  const showFraction = total > 0 && score * 2 >= total && starsFor(score, total) === stars && !NO_FRACTION.has(moduleId)
 
   // Chosen once: picked during render, the heading changed when the
   // buttons appeared ("Du schaffst das!" → "Nicht aufgeben!")
@@ -176,7 +178,10 @@ export default function ResultsScreen() {
   const easierToo = proposal === 'again' && level > 1
   const main = timeUp ? { label: 'Zur Startseite', icon: '🏠', onClick: home }
     : moveBtn || (onPlan && ideaBtn) || levelBtn || ideaBtn || { label: 'Zur Startseite', icon: '🏠', onClick: home }
-  const secondary = timeUp ? [] : [
+  // Beside a new shape for Lumi only its present, the main button and 🏠:
+  // with the wardrobe's present and four word buttons as well the card held
+  // seven things to tap, for a child who cannot read them.
+  const secondary = timeUp || shapeNews ? [] : [
     levelBtn !== main && levelBtn,
     easierToo && { label: `Leichter: Level ${level - 1}`, icon: '🌱', onClick: () => go(level - 1) },
     stars >= 1 && levelBtn?.onClick && !/Nochmal/.test(levelBtn.label) && { label: 'Nochmal', icon: '🔄', onClick: () => go(level) },
@@ -208,11 +213,12 @@ export default function ResultsScreen() {
       else if (proposal === 'practise') news.push(line('ergebnis/ueben'))
     }
     // not recorded yet: skipped while missing
-    // a new shape first (also one still waiting), the wardrobe's new thing
-    // after it: both are on the screen, so Lumi says both, one after the other
+    // a new shape (also one still waiting) is the one present on the screen;
+    // the wardrobe's new thing waits with its sign on the home screen (two
+    // presents and two "tippe auf das Geschenk" were one too many)
     const shapeLine = shapeNews ? optional('gestalt/neu') : null
     if (shapeLine) news.push(shapeLine)
-    const wearNews = newWear.length ? optional('schrank/neu') : null
+    const wearNews = newWear.length && !shapeNews ? optional('schrank/neu') : null
     if (wearNews) news.push(wearNews)
     if (freshSticker) news.push(line('ergebnis/sticker-tag'))
     else if (main === moveBtn) news.push(line('ergebnis/bewegen'))
@@ -346,7 +352,7 @@ export default function ResultsScreen() {
           {sticker && <StickerSurprise emoji={sticker} />}
         </AnimatePresence>
 
-        {newWear.length > 0 && (
+        {newWear.length > 0 && !shapeNews && (
           <WearSurprise items={newWear} ready={showButtons} onOpen={() => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'wardrobe', focus: newWear[newWear.length - 1].id }) }} />
         )}
 
@@ -365,7 +371,7 @@ export default function ResultsScreen() {
             {sideways && shapeNews && mainBtn}
             {secondary.map(b => (
               <button key={b.label} className={`px-btn ${shapeNews ? 'px-btn--parch' : 'px-btn--gold'} px-btn--md`} onClick={b.onClick} style={{ ...tapH, ...tight }}>
-                {b.art ? <TileArt mod={b.art} size={28} bare /> : b.icon} {b.label}
+                {b.art ? <TileArt mod={b.art} size={28} bare /> : b.play ? <PxIcon name="play" size={20} /> : b.icon} {b.label}
               </button>
             ))}
             {main.onClick !== home && (

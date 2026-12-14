@@ -23,8 +23,8 @@ html, body {
   user-select: none;
 }
 /* Pull-to-refresh on a phone ended the round a child was playing. Only on
-   html, the page's scroller: on body too (a scroll container of its own,
-   because of overflow-x below) it swallowed every mouse-wheel scroll. */
+   html, the page's scroller: on body too (it was a scroll container of its
+   own while it had overflow-x: hidden) it swallowed every mouse-wheel scroll. */
 html { overscroll-behavior: none; }
 
 input, textarea {
@@ -35,7 +35,6 @@ input, textarea {
 html, body {
   width: 100%;
   min-height: 100dvh;
-  overflow-x: hidden;
   font-family: var(--font-body);
   background: var(--bg);
   color: var(--text-primary);
@@ -43,6 +42,12 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
 }
+/* No sideways scrolling. Hidden only on html (the page's scroller); body
+   and #root clip: hidden made them scroll containers that never scroll,
+   and the home screen's sticky bar stuck to them instead of the window,
+   so it scrolled away with the page. */
+html { overflow-x: hidden; }
+body { overflow-x: clip; }
 
 /* Reduce motion for accessibility */
 @media (prefers-reduced-motion: reduce) {
@@ -139,7 +144,7 @@ button:focus-visible {
 
 /* Prevent horizontal scroll globally */
 body, #root {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -196,7 +201,7 @@ img {
   }
 
   /* Prevent horizontal overflow */
-  body { overflow-x: hidden; }
+  body { overflow-x: clip; }
 
   /* Safe area */
   .screen { padding-bottom: env(safe-area-inset-bottom, 0); }
