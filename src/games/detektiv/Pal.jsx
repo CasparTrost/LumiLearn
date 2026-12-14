@@ -124,6 +124,7 @@ const ARMS = {
   holdR:  { l: [15, 84, 25],  r: [108, 68, 50] },
   holdL:  { l: [12, 68, -50], r: [105, 84, -25] },
   holdUp: { l: [16, 42, -18], r: [104, 42, 18] },
+  holdLow: { l: [15, 84, 25], r: [108, 86, -40] },
   hugR:   { l: [88, 94, 80],  r: [110, 78, 80], front: true },
   hugL:   { l: [10, 78, -80], r: [32, 94, -80], front: true },
   point:  { l: [15, 84, 25],  r: [113, 72, 90] },
@@ -132,7 +133,9 @@ const ARMS = {
   work:   { l: [15, 84, 25],  r: [110, 76, 75], work: true },
 }
 /** Where the hand of a holding arm is, in the 120 × 130 box */
-const HAND = { holdR: [118, 56], holdL: [2, 56], holdUp: [60, 30] }
+// (holdLow: the hand down by the side, for something held limply when the
+// ears droop: at holdR a sad hare's ear lay on what it held)
+const HAND = { holdR: [118, 56], holdL: [2, 56], holdUp: [60, 30], holdLow: [113, 102] }
 
 function Arms({ pose, fill, still }) {
   const A = ARMS[pose] ?? ARMS.down
@@ -300,7 +303,7 @@ function bodyMotion(feel, k) {
 /**
  * `kind` the animal (SPECIES), `feel` its face (FACES), `strength` 1 or 2
  * (more tears, more steam), `arms` another arm pose than the face's own,
- * `hold` something in its hand ({ node, at: 'holdR' | 'holdL' | 'holdUp' }),
+ * `hold` something in its hand ({ node, at: 'holdR' | 'holdL' | 'holdUp' | 'holdLow' }),
  * `hat` Lumi's detective cap, `cover` a blanket, `still` no movement
  * (pictures on cards).
  */
@@ -438,7 +441,7 @@ const CAP = {
   drache:  { y: 0.2, w: 0.5, pose: { sleep: { dy: 0.13 } } },
   roboter: { y: 0.2, w: 0.5, pose: { sleep: { dy: 0.11 } } },
 }
-const SHAPE_HAND = { holdR: [0.82, 0.6], holdL: [0.18, 0.6], holdUp: [0.5, 0.2] }
+const SHAPE_HAND = { holdR: [0.82, 0.6], holdL: [0.18, 0.6], holdUp: [0.5, 0.2], holdLow: [0.82, 0.74] }
 
 function DetectiveCap() {
   return (

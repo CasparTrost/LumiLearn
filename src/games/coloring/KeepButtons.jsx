@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { pxButton, INK } from '../px.js'
 import { savePicture, printPicture, toPng, pictureName } from './keepPicture.js'
@@ -9,6 +9,14 @@ export function SaveIcon({ size = 26 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3 V14 M7 10 L12 15 L17 10" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M4 16 V20 H20 V16" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+// After saving: the arrow becomes a tick
+function SavedIcon({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 13 L10 19 L20 6" fill="none" stroke="#3FAE4A" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -42,11 +50,16 @@ const btn = (size, color = 'parch') => ({
 export default function KeepButtons({ picture, linesSrc, size = 56, labels = true, style }) {
   const [choose, setChoose] = useState(null)       // { color, lines } URLs while asking
   const [busy, setBusy] = useState(false)
+  // Each picture is saved once: every further tap downloaded the same
+  // picture again (a child taps a button it likes many times). A tick shows
+  // that it is kept; another picture can be saved again.
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { setSaved(false) }, [picture])
 
   const save = async () => {
-    if (busy) return
+    if (busy || saved) return
     setBusy(true)
-    try { await savePicture(await toPng(picture), pictureName()) } catch { /* nothing kept */ }
+    try { await savePicture(await toPng(picture), pictureName()); setSaved(true) } catch { /* nothing kept */ }
     setBusy(false)
   }
   const colorUrl = () => (picture instanceof Blob ? URL.createObjectURL(picture) : picture)
@@ -61,8 +74,8 @@ export default function KeepButtons({ picture, linesSrc, size = 56, labels = tru
 
   return (
     <div style={{ display: 'flex', gap: 10, ...style }}>
-      <button type="button" onClick={save} aria-label="Bild speichern" disabled={busy} style={btn(size)}>
-        <SaveIcon size={Math.round(size * 0.5)} />{labels && 'Speichern'}
+      <button type="button" onClick={save} aria-label={saved ? 'Bild gespeichert' : 'Bild speichern'} disabled={busy} style={btn(size)}>
+        {saved ? <SavedIcon size={Math.round(size * 0.5)} /> : <SaveIcon size={Math.round(size * 0.5)} />}{labels && (saved ? 'Gespeichert' : 'Speichern')}
       </button>
       <button type="button" onClick={print} aria-label="Bild drucken" style={btn(size)}>
         <PrintIcon size={Math.round(size * 0.52)} />{labels && 'Drucken'}

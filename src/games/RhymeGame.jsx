@@ -79,7 +79,7 @@ const lampGap = (W, d) => clamp(W * 0.07, 2 * d + 6, 70)
  * sits in a row below the stage. Short (a phone held sideways): it sits in
  * the two front corners, and the balloon cards lose their names.
  */
-export function stageLayout(w, h, { verse = false, n = 0, balloons = true } = {}) {
+export function stageLayout(w, h, { verse = false, n = 0, balloons = true, odd = false } = {}) {
   const row = h >= 380
   const W = w, H = h
   const valH = row ? clamp(H * 0.07, 28, 40) + (verse ? 16 : 0) : clamp(H * 0.1, 26, 34) + (verse ? 8 : 0)
@@ -99,8 +99,10 @@ export function stageLayout(w, h, { verse = false, n = 0, balloons = true } = {}
   const floorBottom = H - audH
   const floorTop = floorBottom - floorH
   // the figures leave room above them for the balloons; without balloons
-  // (Ja/Nein, odd one out) they take the stage
-  const S = clamp(Math.min((H - valH - audH - floorH) * (!balloons ? 0.62 : row ? 0.4 : 0.42), W * 0.3), 56, 170)
+  // (Ja/Nein, odd one out) they take the stage. The three of the odd one
+  // out may grow bigger on a tall stage (a tablet held upright): at 170
+  // they stood small at the bottom of it
+  const S = clamp(Math.min((H - valH - audH - floorH) * (!balloons ? 0.62 : row ? 0.4 : 0.42), W * 0.3), 56, odd && H > 700 ? 240 : 170)
   const flyTop = valH + 6, flyBottom = floorTop - S - 6
   const flyH = Math.max(0, flyBottom - flyTop)
   const nameH = row ? 22 : 0
@@ -186,10 +188,14 @@ export default function RhymeGame({ level = 1, onComplete }) {
   const sideBuzzers = yesno && room.w > room.h * 1.6
   const bz = yesno ? (sideBuzzers ? clamp(room.h * 0.34, 72, 110) : clamp(Math.min(room.w * 0.22, room.h * 0.15), 76, 110)) : 0
   const tw = Math.min(980, room.w - (sideBuzzers ? 2 * (bz + 16) : 0))
-  const th = Math.min(room.h - (yesno && !sideBuzzers ? bz + 14 : 0), Math.max(300, tw * 1.9))
+  // the odd one out has nothing hanging above its three: on a tablet held
+  // upright a stage as tall as the screen left most of it empty, so it is
+  // lower there (and centred). (A phone keeps its stage: lower, the hook
+  // hung over the first figure.)
+  const th = Math.min(room.h - (yesno && !sideBuzzers ? bz + 14 : 0), Math.max(300, tw * (r?.mode === 'odd' && tw >= 600 ? 1.05 : 1.9)))
   // the layout is for the inside of the frame: laid out for the outer box,
   // the frame cut the footlights and the front row off at the bottom
-  const lay = useMemo(() => stageLayout(Math.max(0, tw - 2 * FRAME), Math.max(0, th - 2 * FRAME), { verse: r.mode === 'verse', n: r.options?.length ?? 0, balloons: r.mode === 'pick' || r.mode === 'verse' }), [tw, th, r])
+  const lay = useMemo(() => stageLayout(Math.max(0, tw - 2 * FRAME), Math.max(0, th - 2 * FRAME), { verse: r.mode === 'verse', n: r.options?.length ?? 0, balloons: r.mode === 'pick' || r.mode === 'verse', odd: r.mode === 'odd' }), [tw, th, r])
 
   // ── state of the round ──
   const [popped, setPopped] = useState([])     // balloons popped this round

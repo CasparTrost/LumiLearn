@@ -18,7 +18,7 @@ import { letterKey } from '../buchstaben/voice.js'
  * The jacket is a picture of its own: the 🧥 emoji is drawn as a long coat.
  */
 export const WORD = {
-  A: ['Affe', '🐒'],    B: ['Bär', '🐻'],    C: ['Clown', '🤡'],  D: ['Dino', '🦖'],
+  A: ['Affe', '🐒'],    B: ['Bär', '🐻'],    C: ['Clown', '🤡'],  D: ['Dino', '🦕'],
   E: ['Ente', '🦆'],    F: ['Fisch', '🐟'],  G: ['Giraffe', '🦒'], H: ['Hund', '🐶'],
   I: ['Igel', '🦔'],    J: ['Jacke', ':px-jacke:'], K: ['Katze', '🐱'], L: ['Löwe', '🦁'],
   M: ['Maus', '🐭'],    N: ['Nase', '👃'],   O: ['Oma', '👵'],    P: ['Pinguin', '🐧'],

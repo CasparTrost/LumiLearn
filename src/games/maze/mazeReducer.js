@@ -80,7 +80,9 @@ function checkCollision(s, now) {
     invUntil:  now + 1800,
     dead:      lives <= 0,
     dangerLevel: computeDanger(s.maze.g, back.pos, s.dragon),
-    event:     { type: lives <= 0 ? 'dead' : 'hit', lives },
+    // where it happened (the dragon's cell, before Lumi is set back): the
+    // crash star shows there
+    event:     { type: lives <= 0 ? 'dead' : 'hit', lives, at: { x: s.pos.x, y: s.pos.y } },
   }
 }
 

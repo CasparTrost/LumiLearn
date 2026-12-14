@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react'
+import { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } from 'react'
 import { motion, AnimatePresence, useAnimationFrame, useAnimationControls, motionValue, useReducedMotion } from 'framer-motion'
 import { sfx } from '../sfx.js'
 import { lockPreviews, narrate, afterNarration } from '../narrator.js'
@@ -174,7 +174,6 @@ export default function BubblePopGame({ level = 1, onComplete }) {
   const rootRef    = useRef(null)
   const arenaRef   = useRef(null)
   const octoRef    = useRef(null)
-  const anchorRef  = useRef(null) // where a wished-for bubble will be, for the hand
   const physicsRef = useRef({}) // { [id]: { x, y, vx, vy, size, t, freq } } in px, in the sea
   const mvsRef     = useRef({}) // { [id]: { mx: MotionValue, my: MotionValue } }
 
@@ -513,28 +512,38 @@ export default function BubblePopGame({ level = 1, onComplete }) {
     }
   })
 
-  // The hand taps where a wished-for bubble will be in a moment (the
-  // bubbles move; the hand needs a place that holds still while it shows).
+  // The hand points at a wished-for bubble from below: its fingertip just
+  // under the bubble's edge, read every frame, so it rises with the bubble.
+  // (It used to tap the bubble's middle and so covered the dots the child
+  // has to count.)
   const hintDelay = roundIdx === 0 ? 2000 : 8000
   const idle = useIdle(hintDelay, phase === 'playing')
-  const [aimAt, setAimAt] = useState(null)
+  const [aimId, setAimId] = useState(null)
   useEffect(() => {
-    if (!idle) { setAimAt(null); return }
+    if (!idle) { setAimId(null); return }
     const aim = () => {
       const a = arenaRef.current
       if (!a) return
-      const H = a.clientHeight, ahead = reduce ? 0 : (H / riseS(level)) * 1.2
+      const H = a.clientHeight
+      // the lowest one still well inside the sea: it stays longest
       const p = bubbles.filter(b => !b.giant && b.value === target && !poppedRef.current.has(b.id))
-        .map(b => physicsRef.current[b.id]).filter(Boolean)
-        .map(q => ({ x: q.x, y: q.y - ahead })).filter(q => q.y > 60 && q.y < H - 40)
-        .sort((u, v) => v.y - u.y)[0]
-      setAimAt(p ?? null)
+        .map(b => ({ id: b.id, q: physicsRef.current[b.id] })).filter(o => o.q && o.q.y > 60 && o.q.y < H - 40)
+        .sort((u, v) => v.q.y - u.q.y)[0]
+      setAimId(p?.id ?? null)
     }
     aim()
     // the hand comes back every few seconds: by then the bubbles have moved on
     const iv = setInterval(aim, 6000)
     return () => clearInterval(iv)
   }, [idle]) // eslint-disable-line react-hooks/exhaustive-deps
+  const aimAt = useMemo(() => aimId == null ? null : ({
+    getBoundingClientRect() {
+      const el = arenaRef.current?.querySelector(`[data-bubble-id="${aimId}"]`)
+      const r = el?.getBoundingClientRect()
+      if (!r || (!r.width && !r.height)) return { left: 0, top: 0, width: 0, height: 0 }
+      return { left: r.left + r.width / 2 - 1, top: r.bottom + 4 - 1, width: 2, height: 2 }
+    },
+  }), [aimId])
 
   const wish = cfg.dots
     ? <Pips n={target} size={wishPx} color="#ff6b5b" />
@@ -621,7 +630,6 @@ export default function BubblePopGame({ level = 1, onComplete }) {
         }}>
           {/* now and then a visitor swims through: a fish in one round, a dolphin in another */}
           {!reduce && phase === 'playing' && roundIdx % 2 === 1 && roundIdx !== giantRound && <Visitor key={roundIdx} art={roundIdx === 1 ? '🐠' : '🐬'} paused={paused} />}
-          {aimAt && <div ref={anchorRef} aria-hidden="true" style={{ position: 'absolute', left: aimAt.x, top: aimAt.y, width: 2, height: 2 }} />}
           <AnimatePresence>
             {bubbles.map(bubble => {
               if (poppedIds.includes(bubble.id)) return null
@@ -645,6 +653,7 @@ export default function BubblePopGame({ level = 1, onComplete }) {
                   onClick={e => popBubble(bubble, e.currentTarget)}
                   aria-label={big ? 'Riesenblase' : bubble.value === 0 ? 'Party-Blase' : cfg.dots ? `${bubble.value} ${bubble.value === 1 ? 'Punkt' : 'Punkte'}` : `${bubble.value}`}
                   data-value={bubble.value}
+                  data-bubble-id={bubble.id}
                   style={{
                     x: mvsRef.current[bubble.id]?.mx,
                     y: mvsRef.current[bubble.id]?.my,
@@ -684,7 +693,7 @@ export default function BubblePopGame({ level = 1, onComplete }) {
       </div>
 
       {/* The hand taps a wished-for bubble */}
-      <HintHand key={`${roundIdx}-${aimAt?.x}`} to={anchorRef} active={phase === 'playing' && !!aimAt} delay={0} />
+      <HintHand key={`${roundIdx}-${aimId}`} to={aimAt} active={phase === 'playing' && !!aimAt} delay={0} />
       {phase === 'finale' && (
         <Finale cast={['🐙', '🐠', '🐡', '🦀', '🐬', '🐳']} size={wide ? Math.min(110, stageH * 0.4) : 80}
           onDone={() => onComplete(result(roundsRef.current.filter(r => r === 'clean').length, ROUNDS))} />

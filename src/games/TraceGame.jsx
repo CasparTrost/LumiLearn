@@ -481,12 +481,16 @@ export default function TraceGame({ level = 1, onComplete }) {
   // The snail: on the road ahead of the finger; before the stroke begins it
   // waits just past the green dot and looks the way the stroke goes. Where
   // the arrows are gone (level 10) it sits on top of the dot and gives
-  // nothing away; high enough that the dot's number stays readable.
+  // nothing away; high enough that the dot's number stays readable. Over a
+  // dot at the very top it would stick out of the board (into the speech
+  // bubble): there it stays inside and sits beside the dot instead.
   const fingerS = demo ? demo.t * curLen : slipAt ? slipAt.s : rideS
   const riding = fingerS != null
   const snailS = riding ? Math.min(curLen, fingerS + LEAD) : null
+  const waitY = cur ? Math.max(VIEW.y + 11, cur[0].y - 15) : 0
+  const waitX = cur ? (waitY > cur[0].y - 15 ? cur[0].x + (cur[0].x < VIEW.x + VIEW.w / 2 ? 16 : -16) : cur[0].x) : 0
   const snail = !cur || done ? null
-    : !riding && guide.arrows === 'none' ? { x: cur[0].x, y: cur[0].y - 15, angle: 0, small: true }
+    : !riding && guide.arrows === 'none' ? { x: waitX, y: waitY, angle: 0, small: true }
     : pointAt(cur, snailS ?? Math.min(LEAD, curLen * 0.5), curCum)
 
   const shown = isDigit(g)
