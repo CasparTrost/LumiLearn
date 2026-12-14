@@ -153,7 +153,7 @@ function WardrobeButton({ fresh, onClick, small }) {
       aria-label={fresh ? 'Tolubis Kleiderschrank, etwas Neues' : 'Tolubis Kleiderschrank'} title="Tolubis Kleiderschrank"
       animate={fresh ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={fresh ? { duration: 2.6, repeat: Infinity } : { duration: 0.2 }}
-      style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
+      style={{ flexShrink:0, width: small ? 48 : 56, height: small ? 48 : 56, padding:0, position:'relative', overflow:'visible' }}>
       <img src={asset('sprites/emoji/custom/kleiderschrank.webp')} alt="" style={{ width: small ? 34 : 42, height: small ? 34 : 42 }} />
       {fresh && (
         <motion.span aria-hidden="true" animate={{ scale:[1, 1.25, 1] }} transition={{ duration:1.2, repeat:Infinity }}
@@ -174,7 +174,7 @@ function ShapesButton({ owed, onClick, small }) {
       aria-label={owed ? 'Tolubi verwandeln, eine neue Figur wartet' : 'Tolubi verwandeln'} title="Tolubi verwandeln"
       animate={owed ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={owed ? { duration: 2.6, repeat: Infinity, delay: 1.3 } : { duration: 0.2 }}
-      style={{ flexShrink:0, width: small ? 44 : 56, height: small ? 44 : 56, padding:0, position:'relative', overflow:'visible' }}>
+      style={{ flexShrink:0, width: small ? 48 : 56, height: small ? 48 : 56, padding:0, position:'relative', overflow:'visible' }}>
       <ShapesIcon size={small ? 36 : 42} />
       {owed && (
         <motion.span aria-hidden="true" animate={{ scale:[1, 1.25, 1] }} transition={{ duration:1.2, repeat:Infinity }}
@@ -193,8 +193,41 @@ const SMALL_CHIP = { minHeight:26, fontSize:15, gap:3, padding:'1px 6px 1px 4px'
 // A soft colour per world, so the rows are easy to tell apart
 const WORLD_TINT = { zahlen: '#fff0c4', buchstaben: '#dcefff', denken: '#ebe3ff', gefuehle: '#ffe1ec', malen: '#e2f5d6' }
 
+// The tile grid's columns. auto-fill alone left one or two tiles alone in a
+// second row beside a wide empty band (seven games on an upright tablet:
+// 5 + 2). Where the games need more than one row, they are spread evenly
+// (4 + 3, 3 + 3) at the same tile size, the rows centred. A single row keeps
+// auto-fill, as before.
+const TILE_GRID = 'repeat(auto-fill, minmax(clamp(94px, 26vw, 118px), 1fr))'
+function useBalancedColumns(n) {
+  const ref = useRef(null)
+  const [cols, setCols] = useState(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const rowW = el.clientWidth
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+      const minTile = Math.min(118, Math.max(94, window.innerWidth * 0.26))
+      const fit = Math.max(1, Math.floor((rowW + gap) / (minTile + gap)))
+      const rows = Math.ceil(n / fit)
+      if (rows <= 1) { setCols(null); return }
+      // the tile as wide as auto-fill would make it
+      const tile = (rowW - (fit - 1) * gap) / fit
+      setCols(`repeat(${Math.ceil(n / rows)}, ${Math.floor(tile)}px)`)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [n])
+  return [ref, cols]
+}
+
 // One world: a full-width row, its name to tap (Lumi says it), its games
 function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
+  const [gridRef, cols] = useBalancedColumns(mods.length)
   return (
     <section aria-label={world.label} style={{
       background: WORLD_TINT[world.id] ?? '#fffdf7', border:'3px solid var(--px-ink)', borderRadius:20,
@@ -205,7 +238,7 @@ function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
         style={{ fontSize:18, padding:'4px 16px 6px', marginBottom:12, cursor:'pointer', border:'none' }}>
         {world.emoji} {world.label}
       </button>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(clamp(94px, 26vw, 118px), 1fr))', gap:'clamp(8px,1.2vw,12px)' }}>
+      <div ref={gridRef} style={{ display:'grid', gridTemplateColumns: cols ?? TILE_GRID, justifyContent:'center', gap:'clamp(8px,1.2vw,12px)' }}>
         {mods.map((mod, i) => (
           <GameTile key={mod.id} mod={mod} p={progress[mod.id] ?? {}} index={offset + i} onPlay={onPlay} onLevels={onLevels} locked={locked(mod.id)} />
         ))}
@@ -297,6 +330,12 @@ function FitName({ name }) {
     </div>
   )
 }
+
+// A child set up without typing a name is 'Kind' ('Kind 2' for a second
+// one, ProfileScreen.jsx nextKidName). Shouted in the bar ('Kind!') it read
+// like a telling-off: the bar leaves such a name out (the figure on the
+// switch button already shows whose profile it is).
+const isDefaultName = name => /^Kind( \d+)?$/.test((name ?? '').trim())
 
 // A phone in portrait: Lumi and the idea stack, a little smaller
 function useNarrow(q = '(max-width: 600px)') {
@@ -452,16 +491,18 @@ export default function HomeScreen() {
       </div>
 
       {/* ── HUD ── */}
-      {/* on a phone the buttons are 44 px and closer together: with Lumi's
-          shapes beside the wardrobe the name had no room left */}
+      {/* on a phone the buttons are 48 px (a child's finger needs that
+          much) and closer together; the music switch stays out of the bar
+          there, or the name had no room left (music on/off is also in the
+          parents' area under 'Ton', and in every game's bar) */}
       {/* (the child's picture draws its figure larger than the frame, cut
           by it: the bar starts far enough in that the figure's box stays on
           the screen; 4 px are the button's own edge) */}
-      <HudBar style={{ position:'sticky', top:0, zIndex:20, ...(narrow ? { gap:5, paddingLeft: Math.max(8, childOverhang(activeProfile, 36) - 4), paddingRight:8 } : null) }}>
+      <HudBar style={{ position:'sticky', top:0, zIndex:20, ...(narrow ? { gap:6, paddingLeft: Math.max(8, childOverhang(activeProfile, 36) - 4), paddingRight:8 } : null) }}>
         <button
           className="px-btn px-btn--parch"
           onClick={() => setShowSwitcher(true)}
-          style={{ width: narrow ? 44 : 56, height: narrow ? 44 : 56, padding:0, lineHeight:1, flexShrink:0, overflow:'hidden' }}
+          style={{ width: narrow ? 48 : 56, height: narrow ? 48 : 56, padding:0, lineHeight:1, flexShrink:0, overflow:'hidden' }}
           title="Profil wechseln"
           aria-label="Profil wechseln"
         >{/* the child's picture: its own Lumi, in its shape and clothes */}
@@ -470,9 +511,9 @@ export default function HomeScreen() {
           {/* the greeting only where it fits whole (on a phone it was cut to
               "Guten Na…"; a child who cannot read needs only its name) */}
           <div className="px-title hud-hide-sm" style={{ fontSize:'clamp(14px,2.4vw,16px)', lineHeight:1.2, letterSpacing:0, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', textShadow:'-1px -1px 0 var(--px-ink), 1px -1px 0 var(--px-ink), -1px 1px 0 var(--px-ink), 1px 2px 0 var(--px-ink)' }}>
-            {timeGreeting(t)},
+            {timeGreeting(t)}{isDefaultName(profile.name) ? '!' : ','}
           </div>
-          <FitName name={profile.name} />
+          {!isDefaultName(profile.name) && <FitName name={profile.name} />}
           {/* A narrow phone has no room for the counters beside the name
               (the greeting and the stars were simply left out there): they
               sit under it, a little smaller. */}
@@ -502,13 +543,13 @@ export default function HomeScreen() {
             shapes either (they kept a child busy past the parents' limit) */}
         {!timeUp && (<>
         <button className="px-btn px-btn--parch px-btn--icon" onClick={openAlbum}
-          aria-label={`Mein Album, ${stickers} Sticker`} title="Mein Album" style={{ flexShrink:0, width: narrow ? 44 : 56, height: narrow ? 44 : 56, padding:0 }}>
+          aria-label={`Mein Album, ${stickers} Sticker`} title="Mein Album" style={{ flexShrink:0, width: narrow ? 48 : 56, height: narrow ? 48 : 56, padding:0 }}>
           <img src={journeyArt('album.png')} alt="" style={{ width: narrow ? 30 : 36, height: narrow ? 30 : 36, imageRendering:'pixelated' }} />
         </button>
         <WardrobeButton fresh={newWear > 0} onClick={openWardrobe} small={narrow} />
         <ShapesButton owed={shapeOwed} onClick={openShapes} small={narrow} />
         </>)}
-        <MusicButton />
+        {!narrow && <MusicButton />}
         <button
           className="px-btn px-btn--wood px-btn--icon"
           onClick={() => setShowParent(true)}

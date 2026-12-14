@@ -501,7 +501,7 @@ export const CASES = [
   { id: 'eis', tier: 1, kind: 'hase', feeling: 'Traurig', face: 'sad', Scene: EisScene, ms: 2700,
     notWith: ['Wütend', 'Überrascht'],
     start: { feel: 'content', hold: 'cone2' },
-    event: c => [[0, () => c.F({ hold: 'cone' })], [650, () => { c.F({ feel: 'surprised' }); c.sfx('slideDown') }], [1480, () => c.sfx('splash')], [1800, () => c.F({ feel: 'sad' })]],
+    event: c => [[0, () => c.F({ hold: 'cone' })], [650, () => { c.F({ feel: 'surprised' }); c.sfx('slideDown') }], [1480, () => c.sfx('splash')], [1800, () => c.F({ feel: 'sad', hold: ['cone', 'holdLow'] })]],
     good: ['share', 'hug'], gift: '🍦', odd: ['light', 'blanket'],
     glad: card => (card === 'share' ? { feel: 'happy', strength: 2, hold: '🍦' } : { ...happy(), hold: null }) },
 

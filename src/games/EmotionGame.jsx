@@ -234,12 +234,14 @@ export default function EmotionGame({ level = 1, onComplete }) {
     later(250, () => burst(houseRef.current, 'confetti', 26))
     later(1200, () => { sfx.sparkle(); burst(houseRef.current, 'stars', 14) })
     later(2200, () => burst(signRef.current, 'confetti', 20))
-    later(3800, () => onComplete(result(g.clean, rounds.length)))
+    // every find counts, as every bite does in ABC-Abenteuer: counted by
+    // round, one slip among a round's finds voided the whole round (16 of
+    // 20 right read as '1 von 5')
+    later(3800, () => onComplete(result(g.clean, rounds.length * cfg.need)))
   }
 
   const win = () => {
     const last = roundIdx + 1 >= rounds.length
-    if (g.misses === 0) g.clean += 1
     setPhase('won')
     show(allDown(g.slots, g.now))
     later(reduce ? 100 : 750, () => {
@@ -262,6 +264,8 @@ export default function EmotionGame({ level = 1, onComplete }) {
     if (g.faceUntil === Infinity) g.faceUntil = g.now + SIGN_MS
 
     if (c.feeling === target) {
+      // found on the first try: no wrong tap in this deal
+      if (g.dealMisses === 0) g.clean += 1
       g.caught += 1
       g.streak += 1
       const n = g.caught

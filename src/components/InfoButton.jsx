@@ -6,6 +6,7 @@ import { MODULE_BY_ID } from '../modules.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { helpLine } from '../lib/lumiLines.js'
 import { PxIcon } from './PixelUI.jsx'
+import TileArt from './TileArt.jsx'
 
 // Help per game. Read aloud when the dialog opens (most children who play
 // can't read yet), so the texts are written to be heard: short sentences,
@@ -85,6 +86,7 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
   const help = INFO[moduleId] ?? { emoji: '❓', title: 'Wie geht das?', text: 'Schau dir die Aufgabe an und tippe auf die richtige Antwort!' }
   // the name as on the tiles (modules.js), one spelling everywhere
   const info = { ...help, title: MODULE_BY_ID[moduleId]?.title ?? help.title }
+  const mod = MODULE_BY_ID[moduleId]
 
   // Escape closes the help, like a tap outside it; the focus stays inside
   // while it is open and goes back to the ? button afterwards
@@ -146,18 +148,20 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
                 position: 'relative',
               }}
             >
-              {/* Emoji */}
+              {/* The game's own picture, as on its tile and in the game's bar
+                  (the emoji was a different picture: the maze's 🌀 is a whirl) */}
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.08 }}
                 style={{
                   fontSize: low ? 44 : 72, lineHeight: 1, zIndex: 1,
-                  // a hard pixel shadow, like Lumi's (no soft glow)
-                  filter: 'drop-shadow(0 4px 0 rgba(42,27,61,0.35))',
+                  // a hard pixel shadow, like Lumi's (no soft glow); the
+                  // picture brings its own
+                  filter: mod ? undefined : 'drop-shadow(0 4px 0 rgba(42,27,61,0.35))',
                 }}
               >
-                {info.emoji}
+                {mod ? <TileArt mod={mod} size={low ? 44 : 72} bare /> : info.emoji}
               </motion.div>
 
               {/* Title */}

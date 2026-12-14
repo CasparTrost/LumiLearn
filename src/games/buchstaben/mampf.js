@@ -21,11 +21,13 @@
 // Silben), so U has the Ufo alone ("Uh wie Ufo!"), and the jacket is drawn
 // short with a zip (:px-jacke:), as the 🧥 emoji is a long coat. V has only
 // words that begin like "Vogel", with an f: Vase and Vulkan begin with a w.
+// The Dino is the long-necked 🦕 (🦖 is the T-Rex in Schattenrätsel), and
+// the steam engine 🚂 is the "Lok" everywhere else, so Z has no Zug.
 export const WORDS = {
   A: [['Affe', '🐒'], ['Apfel', '🍎'], ['Ananas', '🍍'], ['Anker', '⚓', '*'], ['Ameise', '🐜', 'K'], ['Adler', '🦅', 'V']],
   B: [['Bär', '🐻'], ['Banane', '🍌'], ['Biene', '🐝'], ['Blume', '🌸'], ['Baum', '🌳'], ['Buch', '📖'], ['Bus', '🚌'], ['Brot', '🍞', 'T'], ['Bett', '🛏️'], ['Brille', '👓', 'S'], ['Ball', '⚽', 'F']],
   C: [['Clown', '🤡'], ['Computer', '💻', 'L'], ['Croissant', '🥐', 'H']],
-  D: [['Dino', '🦖'], ['Drache', '🐉'], ['Dose', '🥫', 'BKT'], ['Delfin', '🐬', 'F']],
+  D: [['Dino', '🦕'], ['Drache', '🐉'], ['Dose', '🥫', 'BKT'], ['Delfin', '🐬', 'F']],
   E: [['Ente', '🦆'], ['Elefant', '🐘'], ['Erdbeere', '🍓'], ['Esel', '🫏', 'P']],
   F: [['Fisch', '🐟'], ['Frosch', '🐸'], ['Fuchs', '🦊'], ['Feder', '🪶'], ['Fuß', '🦶'], ['Flugzeug', '✈️'], ['Fahrrad', '🚲', 'R']],
   G: [['Giraffe', '🦒'], ['Geist', '👻'], ['Gurke', '🥒'], ['Gitarre', '🎸'], ['Geschenk', '🎁', 'P']],
@@ -47,7 +49,7 @@ export const WORDS = {
   W: [['Wal', '🐋', 'F'], ['Wolke', '☁️'], ['Wolf', '🐺', 'HF'], ['Wurm', '🪱', 'R']],
   X: [['Xylofon', ':px-xylofon:', '*']],
   Y: [['Yoga', '🧘', '*']],
-  Z: [['Zebra', '🦓', 'P'], ['Zahn', '🦷'], ['Zitrone', '🍋'], ['Zelt', '⛺'], ['Zug', '🚂', 'EL'], ['Zauberstab', '🪄', 'S']],
+  Z: [['Zebra', '🦓', 'P'], ['Zahn', '🦷'], ['Zitrone', '🍋'], ['Zelt', '⛺'], ['Zauberstab', '🪄', 'S']],
 }
 export const LETTERS = Object.keys(WORDS)
 

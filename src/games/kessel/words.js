@@ -27,7 +27,7 @@ export const WORDS = {
   BOOT:'⛵', HAHN:'🐓', HASE:'🐰', KEKS:'🍪', MAUS:'🐭', MOND:'🌙', PILZ:'🍄',
   ROSE:'🌹', SOFA:'🛋️', ZELT:'⛺', BEIN:'🦵', AFFE:'🐒', ESEL:'🫏', RING:'💍', BROT:'🍞',
   AUTO:'🚗', HAUS:'🏠', BAUM:'🌳', LÖWE:'🦁', KIWI:'🥝', LAMA:'🦙', ENTE:'🦆', EULE:'🦉',
-  KÄSE:'🧀', MAIS:'🌽', DINO:'🦖', TAXI:'🚕', NEST:'🪺', ZAHN:'🦷', BETT:'🛏️', HOSE:'👖',
+  KÄSE:'🧀', MAIS:'🌽', DINO:'🦕', TAXI:'🚕', NEST:'🪺', ZAHN:'🦷', BETT:'🛏️', HOSE:'👖',
   WURM:'🪱',
   // 5 letters
   KATZE:'🐱', VOGEL:'🐦', STERN:'⭐', APFEL:'🍎', SCHUH:'👟', PIZZA:'🍕', FEUER:'🔥',
@@ -95,7 +95,7 @@ export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'.split('')
 // No picture here is the picture of a word that starts with another letter
 // (tests/unit/kessel.test.js).
 export const ANLAUT = {
-  A:['Affe','🐒'],   B:['Bär','🐻'],     C:['Clown','🤡'],  D:['Dino','🦖'],    E:['Ente','🦆'],
+  A:['Affe','🐒'],   B:['Bär','🐻'],     C:['Clown','🤡'],  D:['Dino','🦕'],    E:['Ente','🦆'],
   F:['Fisch','🐟'],  G:['Giraffe','🦒'], H:['Hund','🐕'],   I:['Igel','🦔'],    J:['Jacke',':px-jacke:'],
   K:['Katze','🐱'],  L:['Löwe','🦁'],    M:['Maus','🐭'],   N:['Nase','👃'],    O:['Oma','👵'],
   P:['Pinguin','🐧'], Q:['Qualle','🪼'], R:['Rakete','🚀'], S:['Sonne','☀️'],   T:['Tiger','🐯'],

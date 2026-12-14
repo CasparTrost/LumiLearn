@@ -28,7 +28,7 @@ export const BANK = [
   W('Wal', '🐋', 'tier'), W('Hai', '🦈', 'tier'),
   // food
   W('Apfel', '🍎', 'essen'), W('Banane', '🍌', 'essen'), W('Erdbeere', '🍓', 'essen'), W('Pizza', '🍕', 'essen'), W('Kuchen', '🍰', 'essen'),
-  W('Eis', '🍦', 'essen'), W('Brot', '🍞', 'essen'), W('Keks', '🍪', 'essen'), W('Karotte', '🥕', 'essen'), W('Käse', '🧀', 'essen'),
+  W('Eis', '🍦', 'essen'), W('Brot', '🍞', 'essen'), W('Keks', '🍪', 'essen'), W('Möhre', '🥕', 'essen'), W('Käse', '🧀', 'essen'),
   W('Ananas', '🍍', 'essen'), W('Zitrone', '🍋', 'essen'), W('Gurke', '🥒', 'essen'), W('Mais', '🌽', 'essen'), W('Tomate', '🍅', 'essen'),
   // things
   W('Ball', '⚽', 'ding'), W('Buch', '📖', 'ding'), W('Schere', '✂️', 'ding'), W('Krone', '👑', 'ding'), W('Geschenk', '🎁', 'ding'),
@@ -49,7 +49,7 @@ export const wordOf = word => byWord[word]
 
 // The first levels: words every four-year-old knows, from different areas
 const EASY = ['Hund', 'Katze', 'Kuh', 'Schwein', 'Löwe', 'Bär', 'Elefant', 'Affe', 'Frosch', 'Maus', 'Ente', 'Fisch', 'Hase',
-  'Apfel', 'Banane', 'Eis', 'Kuchen', 'Pizza', 'Karotte', 'Ball', 'Buch', 'Auto', 'Schuh', 'Hut', 'Geschenk', 'Krone',
+  'Apfel', 'Banane', 'Eis', 'Kuchen', 'Pizza', 'Möhre', 'Ball', 'Buch', 'Auto', 'Schuh', 'Hut', 'Geschenk', 'Krone',
   'Sonne', 'Mond', 'Stern', 'Blume', 'Rakete', 'Bus', 'Schiff', 'Trommel', 'Brille', 'Tiger', 'Giraffe', 'Pinguin']
 
 // Words that sound alike (one sound apart): in levels 6 and 7 one such set
