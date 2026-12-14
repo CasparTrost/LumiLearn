@@ -224,7 +224,10 @@ export function DropZone({ id, onDrop, children, label, style, slop, className =
   })
   const hover = ctx.hover === id
   const ready = !!ctx.picked
-  const onClick = () => { ctx.dropPicked(id) }
+  // a tap finds its place as a drag does (the margin around each place,
+  // the nearest middle where places overlap): a small place had no margin
+  // for a tap, and a finger on a phone missed it
+  const onClick = e => { ctx.dropPicked(ctx.zoneAt(e.clientX, e.clientY) ?? id) }
   const onKeyDown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctx.dropPicked(id) } }
   return (
     <div ref={el} role={ready ? 'button' : undefined} tabIndex={ready ? 0 : -1} aria-label={label}

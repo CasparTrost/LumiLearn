@@ -8,6 +8,8 @@
 //   wings  the forelegs; tail: the tail, both kept in front of a painted outfit
 //   grip   the hoof that holds; soles: the hooves cut away under shoes
 //   feet   sitting: the hooves in front of the body
+//   front  the hoof at the chin (thinking) and the hooves on the chest (sad):
+//          drawn again over what hangs round the neck
 const POSES = {
   idle: {
     head: { x: 186, y: 66, rot: 0, w: 200 },
@@ -61,6 +63,12 @@ const POSES = {
     shoes: { x: 190, y: 358, rot: 0, w: 50, step: 33 },
     soles: [[120, 343], [255, 343], [255, 384], [120, 384]],
     tuft: [[95, 0], [290, 0], [290, 86], [193, 80], [95, 86]],
+    // the hooves held together on the chest lie in front of a medal or a
+    // necklace hanging there (both hooves in one polygon, joined by a line
+    // walked there and back)
+    // (a little inside their dark outline: traced on it, a thin strip of the
+    // white leg came along and showed as white crescents on painted sleeves)
+    front: [[175, 282], [203, 282], [205, 276], [209, 271], [215, 268], [221, 267], [228, 268], [234, 271], [238, 277], [239, 283], [238, 290], [234, 295], [227, 299], [220, 300], [213, 298], [207, 293], [204, 288], [203, 282], [175, 282], [173, 290], [167, 295], [160, 300], [153, 301], [146, 298], [142, 291], [142, 286], [143, 279], [148, 274], [153, 270], [160, 268], [166, 269], [171, 273], [175, 277]],
     wings: [
       [[130, 258], [150, 262], [168, 276], [166, 296], [148, 300], [134, 288]],
       [[252, 258], [232, 262], [214, 276], [216, 296], [234, 300], [248, 288]],
@@ -70,7 +78,10 @@ const POSES = {
     ],
   },
   hmm: {
-    head: { x: 190, y: 68, rot: -3, w: 196 },
+    // the head does not lean left here: its horn stands upright and its ears
+    // lean a little right (+4°). At -3° every hat leant against the head
+    // (the cocked hats a further -6°) and had to go up over the left eye
+    head: { x: 190, y: 68, rot: 1, w: 196 },
     face: { x: 188, y: 150, rot: 4, w: 100 },
     neck: { x: 190, y: 228, rot: 0, w: 155 },
     back: { x: 190, y: 216, rot: 0, w: 195 },
@@ -81,7 +92,10 @@ const POSES = {
     shoes: { x: 185, y: 358, rot: 0, w: 52, step: 37 },
     soles: [[112, 343], [252, 343], [252, 384], [112, 384]],
     tuft: [[85, 0], [295, 0], [295, 80], [240, 72], [190, 68], [130, 72], [85, 80]],
-    front: [[112, 236], [118, 214], [132, 204], [150, 200], [166, 210], [168, 226], [150, 240], [130, 262], [118, 262]],
+    // only the pink hoof at the chin lies in front of a scarf or a cape's
+    // collar: with the whole raised leg drawn again from the bare picture,
+    // that arm lost its painted sleeve and turned white
+    front: [[132, 207], [137, 200], [146, 195], [156, 194], [165, 198], [169, 205], [169, 216], [166, 225], [160, 231], [150, 230], [140, 225], [134, 218]],
     wings: [
       [[112, 236], [118, 214], [132, 204], [150, 200], [166, 210], [168, 226], [150, 240], [130, 262], [118, 262]],
       [[244, 258], [264, 262], [278, 276], [278, 294], [262, 302], [246, 292]],
@@ -118,7 +132,9 @@ const POSES = {
     hold: { x: 330, y: 360, rot: 0, w: 84 },
     top: { x: 198, y: 266, rot: 0, w: 170 },
     bottom: { x: 198, y: 318, rot: 0, w: 180 },
-    shoes: { x: 196, y: 345, rot: 0, w: 60, step: 52 },
+    // the hind hooves lie wide apart (their middles at x 136 and 260): with a
+    // step of 52 every pair of shoes sat inside them, the hooves peeping out
+    shoes: { x: 198, y: 345, rot: 0, w: 60, step: 62 },
     tuft: [[80, 30], [300, 30], [300, 112], [200, 120], [160, 126], [90, 140], [80, 140]],
     sign: [[[308, 56], [327, 49], [333, 49], [336, 51], [344, 73], [344, 79], [340, 81], [322, 87], [317, 87], [314, 84], [307, 65]], [[287, 93], [308, 85], [312, 85], [316, 88], [325, 110], [324, 116], [310, 122], [298, 124], [294, 120], [286, 99]]],
     wings: [

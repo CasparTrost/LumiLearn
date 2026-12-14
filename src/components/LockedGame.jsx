@@ -1,41 +1,61 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import TileArt from './TileArt.jsx'
 import LumiFigure from './LumiFigure.jsx'
 import { PxIcon } from './PixelUI.jsx'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
-import { asset } from '../lib/assets.js'
 import { MODULE_BY_ID } from '../modules.js'
+import { narrate, stopNarration } from '../narrator.js'
+import { LINES, line } from '../lib/lumiLines.js'
+
+// Lumi says why nothing starts. Not recorded yet: the narrator speaks only
+// Lumi's recordings, so this stays silent until 'menue/spiel-schlaeft' is
+// recorded and added to lib/lumiLines.js, and is then said by itself (as
+// the Mal-Atelier's unrecorded sentences).
+const ASLEEP = 'menue/spiel-schlaeft'
+const SAY_ASLEEP = LINES[ASLEEP] ? line(ASLEEP) : { text: 'Dieses Spiel schläft noch. Komm, wir spielen ein anderes!' }
 
 /**
  * A game of the full version, tapped in the free version. For the child
- * (most can't read): the game's picture with a padlock, Lumi beside it
- * (cheerful, not sad), Mama and Papa, "Frag Mama oder Papa" and the way
- * back. Nothing to buy, no price, no "full version", no voice that keeps
- * asking (there is no recorded line for it). The grown-ups find the rest
- * in the parent area, behind the parent gate (the small "⚙️ Für Eltern"
- * button in the corner, which opens it right at the full version).
+ * (most can't read): the game's picture with a padlock, Lumi asleep beside
+ * it, "Dieses Spiel schläft noch" and one big button into a game of the
+ * same world that can be played. It used to show Mama and Papa and "Frag
+ * Mama oder Papa": that sent the child to its parents to get the paid
+ * games (UWG Anhang Nr. 28 forbids urging children to that). Nothing to
+ * buy, no price, no "full version". The grown-ups find the rest in the
+ * parent area, behind the parent gate (the small "⚙️ Für Eltern" button in
+ * the corner, which opens it right at the full version).
  *
+ * `alt`: the module to play instead (a free game of the same world), or none.
  * `flat`: a phone held sideways (the pictures beside the words).
  */
-export default function LockedGame({ moduleId, onClose, onParents, flat }) {
+export default function LockedGame({ moduleId, alt, onPlayAlt, onClose, onParents, flat }) {
   const mod = MODULE_BY_ID[moduleId]
   const ref = useFocusTrap(true, { onEscape: onClose })
+  useEffect(() => {
+    const t = setTimeout(() => narrate([SAY_ASLEEP]), 300)
+    return () => { clearTimeout(t); stopNarration() }
+  }, [moduleId])
   if (!mod) return null
   const pic = flat ? 70 : 84
   return (
     <div className="px-backdrop" onClick={onClose}>
       <motion.div ref={ref} initial={{ scale: 0.85, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-        className="px-panel" role="alertdialog" aria-modal="true" aria-label={`${mod.title} ist noch zu. Frag Mama oder Papa.`}
+        className="px-panel" role="alertdialog" aria-modal="true" aria-label={`${mod.title} schläft noch.`}
         data-locked-game={moduleId} onClick={e => e.stopPropagation()}
         style={{
           position: 'relative', width: '100%', maxWidth: flat ? 640 : 420, maxHeight: '94dvh', overflowY: 'auto',
-          padding: flat ? '14px 18px' : '22px 18px 18px', display: 'flex', flexDirection: flat ? 'row' : 'column',
+          // upright, room at the top for "Für Eltern" (it covered the game's picture)
+          padding: flat ? '14px 18px' : '56px 18px 18px', display: 'flex', flexDirection: flat ? 'row' : 'column',
           alignItems: 'center', gap: flat ? 20 : 14, textAlign: 'center',
         }}>
-        {/* the game, closed, and Lumi beside it */}
+        {/* the game, closed, and Lumi asleep beside it (a tap says it again) */}
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 6, flexShrink: 0 }}>
-          <LumiFigure mood="think" size={flat ? 96 : 112} />
+          <button type="button" onClick={() => narrate([SAY_ASLEEP])} aria-label="Nochmal hören"
+            style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', lineHeight: 0 }}>
+            <LumiFigure mood="sleep" size={flat ? 96 : 112} />
+          </button>
           <div style={{ position: 'relative', marginBottom: 8 }}>
             <div style={{
               width: pic, height: pic, borderRadius: '50%',
@@ -50,18 +70,18 @@ export default function LockedGame({ moduleId, onClose, onParents, flat }) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: flat ? 8 : 12, minWidth: 0 }}>
-          {/* Mama and Papa: the words for those who can't read them */}
-          <div aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', height: flat ? 78 : 96 }}>
-            {['mama', 'papa'].map(who => (
-              <img key={who} src={asset(`sprites/emoji/custom/mensch-${who}.webp`)} alt="" draggable={false}
-                style={{ height: '100%', width: (flat ? 78 : 96) * 0.5, objectFit: 'cover' }} />
-            ))}
-          </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: flat ? 24 : 27, fontWeight: 700, color: 'var(--px-ink)', lineHeight: 1.15 }}>
-            Frag Mama oder Papa
+            Dieses Spiel schläft noch
           </div>
-          <button className="px-btn px-btn--green px-btn--lg" onClick={onClose} autoFocus
-            style={{ width: flat ? 'auto' : '100%', gap: 10 }}>
+          {/* the one big way on: a game of the same world that is awake */}
+          {alt ? (
+            <button className="px-btn px-btn--green px-btn--lg" onClick={onPlayAlt} autoFocus
+              aria-label={`${alt.title} spielen`} style={{ width: flat ? 'auto' : '100%', gap: 10 }}>
+              <TileArt mod={alt} size={40} bare /> <PxIcon name="play" size={22} /> {alt.title}
+            </button>
+          ) : null}
+          <button className={`px-btn ${alt ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={onClose} autoFocus={!alt}
+            style={{ width: flat || alt ? 'auto' : '100%', gap: 10 }}>
             <PxIcon name="back" size={22} /> Zurück
           </button>
         </div>

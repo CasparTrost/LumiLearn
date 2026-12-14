@@ -406,7 +406,7 @@ export default function HomeScreen() {
   }, [journey?.date, picks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startModule = (mod, level, journeyStop) => {
-    // a locked game: the reducer shows "Frag Mama oder Papa" instead
+    // a locked game: the reducer shows "Dieses Spiel schläft noch" instead
     if (locked(mod.id)) {
       stopNarration()
       dispatch({ type:'START_GAME', payload:{ moduleId: mod.id, level: 1 } })
@@ -428,6 +428,9 @@ export default function HomeScreen() {
     dispatch({ type:'START_GAME', payload:{ moduleId: mod.id, level: level ?? p.currentLevel ?? 1, journeyStop } })
   }
   const playIdea = () => idea && startModule(idea.mod, idea.stop.level, idea.idx)
+  // a locked game tapped: the game of the same world the child can play instead
+  const lockedWorld = state.lockedGame ? MODULE_BY_ID[state.lockedGame]?.world : null
+  const lockedAlt = lockedWorld ? shown.find(m => m.world === lockedWorld && !locked(m.id)) ?? null : null
   const openAlbum = () => { stopNarration(); dispatch({ type:'NAVIGATE', payload:'album' }) }
   const stickers = (activeProfile?.stickers ?? []).length
   // Lumis Kleiderschrank: the one sign on its button when something new waits
@@ -495,12 +498,16 @@ export default function HomeScreen() {
             <span className="px-chip-icon" style={{ fontSize:18, lineHeight:'22px', textAlign:'center' }}>🔥</span> {streak.count}
           </div>
         )}
+        {/* with the day's time used up, Lumi rests: no album, wardrobe or
+            shapes either (they kept a child busy past the parents' limit) */}
+        {!timeUp && (<>
         <button className="px-btn px-btn--parch px-btn--icon" onClick={openAlbum}
           aria-label={`Mein Album, ${stickers} Sticker`} title="Mein Album" style={{ flexShrink:0, width: narrow ? 44 : 56, height: narrow ? 44 : 56, padding:0 }}>
           <img src={journeyArt('album.png')} alt="" style={{ width: narrow ? 30 : 36, height: narrow ? 30 : 36, imageRendering:'pixelated' }} />
         </button>
         <WardrobeButton fresh={newWear > 0} onClick={openWardrobe} small={narrow} />
         <ShapesButton owed={shapeOwed} onClick={openShapes} small={narrow} />
+        </>)}
         <MusicButton />
         <button
           className="px-btn px-btn--wood px-btn--icon"
@@ -570,7 +577,8 @@ export default function HomeScreen() {
       )}
 
       {state.lockedGame && !showParent && (
-        <LockedGame moduleId={state.lockedGame} flat={flat}
+        <LockedGame moduleId={state.lockedGame} flat={flat} alt={lockedAlt}
+          onPlayAlt={() => { dispatch({ type:'LOCKED_CLOSE' }); startModule(lockedAlt) }}
           onClose={() => dispatch({ type:'LOCKED_CLOSE' })}
           onParents={() => { dispatch({ type:'LOCKED_CLOSE' }); setShowParent('fullversion') }} />
       )}

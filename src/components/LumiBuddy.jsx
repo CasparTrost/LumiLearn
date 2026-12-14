@@ -27,6 +27,7 @@ export default function LumiBuddy({ size = 48 }) {
   const [bursts, setBursts] = useState([])
   const last = useRef({ t: 0, kind: '' })
   const inRow = useRef(0)
+  const burstSeq = useRef(0)
   const timer = useRef(null)
 
   useEffect(() => {
@@ -49,7 +50,9 @@ export default function LumiBuddy({ size = 48 }) {
         inRow.current = sameAnswer ? inRow.current : inRow.current + 1
         setMood('happy')
         const big = kind === 'persist' || inRow.current % 3 === 0
-        setBursts(b => [...b.slice(-2), { id: now, big }])
+        // (a counter, not the time: 'right' and 'persist' can come in the same
+        // millisecond, and two bursts with one key confused React)
+        setBursts(b => [...b.slice(-2), { id: ++burstSeq.current, big }])
         if (!reduce) {
           // the bar is at the very top: small hops, the rest is a squash,
           // a stretch and a spin, so Lumi never leaves the screen

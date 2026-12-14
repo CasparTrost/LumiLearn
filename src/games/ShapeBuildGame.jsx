@@ -294,10 +294,14 @@ function Paper() {
 }
 
 // The box a slot covers on the board, turned with the slot; never smaller
-// than 18 units, so a thin stem is still a place a finger can find.
-function slotBox(p) {
+// than 18 units, so a thin stem is still a place a finger can find. On a
+// small bench (a phone: about 190 px) 18 units were 35 px, smaller than a
+// finger: there the least is about 46 px (`size`, the bench in px). Boxes
+// that now overlap are told apart by the nearest middle (DragDrop zoneAt).
+function slotBox(p, size = 400) {
+  const least = Math.min(26, Math.max(18, 4600 / size))
   const turned = (p.rot ?? 0) % 180 !== 0
-  const w = Math.max(18, turned ? p.h : p.w), h = Math.max(18, turned ? p.w : p.h)
+  const w = Math.max(least, turned ? p.h : p.w), h = Math.max(least, turned ? p.w : p.h)
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2
   return { left: cx - w / 2, top: cy - h / 2, w, h }
 }
@@ -306,7 +310,7 @@ function slotBox(p) {
 // `held`: the tray piece a finger is carrying (see the tray).
 function Board({ fig, customer, rules, filled, wrongSlot, stuck, complete, held, onDrop, size, innerRef }) {
   const { hover, picked } = useDragState()
-  const zones = fig.parts.map((p, i) => ({ i, box: slotBox(p) }))
+  const zones = fig.parts.map((p, i) => ({ i, box: slotBox(p, size) }))
     .filter(z => !filled.has(z.i))
     .sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)   // small places on top
   const move = fig.alive.move

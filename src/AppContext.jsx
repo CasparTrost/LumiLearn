@@ -260,7 +260,7 @@ export const initialState = {
   // the full version on this device (lib/fullVersion.js), not a child's
   fullVersion:     null,
   // not saved: a locked game the child tapped (the home screen shows
-  // "Frag Mama oder Papa")
+  // "Dieses Spiel schläft noch")
   lockedGame:      null,
   // not saved: whether the last save to the browser failed (storage full)
   _saveFailed:     false,
@@ -442,7 +442,7 @@ export function reducer(state, action) {
 
     // Every way into a game comes through here (a tile, Lumi's idea, the
     // results, the movement break): a game of the full version without it
-    // opens no game but the home screen's "Frag Mama oder Papa".
+    // opens no game but the home screen's "Dieses Spiel schläft noch".
     case 'START_GAME':
       if (isLocked(action.payload?.moduleId, state.fullVersion)) {
         return { ...state, screen: 'home', currentGame: null, lockedGame: action.payload.moduleId }

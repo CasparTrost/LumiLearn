@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { HudBar, PxIcon } from '../components/PixelUI.jsx'
@@ -6,6 +6,26 @@ import { journeyArt } from '../lib/assets.js'
 import { STICKER_PAGES, STICKERS } from '../lib/stickers.js'
 import { narrate, stopNarration } from '../narrator.js'
 import { emojiSrc } from '../lib/emojiArt.jsx'
+import { LINES, line } from '../lib/lumiLines.js'
+
+// Only Lumi's recordings speak (narrator.js RECORDED_ONLY): a text-only
+// part was dropped, and the album never said a word. A sticker says its
+// word (the recordings of the word games, woerter/ or wort/); the few
+// without one stay silent until they are recorded.
+const ALIAS = { 'langhals-dino': 'dino', 'drachen zum steigen': 'drachen' }
+const wordKey = name => {
+  const noun = name.replace(/^(ein|eine)\s+/, '').toLowerCase()
+  const s = (ALIAS[noun] ?? noun).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  return [`woerter/${s}`, `wort/${s}`].find(k => LINES[k]) ?? null
+}
+export const stickerVoice = name => { const k = wordKey(name); return k ? line(k) : null }
+// The album's own two sentences are not recorded yet: silent until
+// 'album/erklaerung' and 'album/leer' are in lib/lumiLines.js, then said
+const ALBUM_TEXT = {
+  'album/erklaerung': 'Dein Sticker-Album! Immer wenn du alle Ideen von Tolubi gespielt hast, gibt es einen neuen Sticker.',
+  'album/leer': 'Dein Sticker-Album ist noch leer. Spiel alle Ideen von Tolubi, dann gibt es einen Sticker als Überraschung!',
+}
+const albumLine = key => (LINES[key] ? line(key) : { text: ALBUM_TEXT[key] })
 
 /**
  * The sticker album: a day with all of Lumi's ideas played adds one (lib/stickers.js).
@@ -17,12 +37,11 @@ export default function AlbumScreen() {
   const profile = state.profiles[state.activeProfileId]
   const owned = new Set(profile?.stickers ?? [])
   const home = () => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'home' }) }
+  // an empty place tapped: it wiggles (a sticker squishes and says its word)
+  const [wiggle, setWiggle] = useState(null)
 
   useEffect(() => {
-    const n = owned.size
-    narrate([{ text: n
-      ? 'Dein Sticker-Album! Immer wenn du alle Ideen von Tolubi gespielt hast, gibt es einen neuen Sticker.'
-      : 'Dein Sticker-Album ist noch leer. Spiel alle Ideen von Tolubi, dann gibt es einen Sticker als Überraschung!' }])
+    narrate([albumLine(owned.size ? 'album/erklaerung' : 'album/leer')])
     return stopNarration
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,8 +68,13 @@ export default function AlbumScreen() {
                 {page.items.map(([emoji, name]) => {
                   const got = owned.has(emoji)
                   return (
-                    <motion.button key={emoji} whileTap={{ scale: 0.9 }}
-                      onClick={() => narrate([{ text: got ? `${name[0].toUpperCase()}${name.slice(1)}!` : 'Den hast du noch nicht. Vielleicht bekommst du ihn bald!' }])}
+                    <motion.button key={emoji} whileTap={got ? { scale: 0.9 } : undefined}
+                      animate={wiggle?.emoji === emoji ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                      transition={{ duration: 0.4 }}
+                      onClick={() => {
+                        if (got) narrate([stickerVoice(name)])
+                        else setWiggle({ emoji, at: Date.now() })
+                      }}
                       aria-label={got ? name : 'Noch nicht gefunden'}
                       style={{
                         aspectRatio: '1', borderRadius: 12, cursor: 'pointer', padding: 6,

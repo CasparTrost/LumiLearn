@@ -605,8 +605,12 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
     ? <HintHand from={hint.from} to={hint.to} delay={delay} active={active} />
     : <HintHand to={hint.to} delay={delay} active={active} />
 
-  // the picture, as big as the room allows
-  const PW = upright ? 300 : 480, PH = upright ? 420 : 300
+  // the picture, as big as the room allows. The tall picture also on a
+  // tablet held upright: the wide one was a band across the middle there,
+  // with the shapes hardly bigger than on a phone. (Only here: isUpright
+  // also sets the owl, the lens and the Formen-Werkstatt's layout.)
+  const tallPic = upright || (!flat && ch > cw * 1.2)
+  const PW = tallPic ? 300 : 480, PH = tallPic ? 420 : 300
   const picW = Math.floor(Math.min(cw, ch * PW / PH, 920))
   // "shapes around us" and the parade: the choices, big enough for a finger
   const optSize = Math.round(flat ? clamp((ch - 60) * 0.42, 100, 170) : clamp((cw - 80) / 3, 76, 120))
@@ -617,7 +621,7 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
       {r.mode === 'match' && (
         // a fresh picture each round: nothing carries over from the last
         // one, which had just flown and driven away
-        <Picture key={idx} r={r} tall={upright} width={picW} found={picked} shake={shake} solved={solved}
+        <Picture key={idx} r={r} tall={tallPic} width={picW} found={picked} shake={shake} solved={solved}
           blinkId={blinkAt >= 0 ? r.sought[blinkAt] : null} wink={winkId} onTap={tapPiece} anchorRef={hint.to} />
       )}
 

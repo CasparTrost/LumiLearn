@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
@@ -205,5 +206,29 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
     </div>
     {sideways && pad}
     </div>
+  )
+}
+
+/**
+ * The gate on its own, as a dialog over whatever is open: for a parents'
+ * step outside the parent area (a new child, another child's turn). Asks
+ * like a game's gate (quizOnly): the PIN if there is one, else the question.
+ *   label     what the dialog is for (screen readers)
+ *   onUnlock  the grown-up got through
+ *   onCancel  closed, or a tap beside it
+ */
+export function GateDialog({ label, onUnlock, onCancel }) {
+  const sideways = useSideways()
+  return createPortal(
+    <div className="px-backdrop" onClick={onCancel} style={{ zIndex: 3000 }}>
+      <motion.div initial={{ scale:0.85, y:20 }} animate={{ scale:1, y:0 }}
+        role="dialog" aria-modal="true" aria-label={label}
+        onClick={e => e.stopPropagation()}
+        className="px-panel"
+        style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>
+        <Gate quizOnly sideways={sideways} onUnlock={onUnlock} onCancel={onCancel} />
+      </motion.div>
+    </div>,
+    document.body,
   )
 }

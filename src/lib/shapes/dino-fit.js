@@ -40,6 +40,62 @@ const FIT = {
   // its head is big and the hand low: the balloon leans out beside the
   // head on its string, not in front of the face
   ballon: { pose: { idle: { rot: 22 }, sad: { rot: 30 }, hmm: { rot: 22 }, think: { rot: 22 }, wave: { rot: 24 } } },
+  // the antennae's band arched over its head with sky between band and
+  // head: a little lower, it rests on the head
+  antennen: { ...hats.antennen, dy: 0.05 },
+  // thinking, the unicorn band was lifted like a hat and floated over the
+  // crest: lifted only as far as the eye that looks up needs
+  einhornreif: { pose: { hmm: { ...straight, dy: -10 }, think: { ...straight, dy: -10 } } },
+  // the halo sat on the tip of the big spike, the tip hidden behind its
+  // ring: a little higher, the spike drawn in front, it floats over the head
+  heiligenschein: { ...hats.heiligenschein, tuft: 'front', dy: -0.03 },
+  // the clown nose on its nostrils and a little smaller: the chick's sat low
+  // on its snout, on the top of the mouth (sad and thinking on all of it)
+  clownsnase: { size: 0.42, dy: 0.1 },
+  // the moustache right under the nostrils, on the upper lip (the chick's
+  // goes down laughing and waving: on the dino it hung on the chin)
+  // sad, its head hangs low and the moustache lay on the frown: up on the
+  // upper lip there too
+  schnurrbart: { pose: { idle: { dy: -8 }, happy: { dy: -10 }, sad: { dy: -14 }, hmm: { dy: -8 }, think: { dy: -8 }, wave: { dy: -10 } } },
+  // its mouth starts right under the nostrils, level with the bottom of its
+  // eyes: the ski goggles' rim and the diving mask's nose lay on the whole
+  // mouth. The goggles higher (the eyes stay in the lens); the diving mask
+  // higher and a little flatter, the mouth shows under its nose (its frame
+  // now touches the bottom of the eyes)
+  // Sad and thinking, its small mouth sits higher under the snout: the
+  // goggles' nose notch and the mask's nose part still lay on it there,
+  // lifted a few pixels more in those poses (the eyes stay in the lens)
+  skibrille: { ...glasses.skibrille, dy: -0.15, pose: { hmm: { ...level, dy: -7 }, think: { ...level, dy: -7 } } },
+  taucherbrille: { ...glasses.taucherbrille, dy: -0.1, sy: 0.9, pose: { sad: { dy: -8 }, hmm: { ...level, dy: -10 }, think: { ...level, dy: -10 } } },
+  // the hero mask and the feather mask lay over the top half of the open
+  // mouth, the eyes low in their holes: a little higher, the eyes in the
+  // middle of the holes and the mouth below the mask. Thinking, the feather
+  // plume hid the "?" beside the head (it is drawn again only over a hat):
+  // the mask a little smaller and turned with the head, the plume left of it
+  heldenmaske: { ...glasses.heldenmaske, dy: -0.08 },
+  federmaske: { ...glasses.federmaske, dy: -0.06, pose: { ...glasses.federmaske.pose, think: { size: 0.9, dx: -6, dy: -2, rot: -12 } } },
+  // sad, the chick's ruff goes 6 px down: on the dino it lay under the chin
+  // on the chest
+  halskrause: { pose: { sad: { dy: 0 } } },
+  // sitting, the lower edge of the wings peeped out under its body: higher;
+  // the fairy's and the butterfly's lower wings a little shorter (standing,
+  // their tips peeped out between its legs and beside its hip)
+  engel: { pose: { sleep: { dy: 0 } } },
+  fee: { spread: [25, 0.7], pose: { sleep: { dy: -8 } } },
+  schmetterling: { spread: [30, 0.62], pose: { sleep: { dy: -10 } } },
+  // cheering and sad, the cone's tip stuck out alone under the paw: held
+  // nearer the tip (sad a little smaller, the scoops stay off the eye)
+  eis: { pose: { happy: { dx: 2, dy: -18 }, sad: { size: 0.85, dy: -10 } } },
+  // its body is wide and its legs short: of the rocket's flames only the tips
+  // peeped out between its legs, like orange thorns. Drawn down to the nozzles;
+  // the tubes, noses and fins beside its body still say rocket
+  rakete: { spread: [12, 0.8] },
+  // the paw drawn again over the ukulele's wide body cut straight-edged
+  // patches into it (cheering a green wedge, thinking a green block): held
+  // behind the dino, the paw in front of its neck. Sad, the paws lie on the
+  // belly and it would vanish behind it: in front there, a little to the left,
+  // its body hanging beside the fingers
+  ukulele: { pose: { happy: { behind: true }, hmm: { rot: 0 }, think: { rot: 0 }, sad: { dx: -12 } } },
 }
 
 // Off the eyes and the mouth (offFace in ../wardrobe.js; checked by
