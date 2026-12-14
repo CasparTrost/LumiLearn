@@ -23,6 +23,7 @@ import { ShapesIcon, ChildLumi, childOverhang } from '../components/ShapeFigure.
 import { WORLDS, MODULE_BY_ID, recommend, sortForAge, visibleModules } from '../modules.js'
 import { prefetchGame, isGameLoaded, ensureGame } from './GameScreen.jsx'
 import { line, gameLine } from '../lib/lumiLines.js'
+import { startStop, pendingMove } from '../lib/journeyNav.js'
 import { isLocked } from '../lib/fullVersion.js'
 import LockedGame, { LockBadge } from '../components/LockedGame.jsx'
 
@@ -252,8 +253,8 @@ function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
 // game in progress, something new, another review, and a movement break in
 // the middle. It is no longer a map to walk: Lumi just has the next idea,
 // and after all of them a sticker for the album as a surprise.
-function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) {
-  const allDone = !idea
+function LumiIdea({ idea, move, plan, tileLevel, onPlay, onMove, onAlbum, stickers, narrow }) {
+  const allDone = !idea && !move
   // The first idea of a day is a warm-up, one level below the game's tile, so
   // that the day starts with a success (lib/learning.js). The card says
   // which level it starts: it used to start a lower one without a word.
@@ -266,7 +267,9 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
       <div style={{ paddingTop: narrow ? 62 : 90, paddingLeft: narrow ? 4 : 0, flexShrink: 0, display:'flex', alignItems:'flex-end' }}>
         <div style={{ position:'relative', zIndex:1 }}>
           <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Tolubi"
-            wish={idea ? <TileArt mod={idea.mod} size={narrow ? 40 : 60} bare /> : <Art art="⭐" size={narrow ? 34 : 52} />}
+            wish={idea ? <TileArt mod={idea.mod} size={narrow ? 40 : 60} bare />
+              : move ? <img src={journeyArt('move.png')} alt="" style={{ width: narrow ? 40 : 60, height: narrow ? 40 : 60, imageRendering:'pixelated' }} />
+              : <Art art="⭐" size={narrow ? 34 : 52} />}
             wishSide="top" />
         </div>
       </div>
@@ -285,6 +288,21 @@ function LumiIdea({ idea, plan, tileLevel, onPlay, onAlbum, stickers, narrow }) 
           <button className="px-btn px-btn--green px-btn--lg" onClick={onPlay}
             aria-label={`Tolubis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
             <PxIcon name="play" size={22} /> Spielen!
+          </button>
+        </>) : move ? (<>
+          {/* the games are played, the break is left: after it the chest opens */}
+          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+            <img src={journeyArt('move.png')} alt="" style={{ width: narrow ? 44 : 72, height: narrow ? 44 : 72, imageRendering:'pixelated' }} />
+            <div style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize: narrow ? 18 : 'clamp(20px,3vw,28px)', color:'var(--px-ink)', lineHeight:1.1 }}>
+              Bewegungspause
+              <div style={{ fontSize: narrow ? 14 : 16, fontWeight:600, lineHeight:1.2, marginTop:3, opacity:0.72 }}>
+                Danach geht die Schatzkiste auf
+              </div>
+            </div>
+          </div>
+          <button className="px-btn px-btn--green px-btn--lg" onClick={onMove}
+            aria-label="Tolubis Idee: Bewegungspause, danach geht die Schatzkiste auf" style={{ width:'100%' }}>
+            <PxIcon name="play" size={22} /> Los geht's!
           </button>
         </>) : (<>
           <div style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize:'clamp(20px,3vw,26px)', color:'var(--px-ink)', textAlign:'center' }}>
@@ -386,6 +404,7 @@ export default function HomeScreen() {
   }), [activeProfile?.id, hiddenKey, fullVersion?.key, fullVersion?.revokedAt]) // eslint-disable-line react-hooks/exhaustive-deps
   // (a stored plan with a locked game is planned again: AppContext; never shown)
   const idea = planned?.mod && !locked(planned.mod.id) ? planned : null
+  const moveIdx = idea ? -1 : pendingMove(journey)
   const gameStops = (journey?.stops ?? []).map((st, i) => [st, i]).filter(([st]) => st.moduleId)
   const plan = { total: gameStops.length, done: gameStops.filter(([, i]) => (journey?.done ?? []).includes(i)).length }
 
@@ -467,6 +486,7 @@ export default function HomeScreen() {
     dispatch({ type:'START_GAME', payload:{ moduleId: mod.id, level: level ?? p.currentLevel ?? 1, journeyStop } })
   }
   const playIdea = () => idea && startModule(idea.mod, idea.stop.level, idea.idx)
+  const startMove = () => { stopNarration(); startStop(dispatch, journey, moveIdx) }
   // a locked game tapped: the game of the same world the child can play instead
   const lockedWorld = state.lockedGame ? MODULE_BY_ID[state.lockedGame]?.world : null
   const lockedAlt = lockedWorld ? shown.find(m => m.world === lockedWorld && !locked(m.id)) ?? null : null
@@ -588,7 +608,7 @@ export default function HomeScreen() {
           </div>
         </div>
       ) : (<>
-        <LumiIdea idea={idea} plan={plan} tileLevel={idea ? progress[idea.mod.id]?.currentLevel ?? 1 : 1} onPlay={playIdea} onAlbum={openAlbum} stickers={stickers} narrow={narrow} />
+        <LumiIdea idea={idea} move={moveIdx !== -1} onMove={startMove} plan={plan} tileLevel={idea ? progress[idea.mod.id]?.currentLevel ?? 1 : 1} onPlay={playIdea} onAlbum={openAlbum} stickers={stickers} narrow={narrow} />
 
         {/* ── The worlds, one row each ── */}
         <div style={{
