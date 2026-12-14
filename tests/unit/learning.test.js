@@ -4,6 +4,7 @@ import { STICKERS, stickerForDay } from '../../src/lib/stickers.js'
 import { reducer, migrateToV2, initialState, MAX_LEVELS, todayStr, journeyContext } from '../../src/AppContext.jsx'
 import { MODULES, sortForAge } from '../../src/modules.js'
 import { EMOJI_ART } from '../../src/lib/emojiArtList.js'
+import { pendingMove, startStop } from '../../src/lib/journeyNav.js'
 import { emojiCode } from '../../src/lib/emojiArt.jsx'
 
 const T = '2026-11-23'
@@ -191,6 +192,39 @@ describe('journey in the app state', () => {
     const after = reducer(playing, { type: 'FINISH_GAME', payload: { moduleId: id, level: 1, stars: 3, score: 5, total: 5 } })
     expect(after.profiles.p1.journey.done).toContain(idx)
     expect(after.gameResult.journey).not.toBeNull()
+  })
+
+  it('offers the open break on the home screen once the games are played, and the sticker comes after it', () => {
+    let s = start()
+    const stops = s.profiles.p1.journey.stops
+    const moveIdx = stops.findIndex(st => st.kind === 'move')
+    expect(pendingMove(s.profiles.p1.journey)).toBe(-1)
+    // every game played, the last one picked freely from its tile: the break is left
+    for (let i = 0; i < stops.length; i++) {
+      if (stops[i].kind === 'move') continue
+      const playing = reducer(s, { type: 'START_GAME', payload: { moduleId: stops[i].moduleId, level: stops[i].level } })
+      s = reducer(playing, { type: 'FINISH_GAME', payload: { moduleId: stops[i].moduleId, level: stops[i].level, stars: 3, score: 5, total: 5 } })
+    }
+    expect(reducer(s, { type: 'OPEN_CHEST' }).profiles.p1.stickers).toHaveLength(0)
+    expect(pendingMove(s.profiles.p1.journey)).toBe(moveIdx)
+    // the home screen's button starts it
+    const sent = []
+    expect(startStop(a => sent.push(a), s.profiles.p1.journey, pendingMove(s.profiles.p1.journey))).toBe(true)
+    expect(sent).toEqual([{ type: 'START_MOVE', payload: moveIdx }])
+    s = reducer(s, sent[0])
+    expect(s.screen).toBe('move')
+    s = reducer(reducer(s, { type: 'JOURNEY_STOP_DONE', payload: moveIdx }), { type: 'OPEN_CHEST' })
+    expect(s.profiles.p1.stickers).toHaveLength(1)
+    expect(pendingMove(s.profiles.p1.journey)).toBe(-1)
+  })
+
+  it('has no break to offer while a game is left, or with the chest open', () => {
+    expect(pendingMove(null)).toBe(-1)
+    const stops = [{ kind: 'warmup', moduleId: 'numbers' }, { kind: 'move' }, { kind: 'new', moduleId: 'shapes' }]
+    expect(pendingMove({ stops, done: [0] })).toBe(-1)
+    expect(pendingMove({ stops, done: [0, 2] })).toBe(1)
+    expect(pendingMove({ stops, done: [0, 2], chest: '🦄' })).toBe(-1)
+    expect(pendingMove({ stops, done: [0, 1, 2] })).toBe(-1)
   })
 
   it('does not open the chest before the journey is done', () => {
