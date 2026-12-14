@@ -550,13 +550,15 @@ function DPadButton({ dir, label, onPress, size = 52, style: styleOverride }) {
     repeatRef.current = null
   }, [])
 
+  // onPress(repeat): the press itself is false, a held step true; a held
+  // step that returns false ends the repeat (the finger has to press again)
   const start = useCallback(e => {
     activeRef.current = true
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
-    onPress()
+    onPress(false)
     clearInterval(repeatRef.current)
-    repeatRef.current = setInterval(onPress, 155)
-  }, [onPress])
+    repeatRef.current = setInterval(() => { if (onPress(true) === false) stop() }, 155)
+  }, [onPress, stop])
 
   // Global safety net — guarantees the repeat stops even if this
   // element never receives its own pointerup/cancel (capture failure,
@@ -1134,6 +1136,22 @@ export default function MazeGame({ level = 1, onComplete }) {
     const sides = dx !== 0 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]
     return !sides.some(([sx, sy]) => g[pos.y + sy]?.[pos.x + sx] === 0)
   }, [])
+  // The arrow buttons held down: step after step, but never into the
+  // dragon, a wall, or on while Lumi is still dazed from a hit. Holding
+  // the button walked Lumi straight into the dragon and, after the
+  // knock-back, back to it (only walking in on purpose should cost a heart).
+  // Forks don't stop it: a held arrow means "keep going this way".
+  const pad = useCallback((dx, dy, repeat) => {
+    if (repeat) {
+      const { pos, dragon, won, dead, invUntil } = stRef.current
+      const nx = pos.x + dx, ny = pos.y + dy
+      if (pausedRef.current || won || dead || (invUntil ?? 0) > Date.now()) return false
+      if (mazeRef.current.g[ny]?.[nx] !== 0) return false
+      if (dragon && dragon.x === nx && dragon.y === ny) return false
+    }
+    doMove(dx, dy)
+    return true
+  }, [doMove])
   const swipeHandlers = useSwipe(
     (dx, dy, repeat) => {
       if (repeat && !canRun(dx, dy)) return false
@@ -1848,12 +1866,12 @@ export default function MazeGame({ level = 1, onComplete }) {
         )}
         <div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
-          <span ref={dpadRefs.up}><DPadButton dir="up" label="Nach oben" size={padSize} onPress={() => doMove(0, -1)} /></span>
+          <span ref={dpadRefs.up}><DPadButton dir="up" label="Nach oben" size={padSize} onPress={rep => pad(0, -1, rep)} /></span>
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-          <span ref={dpadRefs.left}><DPadButton dir="left" label="Nach links" size={padSize} onPress={() => doMove(-1, 0)} /></span>
-          <span ref={dpadRefs.down}><DPadButton dir="down" label="Nach unten" size={padSize} onPress={() => doMove(0, 1)} /></span>
-          <span ref={dpadRefs.right}><DPadButton dir="right" label="Nach rechts" size={padSize} onPress={() => doMove(1, 0)} /></span>
+          <span ref={dpadRefs.left}><DPadButton dir="left" label="Nach links" size={padSize} onPress={rep => pad(-1, 0, rep)} /></span>
+          <span ref={dpadRefs.down}><DPadButton dir="down" label="Nach unten" size={padSize} onPress={rep => pad(0, 1, rep)} /></span>
+          <span ref={dpadRefs.right}><DPadButton dir="right" label="Nach rechts" size={padSize} onPress={rep => pad(1, 0, rep)} /></span>
         </div>
         </div>
       </div>

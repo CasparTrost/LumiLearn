@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
@@ -10,11 +10,15 @@ import { hearable } from '../lib/hearable.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { line } from '../lib/lumiLines.js'
 import { ChildLumi } from './ShapeFigure.jsx'
+import { GateDialog } from './ParentGate.jsx'
 
 // The children's switcher: tap your picture to play. Editing and deleting
 // profiles moved into the PIN-protected parent area — here a tap on 🗑️
 // and "OK" in the browser's confirm box deleted a sibling with all its
 // progress.
+// Another child's turn and a new child go through the parents' gate: with
+// the day's time used up, a child tapped "Neues Kind" (or a sibling) and
+// played on with a fresh day.
 export default function ProfileSwitcher({ onClose }) {
   const t = useT()
   const { state, dispatch } = useApp()
@@ -23,19 +27,27 @@ export default function ProfileSwitcher({ onClose }) {
 
   useEffect(() => { narrate([line('menue/wer-spielt')]) }, [])
   // Tab stays in the sheet, Escape closes it
-  const trapRef = useFocusTrap(true, { onEscape: onClose })
+  // the step that waits for the gate ('add' or a child's id)
+  const [gated, setGated] = useState(null)
+  const trapRef = useFocusTrap(!gated, { onEscape: onClose })
 
   const switchTo = (id) => {
-    dispatch({ type: 'SET_ACTIVE_PROFILE', payload: id })
-    onClose()
+    // the child who plays already: nothing to ask
+    if (id === activeProfile?.id) { onClose(); return }
+    setGated(id)
   }
 
-  const addProfile = () => {
-    dispatch({ type: 'NAVIGATE', payload: 'profile', create: true })
+  const addProfile = () => setGated('add')
+
+  const unlocked = () => {
+    if (gated === 'add') dispatch({ type: 'NAVIGATE', payload: 'profile', create: true })
+    else dispatch({ type: 'SET_ACTIVE_PROFILE', payload: gated })
+    setGated(null)
     onClose()
   }
 
   return createPortal(
+    <>
     <AnimatePresence>
       {/* Backdrop */}
       <motion.div
@@ -140,7 +152,12 @@ export default function ProfileSwitcher({ onClose }) {
           </div>
         </div>
       </motion.div>
-    </AnimatePresence>,
+    </AnimatePresence>
+    {gated && (
+      <GateDialog label={gated === 'add' ? 'Neues Kind anlegen' : 'Kind wechseln'}
+        onUnlock={unlocked} onCancel={() => setGated(null)} />
+    )}
+    </>,
     document.body,
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useApp } from '../AppContext.jsx'
+import { useApp, todayMs } from '../AppContext.jsx'
 import { useT } from '../i18n.js'
 import { PxIcon, uiSpr } from '../components/PixelUI.jsx'
 import { narrate, stopNarration, afterNarration } from '../narrator.js'
@@ -10,6 +10,7 @@ import { line } from '../lib/lumiLines.js'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
 import { Ring } from './ShapesScreen.jsx'
 import { LINES } from '../lib/lumiLines.js'
+import { GateDialog } from '../components/ParentGate.jsx'
 
 // The app is made for children up to 8 (from 4 on)
 export const AGES = [4, 5, 6, 7, 8]
@@ -193,9 +194,33 @@ export default function ProfileScreen() {
     return () => clearTimeout(id)
   }, [mode])
 
-  const selectProfile = (p) => {
+  // A new child is the parents' business: with the day's time used up, a
+  // child made itself a new one and played on with a fresh day. The same
+  // when the child who played last has used up its time and another child
+  // is picked (choosing among the children stays free otherwise: this is
+  // the family's start screen). The gate waits with the step ('add' or a child).
+  const [gated, setGated] = useState(null)
+  const limitMin = state.settings?.dailyLimitMin ?? 0
+  const lastChild = profilesObj[state.activeProfileId]
+  const lastTimeUp = limitMin > 0 && !!lastChild && todayMs(lastChild) >= limitMin * 60000
+
+  const enterProfile = (p) => {
     dispatch({ type: 'SET_ACTIVE_PROFILE', payload: p.id })
     dispatch({ type: 'NAVIGATE', payload: 'home' })
+  }
+  const selectProfile = (p) => {
+    if (lastTimeUp && p.id !== lastChild.id) setGated(p)
+    else enterProfile(p)
+  }
+  const addChild = () => {
+    if (profiles.length > 0) setGated('add')
+    else setMode('create')
+  }
+  const unlocked = () => {
+    const step = gated
+    setGated(null)
+    if (step === 'add') setMode('create')
+    else enterProfile(step)
   }
 
   const createProfile = (data) => {
@@ -263,7 +288,7 @@ export default function ProfileScreen() {
                 ))}
               </div>
 
-              <button className="px-btn px-btn--parch px-btn--md" onClick={() => setMode('create')} style={{ alignSelf:'center', ...(flat ? { padding:'6px 16px', minHeight:44 } : null) }}>
+              <button className="px-btn px-btn--parch px-btn--md" onClick={addChild} style={{ alignSelf:'center', ...(flat ? { padding:'6px 16px', minHeight:44 } : null) }}>
                 ➕ {t('profile.addLearner')}
               </button>
             </motion.div>
@@ -277,6 +302,10 @@ export default function ProfileScreen() {
           )}
         </AnimatePresence>
       </div>
+      {gated && (
+        <GateDialog label={gated === 'add' ? 'Neues Kind anlegen' : 'Kind wechseln'}
+          onUnlock={unlocked} onCancel={() => setGated(null)} />
+      )}
     </div>
   )
 }

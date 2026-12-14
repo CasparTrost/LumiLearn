@@ -213,17 +213,21 @@ export function HopArcs({ k, width, color = '#ff8a3d', height = 12 }) {
   )
 }
 
-/** A number bubble for "how many hops?" */
+/**
+ * A number bubble for "how many hops?". `state`: 'tried' (greyed, a wrong
+ * answer) or 'wait' (resting, half see-through, while the arcs count).
+ */
 export function CountBubble({ k, size, state, onPress }) {
   const off = state === 'tried'
+  const resting = off || state === 'wait'
   return (
-    <motion.button type="button" aria-label={`${k} Hüpfer`} data-count={k} disabled={off}
-      onClick={() => !off && onPress(k)}
-      whileTap={off ? undefined : { scale: 0.88 }}
-      initial={{ scale: 0 }} animate={{ scale: 1, opacity: off ? 0.45 : 1 }}
+    <motion.button type="button" aria-label={`${k} Hüpfer`} data-count={k} disabled={resting}
+      onClick={() => !resting && onPress(k)}
+      whileTap={resting ? undefined : { scale: 0.88 }}
+      initial={{ scale: 0 }} animate={{ scale: 1, opacity: off ? 0.45 : resting ? 0.5 : 1 }}
       transition={{ type: 'spring', stiffness: 380, damping: 18 }}
       style={{
-        all: 'unset', boxSizing: 'border-box', width: size, height: size, borderRadius: '50%', flexShrink: 0, cursor: off ? 'default' : 'pointer',
+        all: 'unset', boxSizing: 'border-box', width: size, height: size, borderRadius: '50%', flexShrink: 0, cursor: resting ? 'default' : 'pointer',
         background: off ? '#b9b2cc' : PARCH, border: `4px solid ${INK}`, boxShadow: '0 5px 0 rgba(42,27,61,0.4)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
         fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: size * 0.46, lineHeight: 1, color: INK,

@@ -981,7 +981,7 @@ async function playBruno(page) {
 }
 
 // 9. The free version: five games play, the other 19 are on the home screen
-// with a padlock and open "Frag Mama oder Papa" instead of a game; Lumi's
+// with a padlock and open "Dieses Spiel schläft noch" instead of a game; Lumi's
 // ideas and the results only suggest free games; nothing a child sees has a
 // price, a buy button or the word "Vollversion".
 const PRICEY = /€|\bkauf|Vollversion|Preis|MwSt|Abo\b/i
@@ -1065,12 +1065,13 @@ for (const [size, dim] of Object.entries(SIZES)) {
     // Lumi's idea is a free game
     const idea = labels.find(l => l.startsWith('Tolubis Idee: '))
     if (idea && !FREE_TITLES.some(t => idea.startsWith(`Tolubis Idee: ${t},`))) problems.push(`${where}: Lumi's idea is not a free game: ${idea}`)
-    // a locked game: no game, "Frag Mama oder Papa", Lumi not sad, back home
+    // a locked game: no game, "Dieses Spiel schläft noch", Lumi not sad, back home
     for (const t of (size === 'phone' ? shut : shut.slice(0, 2))) {
       await page.getByRole('button', { name: new RegExp(`^${esc(t)}\\. Noch zu$`) }).click(); await page.waitForTimeout(900)
       if (!(await page.locator('[data-locked-game]').count())) { problems.push(`${where} ${t}: tapping the locked game showed nothing`); continue }
       if (await page.getByRole('button', { name: 'Spiel verlassen' }).count()) problems.push(`${where} ${t}: a locked game started`)
-      if (!(await page.getByText('Frag Mama oder Papa').count())) problems.push(`${where} ${t}: no "Frag Mama oder Papa"`)
+      if (!(await page.getByText('Dieses Spiel schläft noch').count())) problems.push(`${where} ${t}: no "Dieses Spiel schläft noch"`)
+      if (await page.getByText(/Mama|Papa/).count()) problems.push(`${where} ${t}: the locked game sends the child to its parents`)
       if (await page.locator('[data-locked-game] [data-lumi-pose="sad"]').count()) problems.push(`${where} ${t}: Lumi is sad`)
       if (t === shut[0]) { await check(page, `${where} locked game`); await childSeesNoPrice(page, `${where} locked game`) }
       await page.getByRole('button', { name: 'Zurück', exact: true }).click(); await page.waitForTimeout(500)

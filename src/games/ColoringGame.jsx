@@ -288,8 +288,16 @@ function uiSizes({ w, h }, wide) {
   const tool = Math.max(48, Math.min(76, Math.floor((avail - 5 * 5) / 6)))
   const dot = Math.max(40, Math.min(60, Math.floor((avail - 6 * 5) / 7)))
   const big = tool >= 64 && h >= 900
-  return { tool, toolH: big ? 66 : 52, dot, gap: 5, size: big ? 52 : 44, act: big ? 56 : 46, font: big ? 13 : 11, icon: big ? 28 : 22 }
+  // a phone: the sizes fold into the tool (sizesFold), and the action row
+  // takes some of that room back (46 px was small for a child's finger)
+  const fold = sizesFold({ w, h }, wide)
+  return { tool, toolH: big ? 66 : 52, dot, gap: 5, size: big ? 52 : 44, act: big ? 56 : fold ? 52 : 46, font: big ? 13 : 11, icon: big ? 28 : 22 }
 }
+
+// A phone held upright: the sheet was only a third of the screen (264 × 397
+// px) under four rows of tools. The three sizes are no row of their own
+// there: a tap on the chosen tool opens them over the sheet.
+const sizesFold = ({ w }, wide) => !wide && w < 480
 
 const actionBtn = (color, size, enabled = true) => ({
   ...pxButton(color),
@@ -372,6 +380,9 @@ export default function ColoringGame({ onComplete }) {
   const brush = BRUSHES[brushIdx]
   const wide = box.w > box.h
   const ui = uiSizes(box, wide)
+  const fold = sizesFold(box, wide)
+  // (phone, upright) the sizes, opened over the sheet by a tap on the chosen tool
+  const [sizesOpen, setSizesOpen] = useState(false)
 
   const setMarksBoth = useCallback(m => { marksRef.current = m; setMarks(m) }, [])
 
@@ -834,6 +845,9 @@ export default function ColoringGame({ onComplete }) {
   }
 
   const chooseTool = (t) => {
+    // the chosen tool again, on a phone: its sizes (the bucket has none)
+    if (fold && t.id === tool && t.id !== 'fill') { setSizesOpen(o => !o); sfx.flip?.(); return }
+    setSizesOpen(false)
     setTool(t.id)
     sfx.flip?.()
     if (t.say) narrate([lumi(t.say)])
@@ -845,7 +859,7 @@ export default function ColoringGame({ onComplete }) {
     narrate([word(st.word)])
   }
 
-  const chooseSize = (i) => { setBrushIdx(i); sfx.flip?.() }
+  const chooseSize = (i) => { setBrushIdx(i); setSizesOpen(false); sfx.flip?.() }
 
   // ── The pieces of the toolbar ──────────────────────────────────────────────
   const toolButtons = TOOLS.map(t => {
@@ -967,7 +981,7 @@ export default function ColoringGame({ onComplete }) {
               cursor: tool === 'fill' ? 'pointer' : 'crosshair',
               touchAction: 'none',
             }}
-            onPointerDown={handleDown}
+            onPointerDown={e => { if (sizesOpen) setSizesOpen(false); handleDown(e) }}
             onPointerMove={handleMove}
             onPointerUp={handleUp}
             onPointerCancel={handleUp}
@@ -997,6 +1011,13 @@ export default function ColoringGame({ onComplete }) {
           </div>
         </div>
         {bursts}
+        {/* a phone: the sizes of the chosen tool, over the bottom of the sheet */}
+        {fold && sizesOpen && tool !== 'fill' && (
+          <div data-sizes-pop style={{ ...pxBubble, position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 5,
+            padding: 6, display: 'flex', gap: ui.gap + 1, width: Math.min(box.w - 24, ui.tool * 4) }}>
+            {sizeButtons}
+          </div>
+        )}
         {/* until the child has painted: a hand taps the picture */}
         <HintHand to={displayRef} active={ready && !hasPainted && !panelOpen && !ownOpen && !hanging} delay={3000} />
         {!ready && <div style={{ position: 'absolute', fontSize: 32 }}>⏳</div>}
@@ -1024,7 +1045,7 @@ export default function ColoringGame({ onComplete }) {
       ) : (
         <div style={{ ...panelStyle, borderTop: `3px solid ${INK}`, alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: ui.gap }}>{toolButtons}</div>
-          <div style={{ display: 'flex', gap: ui.gap + 1, width: Math.min(box.w - 16, ui.tool * 4) }}>{sizeButtons}</div>
+          {!fold && <div style={{ display: 'flex', gap: ui.gap + 1, width: Math.min(box.w - 16, ui.tool * 4) }}>{sizeButtons}</div>}
           {palette}
           <div style={{ display: 'flex', gap: ui.gap + 1, width: Math.min(box.w - 16, ui.tool * 6 + ui.gap * 5) }}>
             {undoBtn}{clearBtn}{picturesBtn}{finishBtn}
@@ -1050,16 +1071,36 @@ export default function ColoringGame({ onComplete }) {
           yesLabel="Ja" noLabel="Nein"
           onNo={() => setConfirm(null)} onYes={() => { setConfirm(null); clearPaint() }} />
       )}
-      {confirm === 'empty' && (
-        <ConfirmDialog kid danger title="Alle Bilder abhängen?"
-          yesLabel="Ja" noLabel="Nein"
-          onNo={() => setConfirm(null)}
-          onYes={async () => {
-            setConfirm(null)
-            await albumDelete(album.map(e => e.id)).catch(() => {})
-            albumIdRef.current = null
-            refreshAlbum()
-          }} />
+      {/* Taking every picture off the wall can't be undone: a grown-up's
+          business, behind the same question as deleting an own picture. It
+          was a silent child dialog (red "Ja" or green "Nein", guessed). */}
+      {confirm === 'empty' && createPortal((() => {
+        const low = window.innerHeight < 520 && window.innerWidth > window.innerHeight
+        return (
+          <div className="px-backdrop" onClick={() => setConfirm(null)} style={{ zIndex: 3000, padding: low ? 4 : 'min(14px, 2.5vh) 10px' }}>
+            <div role="dialog" aria-modal="true" aria-label="Wand leeren" onClick={e => e.stopPropagation()} className="px-panel"
+              style={{ width: '100%', maxWidth: low ? 640 : 360, maxHeight: '100%', overflowY: 'auto', padding: low ? '6px 12px' : '14px 14px', display: 'flex', flexDirection: 'column', gap: low ? 2 : 8, alignItems: 'center' }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: low ? 15 : 20, color: INK, textAlign: 'center', lineHeight: 1.2 }}>
+                🗑️ Alle Bilder abhängen?{low && <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12 }}> Sie sind dann weg.</span>}
+              </div>
+              {!low && (
+                <div style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14, color: INK, lineHeight: 1.35, textAlign: 'center' }}>
+                  Alle {album.length} Bilder an der Wand sind dann weg.
+                </div>
+              )}
+              <ParentGate quizOnly sideways={low}
+                onCancel={() => setConfirm(null)}
+                onUnlock={async () => {
+                  setConfirm(null)
+                  await albumDelete(album.map(e => e.id)).catch(() => {})
+                  albumIdRef.current = null
+                  refreshAlbum()
+                }} />
+            </div>
+          </div>
+        )
+      })(),
+        document.body,
       )}
       {/* Deleting an own picture is a grown-up's business, as bringing one
           in is: behind the same question. It says what goes with it. */}

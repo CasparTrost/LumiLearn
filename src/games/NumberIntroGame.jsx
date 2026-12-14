@@ -350,7 +350,12 @@ function Play({ wide, level, onComplete }) {
     const k = it.which
     const want = task.wants[k]
     const cap = nests ? want.n : capacity(task, k)
-    if (it.kind === 'other' || g.counts[k] >= cap) {
+    // The basket is right and stands still: the child is on its way to
+    // "Mampf". Fruit still falling then bounced in and made the right
+    // answer "zu viel" (the safe spawns only steer new fruit away). A child
+    // who moves on to catch more still can.
+    const resting = !nests && isRight(g.counts, task.wants) && Math.abs(g.bv) < 80
+    if (it.kind === 'other' || g.counts[k] >= cap || resting) {
       off()
       if (it.kind === 'other') shakeHead()
       return false
@@ -528,6 +533,12 @@ function Play({ wide, level, onComplete }) {
       const mampfAfter = L.level === 4 && L.idx < 2 ? 2.5 : 7
       if (!L.nests && g.rightSince != null && g.t - g.rightSince > mampfAfter) { setAim('mampf'); return }
       const idleFor = Date.now() - g.lastInput
+      // too many (or the wrong mix, with nothing missing): Mampf is the way
+      // on there as well, it says what is too much. No hand ever came then.
+      if (!L.nests && idleFor > mampfAfter * 1000) {
+        const { verdict, kinds } = judge(g.counts, L.task.wants)
+        if (verdict === 'many' || (verdict === 'mixed' && kinds.every(x => x.missing === 0))) { setAim('mampf'); return }
+      }
       if (idleFor < (L.idx === 0 && L.level <= 4 ? 2600 : 7000)) { setAim(null); return }
       // a wanted fruit that still has a while to fall
       const rimY = L.groundY - BASKET_H + 30
