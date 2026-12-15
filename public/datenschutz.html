@@ -265,8 +265,11 @@
       Verantwortung nach seiner Datenschutzerklärung. Deine E-Mail-Adresse, deinen Namen und deine Zahlungsdaten
       erhalten wir nicht.</li>
     <li><strong>Was die App an unseren Lizenzserver schickt:</strong> den Kaufnachweis, den Google Play der App nach
-      dem Kauf gibt (ein Kauf-Token), die Bezeichnung des Produkts, als Name der Freischaltung „Tolubi (Android)“ und,
-      wenn dieses Gerät schon freigeschaltet ist, seine zufällige Kennung. Der Weg ist derselbe wie in Abschnitt 7
+      dem Kauf gibt (ein Kauf-Token), die Bezeichnung des Produkts, als Name der Freischaltung „Tolubi (Android)“,
+      Hersteller und Modell des Geräts (zum Beispiel „samsung SM-A546B“) und, wenn dieses Gerät schon freigeschaltet
+      ist, seine zufällige Kennung. Am Modell erkennt der Lizenzserver das Gerät nach einer Neuinstallation wieder,
+      damit sie keinen weiteren der drei Plätze belegt. Eine Geräte-ID, Seriennummer oder Werbe-ID liest die App
+      nicht aus. Der Weg ist derselbe wie in Abschnitt 7
       (unser Server bei Hetzner, dann unser Lizenzserver bei Google Cloud).</li>
     <li><strong>Was der Lizenzserver damit tut:</strong> Er fragt bei Google Play nach, ob der Kauf echt und bezahlt
       ist (Google Play Developer API), erzeugt einen Code wie bei einem Kauf über Stripe, bestätigt Google den Kauf und
@@ -276,7 +279,8 @@
       Käufen des Google-Kontos auf dem Gerät und schickt unseren Kauf auf demselben Weg.</li>
     <li><strong>Was dort gespeichert ist:</strong> zum Kauf ein Prüfwert (SHA-256) des Kauf-Tokens, Googles
       Bestellnummer, der Zeitpunkt des Kaufs, ob es ein Testkauf war und wann er bestätigt wurde, und der Code
-      verschlüsselt, sodass ihn nur öffnen kann, wer den Kauf-Token hat; zum Code dasselbe wie in Abschnitt 7.</li>
+      verschlüsselt, sodass ihn nur öffnen kann, wer den Kauf-Token hat; zum Code dasselbe wie in Abschnitt 7, zu jedem Android-Gerät außerdem Hersteller
+      und Modell.</li>
     <li><strong>Zweck, Rechtsgrundlage, Dauer:</strong> wie in Abschnitt 7: die gekaufte Vollversion freizuschalten und
       freigeschaltet zu halten (Art. 6 Abs. 1 lit. b DSGVO). Die Kaufdaten bewahren wir auf, solange der Code gilt, und
       danach so lange, wie handels- und steuerrechtliche Aufbewahrungsfristen es verlangen (bis zu zehn Jahre).</li>
