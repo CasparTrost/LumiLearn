@@ -39,6 +39,7 @@
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
 import { isNativeApp } from './platform.js'
+import { deviceModel } from './deviceModel.js'
 
 /**
  * The shop settings this build uses. The Android app (lib/platform.js)
@@ -357,12 +358,13 @@ export const REASON_TEXT = {
    purchase is a PURCHASE TOKEN; the licence server checks it with Google,
    turns it into an ordinary licence (the same key, the same three devices)
    and acknowledges the purchase to Google:
-     POST {licenseApi}/play  purchase_token, product_id, instance_name, instance_id?
+     POST {licenseApi}/play  purchase_token, product_id, instance_name, instance_id?, device_model?
        → activate's answer, plus license_key.key (no mail on Android: the
          parent area shows the code for further devices)
    The same purchase always comes back as the same key: that is "Kauf
    wiederherstellen" after a reinstall, and the monthly re-check (which
-   sends this device's instance_id, so it keeps its place). A purchase Play
+   sends this device's instance_id, so it keeps its place). A reinstall has
+   lost that id: the phone's model finds the place again (lib/deviceModel.js). A purchase Play
    reports refunded disables the licence — the answer then says "disabled",
    and the full version ends here like a refunded web purchase. */
 export const PLAY_TOKEN_RE = /^[A-Za-z0-9._-]{20,2048}$/
@@ -374,7 +376,12 @@ export const PLAY_TOKEN_RE = /^[A-Za-z0-9._-]{20,2048}$/
  */
 export async function redeemPlay(token, { fetchImpl, now = Date.now(), instanceId = null, config = activeConfig() } = {}) {
   if (typeof token !== 'string' || !PLAY_TOKEN_RE.test(token)) return { ok: false, reason: 'invalid' }
-  const fields = { purchase_token: token, product_id: config.playProductId, instance_name: instanceName(), ...(instanceId ? { instance_id: instanceId } : {}) }
+  const model = await deviceModel()
+  const fields = {
+    purchase_token: token, product_id: config.playProductId, instance_name: instanceName(),
+    ...(instanceId ? { instance_id: instanceId } : {}),
+    ...(model ? { device_model: model } : {}),
+  }
   const { status, data } = await post('play', fields, { fetchImpl, config })
   if (!status) return { ok: false, reason: 'network' }
   if (status === 429 || status >= 500 || !data) return { ok: false, reason: 'server' }

@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { buy, restore, settle, setStoreForTests, PLAY_PURCHASED, PLAY_PENDING } from '../../src/lib/playBilling.js'
 import { redeemPlay, revalidate, cleanFullVersion, activeConfig, instanceName, setPaywallForTests, PLAY_REASON_TEXT } from '../../src/lib/fullVersion.js'
 import { setNativeForTests, isNativeApp } from '../../src/lib/platform.js'
+import { setDeviceModelForTests, deviceModel } from '../../src/lib/deviceModel.js'
 import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 import { AppContext, initialState } from '../../src/AppContext.jsx'
 import FullVersionPanel from '../../src/components/FullVersionPanel.jsx'
@@ -39,7 +40,7 @@ function fakeStore({ bought = purchase(), owned = [], fail } = {}) {
 }
 
 beforeEach(() => { setNativeForTests(true) })
-afterEach(() => { setNativeForTests(null); setStoreForTests(null); setPaywallForTests(null) })
+afterEach(() => { setNativeForTests(null); setDeviceModelForTests(null); setStoreForTests(null); setPaywallForTests(null) })
 
 describe('two builds, one source', () => {
   it('the web build is the web app unless built with --mode android', () => {
@@ -118,6 +119,20 @@ describe('redeeming a Play purchase at the licence server', () => {
     const fetchImpl = server(200, granted())
     await redeemPlay(TOKEN, { fetchImpl, now: NOW, instanceId: INST })
     expect(Object.fromEntries(fetchImpl.mock.calls[0][1].body).instance_id).toBe(INST)
+  })
+  it('sends the phone\'s model, so a reinstall finds its place again; never on the web', async () => {
+    setDeviceModelForTests('samsung SM-A546B')
+    const fetchImpl = server(200, granted())
+    await redeemPlay(TOKEN, { fetchImpl, now: NOW })
+    expect(Object.fromEntries(fetchImpl.mock.calls[0][1].body).device_model).toBe('samsung SM-A546B')
+    setNativeForTests(false)
+    expect(await deviceModel()).toBe('')
+  })
+  it('the model is maker and model, and no identifier of the device is read', () => {
+    const java = read('android/app/src/main/java/de/brozilla/tolubi/TolubiDevicePlugin.java')
+    expect(java).toMatch(/Build\.MANUFACTURER \+ " " \+ Build\.MODEL/)
+    expect(java).not.toMatch(/ANDROID_ID|Settings\.Secure|getSerial|Build\.SERIAL|FINGERPRINT|AdvertisingId/)
+    expect(read('android/app/src/main/java/de/brozilla/tolubi/MainActivity.java')).toMatch(/registerPlugin\(TolubiDevicePlugin\.class\)/)
   })
   it('reads every answer the server gives', async () => {
     const r = async (status, body) => (await redeemPlay(TOKEN, { fetchImpl: server(status, body), now: NOW })).reason

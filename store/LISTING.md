@@ -112,7 +112,7 @@ Deinstallieren).
 | --- | --- | --- | --- | --- | --- |
 | Finanzinformationen → Kaufverlauf | Ja | Nein | App-Funktionalität (Vollversion freischalten) | Ja (nur wer kauft) | `/play`: Googles Bestellnummer, Kaufzeit, Status, ob Testkauf, Prüfwert des Kauf-Tokens |
 | App-Aktivitäten / Sonstige Aktionen | Nein | – | – | – | – |
-| Geräte- oder andere IDs | Ja | Nein | App-Funktionalität | Ja (nur mit Vollversion) | eine vom Lizenzdienst zufällig vergebene Freischalt-Kennung je Gerät (kein Android- oder Werbe-ID) |
+| Geräte- oder andere IDs | Ja | Nein | App-Funktionalität | Ja (nur mit Vollversion) | eine vom Lizenzdienst zufällig vergebene Freischalt-Kennung je Gerät (kein Android- oder Werbe-ID); dazu Hersteller und Modell des Geräts beim Play-Kauf, damit eine Neuinstallation ihren Platz behält |
 | Persönliche Daten (Name, E-Mail, Adresse) | Nein (Android) | – | – | – | Beim Play-Kauf erhalten wir keine E-Mail-Adresse |
 | Standort, Kontakte, Fotos/Videos, Audio, Nachrichten, Kalender, Gesundheit, Web-Verlauf | Nein | – | – | – | Ein eigenes Foto im Mal-Atelier wird auf dem Gerät umgerechnet und nicht übertragen |
 | Absturzberichte / Diagnose | Nein | – | – | – | kein Crash-SDK |

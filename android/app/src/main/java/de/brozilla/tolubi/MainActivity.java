@@ -23,6 +23,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // saving pictures and backups, printing (src/lib/nativeFiles.js)
         registerPlugin(TolubiFilesPlugin.class);
+        // the phone's model, for a purchase after a reinstall (src/lib/deviceModel.js)
+        registerPlugin(TolubiDevicePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideSystemBars();
