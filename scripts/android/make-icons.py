@@ -4,8 +4,7 @@ icons (public/icons: the chick). Run from the repository root:
     python scripts/android/make-icons.py
 
 Writes into android/app/src/main/res (mipmap-*, drawable*/splash.png) and
-store/play-icon-512.png. Pixel art: enlarged with NEAREST, reduced with
-LANCZOS, so the chick's pixels stay sharp.
+store/play-icon-512.png. public/icons come from scripts/make-icons.py: run that first.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -14,10 +13,11 @@ ROOT = Path(__file__).absolute().parents[2]   # not resolve(): keeps a short (su
 RES = ROOT / 'android/app/src/main/res'
 ICON = Image.open(ROOT / 'public/icons/icon-512.png').convert('RGBA')
 MASKABLE = Image.open(ROOT / 'public/icons/icon-maskable-512.png').convert('RGBA')
+CHICK = Image.open(ROOT / 'public/sprites/emoji/custom/lumi-wave.webp').convert('RGBA')   # no background
 CREAM = (255, 245, 223, 255)   # manifest.webmanifest background_color #FFF5DF
 
 def scaled(img, size):
-    return img.resize((size, size), Image.NEAREST if size >= img.width else Image.LANCZOS)
+    return img.resize((size, size), Image.LANCZOS)
 
 # legacy launcher icon (48dp) and adaptive foreground (108dp), per density
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
@@ -41,7 +41,7 @@ for png in RES.glob('drawable*/splash.png'):
     w, h = Image.open(png).size
     canvas = Image.new('RGBA', (w, h), CREAM)
     side = int(min(w, h) * 0.42)
-    chick = scaled(ICON, side)
+    chick = scaled(CHICK, side)
     canvas.paste(chick, ((w - side) // 2, (h - side) // 2), chick)
     canvas.convert('RGB').save(png)
 
