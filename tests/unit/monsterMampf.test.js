@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   WORDS, LETTERS, LEVELS, SAME, NEAR, PARTNER, levelConfig, planLevel, pickThing, needOf, thingsOf,
-  layoutFor, spitSpot, scaleAt, START_SCALE, BADGE_OUT,
+  layoutFor, placeThing, inTheWay, spitSpot, scaleAt, START_SCALE, BADGE_OUT,
 } from '../../src/games/buchstaben/mampf.js'
 import { wordRec, rec, slug } from '../../src/games/buchstaben/voice.js'
 import { hasEmojiArt, customName } from '../../src/lib/emojiArt.jsx'
@@ -214,6 +214,31 @@ describe('Monster-Mampf: the stage', () => {
         expect(L.speed(12), name).toBeLessThanOrEqual(130)
       }
     }
+  })
+
+  it('things fly at their own heights and directions, never in each other\'s way (owner, 19.12.2026)', () => {
+    for (const [name, [w, h]] of Object.entries(sizes)) {
+      const L = layoutFor(w, h, {})
+      expect(L.sky[0] - L.wander - L.fh / 2 - L.bob, name).toBeGreaterThanOrEqual(L.top)
+      expect(L.sky[1] + L.wander + L.fh / 2 + L.bob, name).toBeLessThanOrEqual(h)
+      expect(L.wander, name).toBeGreaterThan(0)
+      // fill the sky the way a round starts, then let things come in
+      let seed = 7
+      const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 }
+      const air = []
+      for (let k = 0; k < 4; k++) {
+        const s = placeThing(L, air, { atX: L.fw + rnd() * (w - 2 * L.fw) }, rnd)
+        if (s) air.push(s)
+      }
+      expect(air.length, name).toBeGreaterThanOrEqual(1)
+      for (const a of air) for (const b of air) if (a !== b) expect(inTheWay(L, a.x, a.y, a.dir, b), name).toBe(false)
+      const more = placeThing(L, air, {}, rnd)
+      if (more) for (const o of air) expect(inTheWay(L, more.x, more.y, more.dir, o, L.fw * 2.3), name).toBe(false)
+    }
+    // the heights really vary: not one row
+    const L = layoutFor(390, 774)
+    const ys = new Set(Array.from({ length: 20 }, () => placeThing(L, [], {}).y))
+    expect(ys.size).toBeGreaterThan(5)
   })
 
   it('a tablet has two lanes, a phone held sideways one', () => {
