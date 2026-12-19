@@ -9,7 +9,7 @@ import { Art, useBursts, useJuice, HintHand } from '../components/play/index.js'
 import { useLater, useSize } from './gefuehle/hooks.js'
 import { rec, wordRec, soundRec, letterRec, hearWord } from './buchstaben/voice.js'
 import Monster, { Balloon } from './buchstaben/Monster.jsx'
-import { planLevel, pickThing, layoutFor, spitSpot, scaleAt, MOUTH_Y, EYES_Y, MONSTER_RATIO, BADGE } from './buchstaben/mampf.js'
+import { planLevel, pickThing, layoutFor, placeThing, inTheWay, spitSpot, scaleAt, MOUTH_Y, EYES_Y, MONSTER_RATIO, BADGE } from './buchstaben/mampf.js'
 import './buchstaben/mampf.css'
 
 /**
@@ -118,72 +118,58 @@ function MonsterMampf({ level = 1, onComplete }) {
 
   // ── The stream of things ──────────────────────────────────────────────────
 
-  // With reduced motion nothing floats: a new thing appears in the place
-  // with the most room, never on top of another one
+  // With reduced motion nothing floats: a new thing appears at a free place
+  // somewhere in the sky, never on top of another one
+  const air = () => g.things.filter(t => !t.away)
   const freeSpot = () => {
     const L = layRef.current
     // not right at the edge, where the hint hand would not point at it
     const edge = L.fw * 0.75, inner = Math.max(0, L.w - 2 * edge)
-    const n = Math.max(2, Math.floor(inner / (L.fw + 12)) + 1)
     let best = null
-    L.lanes.forEach((_, lane) => {
-      for (let k = 0; k < n; k++) {
-        const x = edge + (inner * k) / (n - 1)
-        const room = Math.min(L.w, ...g.things.filter(t => t.lane === lane && !t.away).map(t => Math.abs(t.x - x)))
-        const score = room + Math.random() * 20
-        if (!best || score > best.score) best = { lane, x, room, score }
-      }
-    })
-    return best && best.room >= L.fw + 8 ? best : null
+    for (let k = 0; k < 8; k++) {
+      const spot = placeThing(L, air(), { atX: edge + Math.random() * inner, dirs: [0] })
+      if (spot && (!best || spot.gap > best.gap)) best = spot
+    }
+    return best
   }
 
-  // One more thing: at `lane`/`x` if given, otherwise it floats in from the
-  // side, in the lane with the most room at its entrance. If every entrance
-  // is taken right now, nothing is added (the loop tries again in a moment).
-  const addThing = ({ lane, x, first = false } = {}) => {
+  // One more thing, at its own height and in its own direction (owner,
+  // 19.12.2026: no rows). At `place` if given; otherwise it floats in from
+  // the side it flies from, where nothing is in its way. If there is no such
+  // place right now, nothing is added (the loop tries again in a moment).
+  const addThing = ({ place = null, first = false } = {}) => {
     const L = layRef.current
     const targets = hungry().map(m => m.letter)
     if (!L || !targets.length) return
-    if (lane == null && reduce) {
-      const spot = freeSpot()
-      if (!spot) return
-      ;({ lane, x } = spot)
-    }
-    if (lane == null) {
-      const gates = L.lanes.map((_, i) => {
-        const dir = L.dir(i), gate = dir > 0 ? -L.fw / 2 - 6 : L.w + L.fw / 2 + 6
-        const room = Math.min(L.w, ...g.things.filter(t => t.lane === i && !t.away).map(t => Math.abs(t.x - gate)))
-        return { lane: i, gate, room, score: room + Math.random() * 30 }
-      }).sort((a, b) => b.score - a.score)
-      if (gates[0].room < L.fw * 2.3) return
-      lane = gates[0].lane
-      x = gates[0].gate
-    }
+    const spot = place ?? (reduce ? freeSpot() : placeThing(L, air()))
+    if (!spot) return
     const spec = pickThing({ targets, afloat: g.things, avoid: g.recent, count: cfg.count, near: cfg.near, first })
     if (!spec) return
-    const y = L.lanes[Math.min(lane, L.lanes.length - 1)]
+    const { x, y, dir } = spot
     const id = ++g.uid
     g.things.push({
-      id, ...spec, tint: TINTS[id % TINTS.length], lane, x, y, oy: 0, held: false, away: false, vy: 0,
+      id, ...spec, tint: TINTS[id % TINTS.length], dir: dir || 1, x, y, baseY: y, oy: 0, wph: Math.random() * 6.28, wf: 0.25 + Math.random() * 0.25, held: false, away: false, vy: 0,
       t: 0, ph: Math.random() * 6.28, freq: 1.3 + Math.random() * 0.6, sway: Math.random() * 3,
       mx: motionValue(x), my: motionValue(y),
     })
   }
 
-  // The first things for new monsters: spread over the sky, the word from
-  // Lumi's sentence among them, at the start of its way across.
+  // The first things for new monsters: spread over the sky at their own
+  // heights and directions, the word from Lumi's sentence among them, none
+  // right at the edge.
   const launch = () => {
     const L = layRef.current
     g.things = []
-    const n = cfg.count, lanes = L.lanes.length
-    // evenly over each lane, the lanes staggered, none right at the edge
     const edge = L.fw * 0.75, inner = Math.max(0, L.w - 2 * edge)
-    for (let k = 0; k < n; k++) {
-      const lane = k % lanes, j = Math.floor(k / lanes)
-      const inLane = Math.ceil((n - lane) / lanes)
-      const shift = lanes > 1 ? (lane % 2 ? 0.75 : 0.25) : 0.5
-      addThing({ lane, x: edge + (inner * (j + shift)) / inLane, first: k === 0 })
+    for (let k = 0; k < cfg.count; k++) {
+      let spot = null
+      for (let tries = 0; tries < 6 && !spot; tries++) {
+        spot = placeThing(L, air(), { atX: edge + Math.random() * inner, dirs: reduce ? [0] : [1, -1] })
+      }
+      if (spot) addThing({ place: spot, first: k === 0 })
     }
+    // the word from Lumi's sentence must be there even in a crowded sky
+    if (!g.things.length) addThing({ place: { x: L.w / 2, y: L.sky[0], dir: 1 }, first: true })
     bump()
   }
 
@@ -211,14 +197,15 @@ function MonsterMampf({ level = 1, onComplete }) {
         t.y -= t.vy * dt
         if (t.y < -L.fh) { g.things = g.things.filter(x => x !== t); changed = true; continue }
       } else if (!t.held) {
-        const dir = L.dir(t.lane)
+        const dir = t.dir
         if (drift) {
           // it comes in quickly and slows down to a float once it is in
           const inside = (dir > 0 ? t.x : L.w - t.x) / (L.fw * 0.6)
           t.x += dir * v * (inside < 1 ? 1 + 7 * (1 - Math.max(-1, inside)) : 1) * dt
         }
         t.oy *= Math.exp(-4 * dt)
-        t.y = L.lanes[Math.min(t.lane, L.lanes.length - 1)] + t.oy + (reduce ? 0 : Math.sin(t.t * t.freq + t.ph) * L.bob)
+        // its height wanders slowly while it crosses, and it bobs on top of that
+        t.y = t.baseY + t.oy + (reduce ? 0 : Math.sin(t.t * t.wf + t.wph) * L.wander + Math.sin(t.t * t.freq + t.ph) * L.bob)
         const gone = dir > 0 ? t.x > L.w + L.fw / 2 + 8 : t.x < -L.fw / 2 - 8
         // with reduced motion nothing drifts off: a thing nobody wants makes room after a while
         const stale = reduce && g.phase === 'play' && t.t > 9 && !hungry().some(m => m.letter === t.letter)
@@ -485,10 +472,12 @@ function MonsterMampf({ level = 1, onComplete }) {
     if (m && playing()) { feed(t, m); return }
     // let go in the air: it floats on from where it is, or, if it would
     // cover another thing there, from where it was picked up
-    const lane = L.lanes.reduce((best, y, i) => (Math.abs(y - t.y) < Math.abs(L.lanes[best] - t.y) ? i : best), 0)
-    const covers = g.things.some(o => o !== t && !o.away && o.lane === lane && Math.abs(o.x - t.x) < L.fw + 4)
-    if (covers) { t.x = d.tx; t.y = d.ty } else t.lane = lane
-    t.oy = t.y - L.lanes[t.lane]
+    // its drift goes on from where it is, so the base is where it would be now
+    const drift = () => (reduce ? 0 : Math.sin(t.t * t.wf + t.wph) * L.wander + Math.sin(t.t * t.freq + t.ph) * L.bob)
+    const y = Math.min(L.sky[1], Math.max(L.sky[0], t.y - drift()))
+    const covers = g.things.some(o => o !== t && !o.away && inTheWay(L, t.x, y, t.dir, o))
+    if (covers) { t.x = d.tx; t.y = d.ty } else t.baseY = y
+    t.oy = t.y - t.baseY - drift()
     g.picked = null
     bump()
   }

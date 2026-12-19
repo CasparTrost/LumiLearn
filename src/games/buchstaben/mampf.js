@@ -278,6 +278,18 @@ export function layoutFor(w, h, { duo = false, slots = 5 } = {}) {
   const skyBottom = Math.max(skyTop + fh + 12, h - ground - mh * 0.8)
   const n = clamp(Math.floor((skyBottom - skyTop) / (fh + 8)), 1, 3)
   const lanes = Array.from({ length: n }, (_, i) => Math.round(skyTop + ((skyBottom - skyTop) * (i + 0.5)) / n))
+  // THE SKY, NOT ROWS (owner, 19.12.2026: "die sollten eh bunt durcheinander
+  // fliegen anstatt auf Reihen"). A thing floats at its own height anywhere
+  // between `sky[0]` and `sky[1]` (the middle of balloon and thing) and in its
+  // own direction; `lanes` stays only as the old resting places for tests.
+  // And the heights are not fixed either ("die Höhen können sich ja auch
+  // ändern"): a thing drifts slowly up and down by up to `wander` while it
+  // crosses. `sky` is the range of the middle of that drift.
+  const bobPx = clamp(Math.round(disc * 0.08), 5, 9)
+  const room = Math.max(0, skyBottom - skyTop - fh - 2 * bobPx)
+  const wander = Math.round(clamp(room / 4, 8, fh * 0.3))
+  const pad = fh / 2 + bobPx + Math.min(wander, room / 2)
+  const sky = [skyTop + pad, Math.max(skyTop + pad, skyBottom - pad)].map(Math.round)
 
   const slotAt = i => ({
     x: 8 + step * i + step / 2,
@@ -286,13 +298,52 @@ export function layoutFor(w, h, { duo = false, slots = 5 } = {}) {
   })
 
   return {
-    w, h, wide, disc, pic, bw, bh, str, fw, fh, mini, ground, front, top, hud, mw, mh, monX, lanes, slotAt, band,
+    w, h, wide, disc, pic, bw, bh, str, fw, fh, mini, ground, front, top, hud, mw, mh, monX, lanes, sky, wander, slotAt, band,
     bob: clamp(Math.round(disc * 0.08), 5, 9),
     /** pixels per second for a level whose things cross in `cross` seconds */
     speed: cross => clamp(w / cross, 30, 130),
     /** lanes take turns: left to right, right to left */
     dir: lane => (lane % 2 === 0 ? 1 : -1),
   }
+}
+
+/**
+ * Would a thing at (x, y) flying `dir` get in the way of `o`? Two things are
+ * in each other's way when their boxes overlap, or when they fly towards
+ * each other at heights where they would overlap on the way past. Things
+ * flying the same way at the same speed keep their distance for ever, so for
+ * them the gap at the start is all that counts.
+ */
+export function inTheWay(lay, x, y, dir, o, gap = lay.fw + 10) {
+  const dy = Math.abs((o.baseY ?? o.y) - y)
+  // side by side the drift does not matter, crossing it does: then both may
+  // have drifted towards each other
+  if (dy < lay.fh + 6 + 2 * (lay.wander || 0) && Math.abs(o.x - x) < gap) return true
+  if (!dir || !o.dir || o.dir === dir) return false
+  if (dy >= lay.fh + 6 + 2 * (lay.wander || 0)) return false
+  // opposite ways: only a problem while they are still to meet
+  return (o.x - x) * dir > 0
+}
+
+/**
+ * A place for a new thing: a height anywhere in the sky and a direction,
+ * entering at the edge it flies from (or anywhere, `atX`, at the start of a
+ * round or with reduced motion). Null if every try is in another's way.
+ */
+export function placeThing(lay, others, { atX = null, dirs = [1, -1], tries = 24 } = {}, rnd = Math.random) {
+  const [lo, hi] = lay.sky
+  let best = null
+  for (let k = 0; k < tries; k++) {
+    const dir = dirs[Math.floor(rnd() * dirs.length)]
+    const y = Math.round(lo + rnd() * (hi - lo))
+    const x = atX ?? (dir > 0 ? -lay.fw / 2 - 6 : lay.w + lay.fw / 2 + 6)
+    // one coming in from the edge arrives fast, so it keeps more room
+    if (others.some(o => inTheWay(lay, x, y, dir, o, atX == null ? lay.fw * 2.3 : lay.fw + 10))) continue
+    // the freest height wins, so the sky fills evenly rather than in clumps
+    const gap = Math.min(hi - lo + lay.fh, ...others.map(o => Math.abs(o.y - y) + Math.abs(o.x - x) / 3))
+    if (!best || gap > best.gap) best = { x, y, dir, gap }
+  }
+  return best
 }
 
 /**
