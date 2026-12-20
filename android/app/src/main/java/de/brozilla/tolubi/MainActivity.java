@@ -25,6 +25,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TolubiFilesPlugin.class);
         // the phone's model, for a purchase after a reinstall (src/lib/deviceModel.js)
         registerPlugin(TolubiDevicePlugin.class);
+        // Google Play's rating dialog, asked for in the parent area only (src/lib/storeReview.js)
+        registerPlugin(TolubiReviewPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideSystemBars();

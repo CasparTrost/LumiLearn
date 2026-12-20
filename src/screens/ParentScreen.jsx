@@ -20,6 +20,7 @@ import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { openLegal } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
 import { saveNative } from '../lib/nativeFiles.js'
+import { maybeAskForReview } from '../lib/storeReview.js'
 import '../styles/parent.css'
 
 // The pages Impressum, Datenschutz, AGB and Lizenzen (public/*.html), next
@@ -176,6 +177,15 @@ export function ParentArea({ onClose, focus = null, initialTab = null, dialogRef
   const progress = view?.progress ?? {}
   const pinIsDefault = !hasOwnPin(state.settings)
   const areas = shownAreas()
+
+  // Android app: Google Play's rating dialog, a moment after a parent opened
+  // this area, for a family that has played on three days (lib/storeReview.js).
+  // Not when the area was opened to buy the full version.
+  useEffect(() => {
+    if (focus === 'fullversion') return undefined
+    const t = setTimeout(() => { maybeAskForReview(Object.values(state.profiles ?? {})) }, 1500)
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [tab, setTab] = useState(() => {
     const want = initialTab ?? (focus === 'fullversion' ? 'full' : 'kids')
     return areas.some(a => a.id === want) ? want : 'kids'
