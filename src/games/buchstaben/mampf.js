@@ -2,6 +2,8 @@
  * Monster-Mampf (ABC-Abenteuer): the words, the levels, what floats in
  * next, and where everything stands. No React in here, so it can be tested.
  */
+import { EN } from '../../lib/lang.js'
+import { MAMPF } from '../../lib/en/letters.js'
 
 // ─── Words ────────────────────────────────────────────────────────────────────
 // [word, picture, never a wrong thing for the monsters with these letters].
@@ -23,7 +25,7 @@
 // words that begin like "Vogel", with an f: Vase and Vulkan begin with a w.
 // The Dino is the long-necked 🦕 (🦖 is the T-Rex in Schattenrätsel), and
 // the steam engine 🚂 is the "Lok" everywhere else, so Z has no Zug.
-export const WORDS = {
+const WORDS_DE = {
   A: [['Affe', '🐒'], ['Apfel', '🍎'], ['Ananas', '🍍'], ['Anker', '⚓', '*'], ['Ameise', '🐜', 'K'], ['Adler', '🦅', 'V']],
   B: [['Bär', '🐻'], ['Banane', '🍌'], ['Biene', '🐝'], ['Blume', '🌸'], ['Baum', '🌳'], ['Buch', '📖'], ['Bus', '🚌'], ['Brot', '🍞', 'T'], ['Bett', '🛏️'], ['Brille', '👓', 'S'], ['Ball', '⚽', 'F']],
   C: [['Clown', '🤡'], ['Computer', '💻', 'L'], ['Croissant', '🥐', 'H']],
@@ -51,6 +53,10 @@ export const WORDS = {
   Y: [['Yoga', '🧘', '*']],
   Z: [['Zebra', '🦓', 'P'], ['Zahn', '🦷'], ['Zitrone', '🍋'], ['Zelt', '⛺'], ['Zauberstab', '🪄', 'S']],
 }
+
+// English: lib/en/letters.js. X has no monster there: hardly an English word
+// starts with it, and none a child knows.
+export const WORDS = EN ? MAMPF : WORDS_DE
 export const LETTERS = Object.keys(WORDS)
 
 const thing = (letter, [word, emoji]) => ({ word, emoji, letter })
@@ -61,17 +67,25 @@ export const thingsOf = L => WORDS[L].map(w => thing(L, w))
 // Letters that can sound the same at the start of a word. Their words are
 // never a wrong thing: who hears "Fff" in "Vogel" and feeds it to the F
 // monster has listened well.
-export const SAME = { F: 'V', V: 'FW', W: 'V', K: 'CQ', C: 'KQZ', Q: 'KC', Z: 'C', J: 'Y', Y: 'J' }
+export const SAME = EN
+  ? { K: 'CQ', C: 'KQ', Q: 'KC' }
+  : { F: 'V', V: 'FW', W: 'V', K: 'CQ', C: 'KQZ', Q: 'KC', Z: 'C', J: 'Y', Y: 'J' }
 
 // Sounds that are easy to mix up. In the early levels they are kept apart
 // ("first sounds that sound very different"); from level 7 on the partner
 // is exactly what floats past.
-export const NEAR = {
+export const NEAR = EN ? {
+  B: 'PDGV', D: 'TBGJ', G: 'KCQBD', P: 'BTK', T: 'DPK', K: 'GPT', C: 'GPT', Q: 'GW',
+  M: 'N', N: 'ML', L: 'NRW', R: 'LW', W: 'RLV', F: 'VS', V: 'FBW', S: 'ZF', Z: 'S', J: 'DGY', Y: 'JIE',
+  H: 'AEIOU', A: 'H', E: 'HIY', I: 'HEY', O: 'HU', U: 'HO',
+} : {
   B: 'PDG', D: 'TBG', G: 'KBDC', P: 'BTK', T: 'DPKZ', K: 'GPTX',
   M: 'N', N: 'ML', L: 'NR', R: 'L', F: 'W', W: 'F', S: 'ZX', Z: 'STX', C: 'GX', Q: 'G', X: 'KSZC',
   H: 'AEIOU', A: 'H', E: 'HI', I: 'HEJY', O: 'HU', U: 'HO', J: 'I', Y: 'I',
 }
-export const PARTNER = { B: 'P', P: 'B', D: 'T', T: 'D', G: 'K', K: 'G', M: 'N', N: 'M', S: 'Z', Z: 'S', F: 'W', W: 'F' }
+export const PARTNER = EN
+  ? { B: 'P', P: 'B', D: 'T', T: 'D', G: 'C', C: 'G', K: 'G', M: 'N', N: 'M', S: 'Z', Z: 'S', F: 'V', V: 'F' }
+  : { B: 'P', P: 'B', D: 'T', T: 'D', G: 'K', K: 'G', M: 'N', N: 'M', S: 'Z', Z: 'S', F: 'W', W: 'F' }
 const VOWELS = 'AEIOU'
 
 /** A wrong thing with letter `L` is fair for a monster with letter `T`. */
@@ -91,11 +105,11 @@ export const LEVELS = [
   { letters: 'AMOLS', monsters: 4, count: 2, cross: 19 },
   { letters: 'EIU', review: 'AMOLS', monsters: 4, count: 2, cross: 18 },
   { letters: 'BDFH', monsters: 4, count: 3, cross: 17 },
-  { letters: 'KNRT', monsters: 4, count: 3, cross: 16 },
+  { letters: EN ? 'CNRT' : 'KNRT', monsters: 4, count: 3, cross: 16 },
   { letters: 'GJPWZ', monsters: 5, count: 3, cross: 15 },
-  { letters: 'VCQXY', monsters: 5, count: 4, cross: 15 },
-  { letters: 'BPDTGK', monsters: 5, count: 4, cross: 14, near: true },
-  { letters: 'MNSZFW', monsters: 5, count: 4, cross: 13, near: true, lower: true },
+  { letters: EN ? 'VKQY' : 'VCQXY', ...(EN && { review: 'GJPWZ' }), monsters: 5, count: 4, cross: 15 },
+  { letters: EN ? 'BPDTGC' : 'BPDTGK', monsters: 5, count: 4, cross: 14, near: true },
+  { letters: EN ? 'MNSZFV' : 'MNSZFW', monsters: 5, count: 4, cross: 13, near: true, lower: true },
   { duo: true, pairs: 2, count: 4, cross: 15 },
   { duo: true, pairs: 2, count: 4, cross: 13, lower: true, nearPair: true },
 ]
@@ -118,8 +132,8 @@ export function shuffle(list, rnd = Math.random) {
 }
 
 // Letters with enough words for a monster that shares the stage
-const DUO_POOL = 'ABDEFGHKLMPRSTZ'
-const NEAR_PAIRS = ['BP', 'DT', 'GK', 'MN']
+const DUO_POOL = EN ? 'ABCDFGHJKLMPRSTVW' : 'ABDEFGHKLMPRSTZ'
+const NEAR_PAIRS = EN ? ['BP', 'DT', 'CG', 'FV'] : ['BP', 'DT', 'GK', 'MN']
 
 /**
  * The monsters of a level, in the groups in which they come on stage (one

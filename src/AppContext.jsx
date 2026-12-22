@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 import * as narrator from './narrator.js'
 import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
-import { ENGLISH_ENABLED } from './i18n.js'
+import { LANG } from './lib/lang.js'
 import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
 import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
 import { stickerForDay } from './lib/stickers.js'
@@ -249,7 +249,7 @@ function cleanSettings(settings) {
 
 export const initialState = {
   screen:          'welcome',
-  language:        'de',
+  language:        LANG,
   activeProfileId: null,
   profiles:        {},
   currentGame:     null,
@@ -329,9 +329,6 @@ export function reducer(state, action) {
         }
       }, profileId)
     }
-
-    case 'SET_LANGUAGE':
-      return { ...state, language: ENGLISH_ENABLED ? action.payload : 'de' }
 
     case 'ADD_PROFILE': {
       const id = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
@@ -829,10 +826,6 @@ function dropRetired(profile) {
   return out
 }
 
-// English is hidden until the games are translated (i18n.js); a saved
-// "en" falls back to German.
-const savedLanguage = lang => (ENGLISH_ENABLED && lang) || 'de'
-
 export function migrateToV2(data) {
   if (data.version === 2) {
     // Ensure all profiles have all module progress keys. New fields
@@ -872,7 +865,7 @@ export function migrateToV2(data) {
     }
     return {
       ...data,
-      language: savedLanguage(data.language),
+      language: LANG, // chosen in lib/lang.js, not by the save
       settings: cleanSettings(data.settings),
       fullVersion: cleanFullVersion(data.fullVersion),
       profiles,
@@ -938,7 +931,7 @@ export function migrateToV2(data) {
   return {
     version: 2,
     screen: 'welcome',
-    language: savedLanguage(data.language),
+    language: LANG,
     settings: cleanSettings(data.settings),
     fullVersion: null,
     activeProfileId,

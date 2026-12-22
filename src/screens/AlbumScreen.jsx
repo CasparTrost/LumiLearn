@@ -14,8 +14,8 @@ import { LINES, line } from '../lib/lumiLines.js'
 // without one stay silent until they are recorded.
 const ALIAS = { 'langhals-dino': 'dino', 'drachen zum steigen': 'drachen' }
 const wordKey = name => {
-  const noun = name.replace(/^(ein|eine)\s+/, '').toLowerCase()
-  const s = (ALIAS[noun] ?? noun).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  const noun = name.replace(/^(ein|eine|an|a|the)\s+/, '').toLowerCase()
+  const s = (ALIAS[noun] ?? noun).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/ /g, '-')
   return [`woerter/${s}`, `wort/${s}`].find(k => LINES[k]) ?? null
 }
 export const stickerVoice = name => { const k = wordKey(name); return k ? line(k) : null }

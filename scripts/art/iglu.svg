@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- The source of public/sprites/emoji/custom/iglu.webp ("igloo", the English I).
+       Render: scripts/art/render-svg.mjs -->
+  <g stroke="#2a1b3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- snow on the ground -->
+    <path d="M10 206 Q30 190 58 196 L214 196 Q238 192 248 208 Q250 226 226 228 L34 228 Q10 226 10 206 Z" fill="#ffffff"/>
+    <!-- the dome -->
+    <path d="M28 204 C28 112 74 48 134 48 C194 48 236 112 236 204 Z" fill="#d9f0fd"/>
+  </g>
+  <!-- light and shade on the dome -->
+  <path d="M206 100 C224 128 230 164 230 201 L196 201 C200 160 200 128 190 92 Z" fill="#a9d6f1"/>
+  <path d="M52 130 C62 100 80 78 104 66" stroke="#ffffff" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <!-- the ice blocks -->
+  <g stroke="#5b8fb5" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M36 158 Q134 140 230 158"/>
+    <path d="M52 112 Q134 94 214 112"/>
+    <path d="M86 70 Q134 60 180 70"/>
+    <path d="M134 51 L134 62"/>
+    <path d="M104 65 L98 98"/><path d="M164 65 L172 98"/>
+    <path d="M134 99 L134 112"/><path d="M76 107 L68 150"/><path d="M194 107 L202 150"/>
+    <path d="M46 157 L42 196"/><path d="M216 156 L222 196"/>
+  </g>
+  <!-- the entrance: a short tunnel with a dark door -->
+  <g stroke="#2a1b3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M78 222 L78 172 C78 134 102 112 132 112 C162 112 186 134 186 172 L186 222 Z" fill="#eaf8ff"/>
+    <path d="M100 222 L100 176 C100 150 114 136 132 136 C150 136 164 150 164 176 L164 222 Z" fill="#33507e"/>
+  </g>
+  <path d="M112 219 L112 178 C112 162 120 150 132 150" stroke="#4a6da3" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <g stroke="#5b8fb5" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M81 186 L97 186"/><path d="M167 186 L183 186"/><path d="M93 144 L106 154"/><path d="M171 144 L158 154"/><path d="M132 115 L132 133"/>
+  </g>
+</svg>

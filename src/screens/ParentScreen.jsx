@@ -9,7 +9,7 @@ import { AGES } from './ProfileScreen.jsx'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
 import { mastery } from '../lib/learning.js'
 import { MODULES, WORLDS, moduleTitle, sortForAge } from '../modules.js'
-import { ENGLISH_ENABLED } from '../i18n.js'
+import { LANG, tr, page, switchLanguage } from '../lib/lang.js'
 import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import LearningReport, { LearningWhy } from '../components/LearningReport.jsx'
@@ -34,7 +34,7 @@ const LEGAL = [
   ['widerruf.html', 'Vertrag widerrufen'],
   ['lizenzen.html', 'Lizenzen (Schriften und Programmteile)'],
 ]
-const legalHref = f => `${import.meta.env.BASE_URL}${f}`
+const legalHref = f => `${import.meta.env.BASE_URL}${page(f)}`
 
 /**
  * The pages of the parent area. It opens on an overview (how the child is
@@ -605,14 +605,13 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
         <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
           onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} className="pa-range" />
       </Card>
-      {ENGLISH_ENABLED && (
-        <Card id="pa-lang" icon="🔤" title="Sprache">
-          <select value={state.language} aria-label="Sprache" style={INPUT} onChange={e => dispatch({ type: 'SET_LANGUAGE', payload: e.target.value })}>
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-        </Card>
-      )}
+      {/* i18n-ok: each language by its own name */}
+      <Card id="pa-lang" title={tr('Sprache', 'Language')} hint={tr('Tolubi startet dann neu. Alle Sterne bleiben.', 'Tolubi then starts again. All stars are kept.')}>
+        <select value={LANG} aria-label={tr('Sprache', 'Language')} style={INPUT} onChange={e => switchLanguage(e.target.value)}>
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </Card>
     </>
   )
 

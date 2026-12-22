@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- The source of public/sprites/emoji/custom/lebkuchenmann.webp ("gingerbread man").
+       Render: scripts/art/render-svg.mjs -->
+  <path d="M128 10
+           C162 10 184 34 184 64 C184 80 178 92 168 101
+           C188 102 206 98 220 92 C236 86 250 98 246 114 C243 126 232 130 220 134 C204 140 190 144 180 146
+           C180 162 186 178 200 198 C212 215 210 234 194 242 C180 249 166 242 158 228 C150 214 140 200 128 200
+           C116 200 106 214 98 228 C90 242 76 249 62 242 C46 234 44 215 56 198 C70 178 76 162 76 146
+           C66 144 52 140 36 134 C24 130 13 126 10 114 C6 98 20 86 36 92 C50 98 68 102 88 101
+           C78 92 72 80 72 64 C72 34 94 10 128 10 Z"
+        fill="#c07a3a" stroke="#2a1b3d" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M168 40 C174 56 172 76 160 92 M176 150 C178 168 186 184 194 198" stroke="#9c5d26" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M88 46 C92 34 100 28 110 25" stroke="#e0a468" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <!-- icing on hands and feet -->
+  <g stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 100 L38 108 L30 116 L36 125"/><path d="M224 100 L218 108 L226 116 L220 125"/>
+    <path d="M60 216 L70 212 L76 222 L87 218"/><path d="M196 216 L186 212 L180 222 L169 218"/>
+  </g>
+  <!-- the face -->
+  <circle cx="108" cy="56" r="8" fill="#2a1b3d"/><circle cx="148" cy="56" r="8" fill="#2a1b3d"/>
+  <circle cx="110.500" cy="53" r="2.600" fill="#fff"/><circle cx="150.500" cy="53" r="2.600" fill="#fff"/>
+  <path d="M104 74 Q128 96 152 74" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <circle cx="92" cy="72" r="7" fill="#e98a7a"/><circle cx="164" cy="72" r="7" fill="#e98a7a"/>
+  <!-- bow tie and buttons -->
+  <path d="M128 108 L104 96 L104 122 Z M128 108 L152 96 L152 122 Z" fill="#e23b30" stroke="#2a1b3d" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="109" r="6" fill="#ff8f80" stroke="#2a1b3d" stroke-width="4"/>
+  <circle cx="128" cy="142" r="9" fill="#3fae5a" stroke="#2a1b3d" stroke-width="5"/>
+  <circle cx="128" cy="172" r="9" fill="#f5c518" stroke="#2a1b3d" stroke-width="5"/>
+</svg>

@@ -3,6 +3,8 @@ import { motion, AnimatePresence, useAnimationControls } from 'framer-motion'
 import { sfx } from '../sfx.js'
 import { afterNarration, lockPreviews, narrate } from '../narrator.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
+import { EN } from '../lib/lang.js'
+import { named, slugOf } from '../lib/en/names.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
@@ -51,11 +53,11 @@ const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.(
 
 // Names of the shapes, for screen readers on the pieces
 const SHAPE = {
-  circle:    { name: 'Kreis' },
-  square:    { name: 'Quadrat' },
-  triangle:  { name: 'Dreieck' },
-  rtriangle: { name: 'Dreieck' },
-  rectangle: { name: 'Rechteck' },
+  circle:    { name: named('Kreis') },
+  square:    { name: named('Quadrat') },
+  triangle:  { name: named('Dreieck') },
+  rtriangle: { name: named('Dreieck') },
+  rectangle: { name: named('Rechteck') },
 }
 
 // Turning a circle changes nothing, a square looks the same every quarter
@@ -93,36 +95,36 @@ function ShapePath({ shape, x, y, w, h, rot = 0, ...paint }) {
 // customer uses its thing, with the foot point [x, y] and a mood. `window`:
 // a round window [x, y, r] for the customer to look out of.
 const FIGURES = [
-  { name: 'Haus', word: 'haus', face: [50, 66, 0.3], alive: { move: 'hop', extra: '🐦', at: [62, 10] }, use: [50, 86, 'happy'], parts: [
+  { name: named('Haus'), word: 'haus', face: [50, 66, 0.3], alive: { move: 'hop', extra: '🐦', at: [62, 10] }, use: [50, 86, 'happy'], parts: [
     { shape: 'triangle',  x: 22, y: 18, w: 56, h: 28, color: '#FF6B6B' },    // the roof sits on …
     { shape: 'square',    x: 30, y: 46, w: 40, h: 40, color: '#FFD93D' }] }, // … the wall from y 46
-  { name: 'Tanne', word: 'woerter/tanne', face: [50, 44, 0.28], alive: { move: 'sway', extra: '🐿️', at: [68, 54] }, use: [22, 90, 'happy'], parts: [
+  { name: named('Tanne'), word: 'woerter/tanne', face: [50, 44, 0.28], alive: { move: 'sway', extra: '🐿️', at: [68, 54] }, use: [22, 90, 'happy'], parts: [
     { shape: 'triangle',  x: 20, y: 14, w: 60, h: 48, color: '#6BCB77' },   // the crown ends at y 62
     { shape: 'rectangle', x: 43, y: 62, w: 14, h: 26, color: '#8D6E63' }] },// the trunk starts there
-  { name: 'Boot', word: 'boot', face: [50, 72, 0.18], alive: { move: 'sail', extra: '🌊', at: [50, 92] }, use: [30, 62, 'happy'], parts: [
+  { name: named('Boot'), word: 'boot', face: [50, 72, 0.18], alive: { move: 'sail', extra: '🌊', at: [50, 92] }, use: [30, 62, 'happy'], parts: [
     { shape: 'triangle',  x: 42, y: 16, w: 32, h: 46, color: '#FF9F43' },   // the sail stands on …
     { shape: 'rectangle', x: 16, y: 62, w: 68, h: 20, color: '#74B9FF' }] },// … the hull
-  { name: 'Stift', word: 'stift', face: [50, 34, 0.14], alive: { move: 'scribble' }, use: [84, 96, 'happy'], parts: [
+  { name: named('Stift'), word: 'stift', face: [50, 34, 0.14], alive: { move: 'scribble' }, use: [84, 96, 'happy'], parts: [
     { shape: 'rectangle', x: 42, y: 8,  w: 16, h: 54, color: '#FFD93D' },   // the pencil and …
     { shape: 'triangle',  x: 42, y: 62, w: 16, h: 22, rot: 180, color: '#D9A066' }] }, // … its tip, down on the paper
-  { name: 'Eis', word: 'eis', face: [50, 30, 0.24], alive: { move: 'wobble', extra: '✨', at: [70, 12] }, use: [76, 60, 'eat'], parts: [
+  { name: named('Eis'), word: 'eis', face: [50, 30, 0.24], alive: { move: 'wobble', extra: '✨', at: [70, 12] }, use: [76, 60, 'eat'], parts: [
     { shape: 'circle',    x: 34, y: 14, w: 32, h: 32, color: '#FD79A8' },   // the scoop sits on the cone's rim (y 46):
     { shape: 'triangle',  x: 38, y: 46, w: 24, h: 40, rot: 180, color: '#D9A066' }] }, // reaching into it, its outline cut into the cone's place
-  { name: 'Lolli', word: 'lolli', face: [50, 32, 0.34], alive: { move: 'spin' }, use: [80, 60, 'eat'], swirl: true, parts: [
+  { name: named('Lolli'), word: 'lolli', face: [50, 32, 0.34], alive: { move: 'spin' }, use: [80, 60, 'eat'], swirl: true, parts: [
     { shape: 'circle',    x: 28, y: 10, w: 44, h: 44, color: '#E84393' },  // the sweet on …
     { shape: 'rectangle', x: 46, y: 54, w: 8,  h: 36, color: '#D9A066' }] },// … its stick
-  { name: 'Fahne', word: 'fahne', face: [52, 24, 0.18], alive: { move: 'flutter', extra: '💨', at: [86, 22] }, use: [62, 92, 'happy'], parts: [
+  { name: named('Fahne'), word: 'fahne', face: [52, 24, 0.18], alive: { move: 'flutter', extra: '💨', at: [86, 22] }, use: [62, 92, 'happy'], parts: [
     { shape: 'rectangle', x: 24, y: 10, w: 8,  h: 80, color: '#8D6E63' },  // the pole, and on it …
     { shape: 'triangle',  x: 40, y: 4,  w: 30, h: 46, rot: 90, color: '#FF6B6B' }] }, // … the cloth (pointing right)
-  { name: 'Schneemann', word: 'schneemann', face: [50, 19, 0.17], alive: { move: 'hop', extra: '🎩', at: [50, 2], snow: true }, use: [82, 96, 'happy'], parts: [
+  { name: named('Schneemann'), word: 'schneemann', face: [50, 19, 0.17], alive: { move: 'hop', extra: '🎩', at: [50, 2], snow: true }, use: [82, 96, 'happy'], parts: [
     { shape: 'circle',    x: 39, y: 8,  w: 22, h: 22, color: '#EAF6FF' },          // three balls, each
     { shape: 'circle',    x: 34, y: 28, w: 32, h: 32, color: '#CFE7FF' },          // on the next
     { shape: 'circle',    x: 29, y: 54, w: 42, h: 42, color: '#AED4F7' }] },
-  { name: 'Bus', word: 'bus', face: [56, 50, 0.2], alive: { move: 'drive' }, use: [30, 32, 'happy'], parts: [
+  { name: named('Bus'), word: 'bus', face: [56, 50, 0.2], alive: { move: 'drive' }, use: [30, 32, 'happy'], parts: [
     { shape: 'rectangle', x: 12, y: 32, w: 76, h: 40, color: '#FFD93D' },   // a box …
     { shape: 'circle',    x: 22, y: 64, w: 20, h: 20, color: '#444' },      // … on two wheels
     { shape: 'circle',    x: 60, y: 64, w: 20, h: 20, color: '#444' }] },
-  { name: 'Rakete', word: 'rakete', face: [50, 62, 0.15], window: [50, 40, 9], alive: { move: 'launch', extra: '🔥', at: [50, 84], rides: true }, use: [50, 48, 'happy'], parts: [
+  { name: named('Rakete'), word: 'rakete', face: [50, 62, 0.15], window: [50, 40, 9], alive: { move: 'launch', extra: '🔥', at: [50, 84], rides: true }, use: [50, 48, 'happy'], parts: [
     { shape: 'triangle',  x: 36, y: 6,  w: 28, h: 24, color: '#FF6B6B' },  // the nose on the hull
     { shape: 'rectangle', x: 40, y: 30, w: 20, h: 44, color: '#B0BEC5' },
     // The fins: right-angled, the upright side on the hull (x 40 / 60), the
@@ -130,7 +132,7 @@ const FIGURES = [
     // quarter turns on.
     { shape: 'rtriangle', x: 20, y: 54, w: 20, h: 20, rot: 270, color: '#4AA3FF' },
     { shape: 'rtriangle', x: 60, y: 54, w: 20, h: 20, color: '#4AA3FF' }] },
-  { name: 'Blume', word: 'blume', face: [50, 36, 0.12], alive: { move: 'bloom', extra: '🐝', at: [50, 36], orbit: true }, use: [78, 94, 'happy'], parts: [
+  { name: named('Blume'), word: 'blume', face: [50, 36, 0.12], alive: { move: 'bloom', extra: '🐝', at: [50, 36], orbit: true }, use: [78, 94, 'happy'], parts: [
     // four big petals around a clearly smaller middle
     { shape: 'circle',    x: 38, y: 5,  w: 24, h: 24, color: '#FD79A8' },
     { shape: 'circle',    x: 19, y: 24, w: 24, h: 24, color: '#FD79A8' },
@@ -138,7 +140,7 @@ const FIGURES = [
     { shape: 'circle',    x: 38, y: 43, w: 24, h: 24, color: '#FD79A8' },
     { shape: 'circle',    x: 43, y: 29, w: 14, h: 14, color: '#FFD93D' },
     { shape: 'rectangle', x: 46, y: 67, w: 8,  h: 27, color: '#6BCB77' }] },// the stem from the lower petal
-  { name: 'Zug', word: 'zug', face: [70, 60, 0.18], alive: { move: 'chug', extra: '💨', at: [70, 34], rides: true }, use: [34, 44, 'happy'], parts: [
+  { name: named('Zug'), word: 'zug', face: [70, 60, 0.18], alive: { move: 'chug', extra: '💨', at: [70, 34], rides: true }, use: [34, 44, 'happy'], parts: [
     { shape: 'rectangle', x: 12, y: 44, w: 46, h: 28, color: '#74B9FF' },   // the wagon 12–58
     { shape: 'square',    x: 58, y: 48, w: 24, h: 24, color: '#FF9F43' },   // the engine joins at 58
     { shape: 'circle',    x: 18, y: 72, w: 16, h: 16, color: '#444' },      // wheels on the
@@ -146,7 +148,7 @@ const FIGURES = [
 ]
 
 // Lumi names the wish ("Haus."): only where the word is recorded
-const wishKey = fig => (fig.word?.includes('/') ? fig.word : `wort/${fig.word}`)
+const wishKey = fig => (EN ? `wort/${slugOf(fig.name)}` : fig.word?.includes('/') ? fig.word : `wort/${fig.word}`)
 const wishWord = fig => (fig.word && LINES[wishKey(fig)] ? line(wishKey(fig)) : null)
 
 // What each level asks for. Every level brings one new thing:

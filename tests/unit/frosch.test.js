@@ -116,7 +116,7 @@ describe('Frosch-Hüpfer: levels', () => {
   }, 30000)   // 400 levels built: give a busy machine time
 
   it('gives wrong syllables that can be said', () => {
-    for (const w of POOLS.FOUR) for (const s of decoys(w, 2, seeded(3))) expect(KEY.syllable(s) in LINES, s).toBe(true)
+    for (const w of POOLS.FOUR) for (const s of decoys(w, 2, seeded(3))) expect(KEY.syllable(s.say) in LINES, s.text).toBe(true)
   })
   it('every four-syllable word is recorded, whole and in parts: twenty to draw levels 9 and 10 from', () => {
     expect(POOLS.FOUR.map(w => w.word).sort()).toEqual(FOUR_SOURCE.map(w => w.word).sort())

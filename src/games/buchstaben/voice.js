@@ -1,4 +1,5 @@
 import { LINES, line } from '../../lib/lumiLines.js'
+import { EN } from '../../lib/lang.js'
 import { hearable } from '../../lib/hearable.js'
 
 /**
@@ -29,18 +30,26 @@ export const wordRec = w => rec(`woerter/${slug(w)}`)
 // "Löwe". For them Lumi names the letter with its key word instead, abc/<c>
 // ("L wie Löwe."). No game builds a laute/… or laut/… key itself
 // (tests/unit/letterVoice.test.js checks that): it asks these helpers.
-export const HELD = 'aeiouäöüfmsvx'
+//
+// In English the names of the vowels are not their sounds, and a short vowel
+// alone ("a" as in apple) is easily heard as another one: they are named too,
+// "A is for apple." Only "Mmm", "Sss" and "Fff" are said as sounds.
+export const HELD = EN ? 'fms' : 'aeiouäöüfmsvx'
 export const isHeld = L => HELD.includes(String(L).toLowerCase())
 
 // The sentence that names a letter. abc/u says "U wie Uhu", but the owl is
 // the "Eule" everywhere in the app: U is named with its sound and the Ufo.
-const NAMED = { u: 'laut/u-wie-ufo' }
+const NAMED = EN ? {} : { u: 'laut/u-wie-ufo' }
 /** The key of the sentence that names a letter: "L wie Löwe.", "Uh wie Ufo!" */
 export const letterKey = L => NAMED[slug(L)] ?? `abc/${slug(L)}`
 /** The key of a letter's sound: the held sound ("Mmm"), else its name sentence */
 export const soundKey = L => (isHeld(L) ? `laute/${slug(L)}` : letterKey(L))
 /** The thing a letter's name sentence names ("Löwe" for L), or null */
-export const keyWordOf = L => / wie ([^ .,!]+)[.!]$/.exec(LINES[letterKey(L)] ?? '')?.[1] ?? null
+export const keyWordOf = L => {
+  const word = (EN ? / (?:is for|end of) ([a-z-]+)\.$/ : / wie ([^ .,!]+)[.!]$/).exec(LINES[letterKey(L)] ?? '')?.[1] ?? null
+  // the word lists write "Lion", the English sentence says "L is for lion."
+  return EN && word ? word[0].toUpperCase() + word.slice(1) : word
+}
 /**
  * The key of a letter's sound together with a thing that starts with it:
  * "Mmm wie Maus!" for a held sound (just "Mmm" where that pair is not

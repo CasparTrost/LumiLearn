@@ -231,7 +231,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     const quick = g.queue.length > 0
     const ms = quick ? Math.round(HOP_MS * 0.7) : HOP_MS
     const settle = quick ? SETTLE_MS / 2 : SETTLE_MS
-    if (S.cfg.speak || g.help) later(ms * 0.4, () => voice([KEY.syllable(S.round.syllables[k - 1])]))
+    if (S.cfg.speak || g.help) later(ms * 0.4, () => voice([KEY.syllable(S.round.say[k - 1])]))
     jump({ spot: k }, { h: S.spots.lift, ms, onLand: () => {
       g.hops = k
       g.lock = g.t + settle
@@ -300,7 +300,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
       bumpPad(`h${k}`)
       addFx('ring', S.spots.at(k), S.spots.pad.w * 1.25)
       sfx.note(k - 1, 0.1)
-      voice([KEY.syllable(S.round.syllables[k - 1])])
+      voice([KEY.syllable(S.round.say[k - 1])])
       later(640, () => step(k + 1))
     }
     later(150, () => step(1))
@@ -311,7 +311,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     const { round, cells: C, L: lay } = S
     const p = round.pads.find(x => x.id === id)
     if (!p) return
-    if (g.done.has(id)) { voice([KEY.syllable(p.text)]); return }
+    if (g.done.has(id)) { voice([KEY.syllable(p.say)]); return }
     // By what it says, not which pad it is: either PA pad fits either place of PA-PA-GEI
     if (p.text === round.syllables[g.next]) {
       const k = ++g.next
@@ -320,7 +320,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
       setHops(k)
       setHelp(g.misses >= 2)
       setPadFx(f => ({ ...f, [id]: { ...f[id], done: true } }))
-      voice([KEY.syllable(p.text)])
+      voice([KEY.syllable(p.say)])
       const to = padMiddle(id), far = Math.hypot(to.x - fx.get(), to.y - fy.get())
       jump({ pad: id }, { h: clamp(far * (lay.wide ? 0.34 : 0.2), lay.frog * 0.4, lay.frog * 1.2), ms: clamp(250 + far * 0.45, 320, 540), onLand: () => {
         g.lock = g.t + SETTLE_MS
@@ -339,7 +339,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     }
     // Not this one (yet): it says what it is, dips under and comes up again.
     // Finding out what a pad says is free; tapping it wrongly again is a miss.
-    voice([KEY.syllable(p.text)])
+    voice([KEY.syllable(p.say)])
     setPadFx(f => ({ ...f, [id]: { ...f[id], dip: (f[id]?.dip ?? 0) + 1 } }))
     g.wrongRow += 1
     if (g.heard.has(id)) {
@@ -372,7 +372,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     if (k > S.n) { later(100, done); return }
     bumpPad(`h${k}`)
     sfx.note(k - 1, 0.08)
-    voice([KEY.syllable(S.round.syllables[k - 1])])
+    voice([KEY.syllable(S.round.say[k - 1])])
     later(580, () => recap(k + 1, done))
   }
   // The thing joins the others on the far shore

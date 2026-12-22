@@ -10,6 +10,8 @@ import { sfx } from '../sfx.js'
 import { result } from '../lib/score.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { colorWord } from '../lib/words.js'
+import { EN } from '../lib/lang.js'
+import { colorName, enName, slugOf } from '../lib/en/names.js'
 import { playAnimal } from '../lib/animalSounds.js'
 import { emojiSrc } from '../lib/emojiArt.jsx'
 import { ALBUM_MAX, OWN_MAX, albumList, albumPut, albumDelete, pagesList, pagesPut, pagesDelete, ownId } from '../lib/album.js'
@@ -82,7 +84,7 @@ const COLORS = [
   { name: 'Braun',     value: '#6D4C41' },
   { name: 'Schwarz',   value: '#212121' },
   { name: 'Weiß',      value: '#FFFFFF' },
-]
+].map(c => ({ ...c, name: colorName(c.name) }))
 
 // three sizes in picture pixels (the sheets are 1000 px wide); a stamp
 // comes in three sizes too, shown on the size buttons
@@ -140,7 +142,10 @@ const ATELIER = {
   'atelier/geht-nicht':    'Aus diesem Bild kann ich leider kein Malbild machen. Probier ein anderes!',
 }
 const lumi = key => (LINES[key] ? line(key) : { text: ATELIER[key] })
-const word = w => (LINES[`wort/${w}`] ? line(`wort/${w}`) : null)
+const word = german => {
+  const key = `wort/${EN ? slugOf(enName(german)) : german}`
+  return LINES[key] ? line(key) : null
+}
 // "Fertig": praise once, with words that fit a picture
 const PRAISE = ['rueckmeldung/richtig-1', 'rueckmeldung/richtig-4', 'rueckmeldung/richtig-5']
 

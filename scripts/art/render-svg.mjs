@@ -5,7 +5,8 @@ import { chromium } from 'playwright'
 
 const [src, out, size = '512'] = process.argv.slice(2)
 const svg = readFileSync(src, 'utf8')
-const browser = await chromium.launch()
+// CHROME: a Chrome that is already installed, instead of Playwright's own
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
 const page = await browser.newPage()
 const data = await page.evaluate(async ({ svg, size }) => {
   const img = new Image()

@@ -1,6 +1,9 @@
 import { LINES, line } from '../../lib/lumiLines.js'
 import { isDigit } from '../traceStrokes.js'
 import { letterKey } from '../buchstaben/voice.js'
+import { EN } from '../../lib/lang.js'
+import { SPUREN } from '../../lib/en/letters.js'
+import { numberName } from '../../lib/en/numbers.js'
 
 /**
  * Buchstaben-Spuren: what a finished glyph says and shows.
@@ -17,7 +20,8 @@ import { letterKey } from '../buchstaben/voice.js'
  * and "Y klingt oft wie J, so wie in Yoga.".
  * The jacket is a picture of its own: the 🧥 emoji is drawn as a long coat.
  */
-export const WORD = {
+// i18n-ok: the German words
+export const WORD = EN ? SPUREN : {
   A: ['Affe', '🐒'],    B: ['Bär', '🐻'],    C: ['Clown', '🤡'],  D: ['Dino', '🦕'],
   E: ['Ente', '🦆'],    F: ['Fisch', '🐟'],  G: ['Giraffe', '🦒'], H: ['Hund', '🐶'],
   I: ['Igel', '🦔'],    J: ['Jacke', ':px-jacke:'], K: ['Katze', '🐱'], L: ['Löwe', '🦁'],
@@ -30,6 +34,7 @@ export const WORD = {
 // the letter is heard inside these words, or only sounds like another one
 const INSIDE = new Set(['X', 'Y'])
 
+// i18n-ok: German only, see praiseOf
 const NUMBER = ['Null', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun']
 
 /** The key of the sentence Lumi says for a finished glyph. */
@@ -44,7 +49,9 @@ export const praiseKey = g => (isDigit(g) ? `ziffer/${g}` : letterKey(g))
 export function praiseOf(g) {
   const key = praiseKey(g)
   const rec = key in LINES ? line(key) : null
-  if (isDigit(g)) return { key, line: rec, show: NUMBER[+g], art: null }
+  if (isDigit(g)) return { key, line: rec, show: EN ? numberName(+g) : NUMBER[+g], art: null }
   const [word, art] = WORD[g]
+  if (EN) return { key, line: rec, show: g === 'X' ? `is at the end of ${word}` : `is for ${word}`, art }
+  // i18n-ok: German only
   return { key, line: rec, show: `wie${INSIDE.has(g) ? ' in' : ''} ${word}`, art }
 }

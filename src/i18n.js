@@ -1,16 +1,8 @@
-// i18n.js — central translations for LumiLearn
-// Usage: import { useT } from '../i18n.js'
-//        const t = useT()
-//        t('welcome.title')
-
-import { useApp } from './AppContext.jsx'
-
-// English was only a facade: the home screen, every game, the results and
-// the parent area stayed German. It is hidden (and every saved "en" reads
-// as German) until the games are translated; the English strings stay
-// here, and setting this to true brings the language choice back.
-export const ENGLISH_ENABLED = false
-export const LANGUAGES_OFFERED = ENGLISH_ENABLED ? ['de', 'en'] : ['de']
+// i18n.js — the short texts of the screens around the games.
+//   const t = useT();  t('welcome.cta')
+// The texts of the games and the parent area stand where they are used, as
+// tr('deutsch', 'english') (lib/lang.js).
+import { LANG } from './lib/lang.js'
 
 export const translations = {
   de: {
@@ -18,10 +10,6 @@ export const translations = {
     'welcome.subtitle': 'Spielen und lernen mit Tolubi – für\u00a0Kinder bis\u00a08\u00a0Jahre',
     'welcome.cta': 'Los geht’s!',
 
-    'language.title': 'Wähle deine Sprache',
-    'language.subtitle': 'Choose your language',
-    'language.selected': '✓ Ausgewählt',
-    'language.continue': 'Weiter →',
 
     'profile.who': 'Wer spielt heute?',
     'profile.tapName': 'Tippe auf dein Bild, um loszulegen.',
@@ -104,34 +92,26 @@ export const translations = {
     'results.module_mastered': 'Modul gemeistert!',
     'results.try_again_message': 'Fast geschafft! Versuch es nochmal 💪',
 
-    'language.choose': 'Wähle deine Sprache',
   },
 
   en: {
-    'welcome.tagline': 'Learning with fun',
-    'welcome.subtitle': 'Your personal learning companion for kids up to 8',
-    'welcome.cta': "Let's go 🚀",
+    'welcome.tagline': 'Learning is fun',
+    'welcome.subtitle': 'Play and learn with Tolubi – for\u00a0kids up to\u00a0age\u00a08',
+    'welcome.cta': 'Let’s go!',
 
-    'language.title': 'Choose your language',
-    'language.subtitle': 'Wähle deine Sprache',
-    'language.selected': '✓ Selected',
-    'language.continue': 'Continue →',
-
-    'profile.who': "Who's playing? 👋",
-    'profile.tapName': 'Tap your name to start',
-    'profile.addLearner': 'Add new learner',
-    'profile.create': 'Create your profile',
-    'profile.ageLabel': 'years · Ready to learn! ⭐',
-    'profile.pickCharacter': 'Pick your character',
-    'profile.whoDoYouWant': 'Who do you want to be?',
-    'profile.whatsName': "What's your name?",
-    'profile.namePlaceholder': 'Type your name...',
+    'profile.who': 'Who’s playing today?',
+    'profile.tapName': 'Tap your picture to get started.',
+    'profile.addLearner': 'New child',
+    'profile.create': 'Hi! I’m Tolubi.',
+    'profile.ageLabel': 'years old',
+    'profile.whatsName': 'Name (for parents, optional)',
+    'profile.namePlaceholder': 'Type a name',
     'profile.howOld': 'How old are you?',
-    'profile.almostThere': 'Almost there!',
-    'profile.tellUs': 'Tell us about yourself',
-    'profile.next': 'Next →',
-    'profile.letsGo': "Let's go! 🎉",
-    'profile.back': '← Back',
+    'profile.almostThere': 'How old are you?',
+    'profile.tellUs': 'Tap the number.',
+    'profile.next': 'Next',
+    'profile.letsGo': 'Let’s go!',
+    'profile.back': 'Another Tolubi',
     'profile.cancel': 'Cancel',
 
     'home.new': 'New',
@@ -140,64 +120,43 @@ export const translations = {
 
     'game.level': 'Level',
 
-    'results.amazing': 'Amazing!',
+    'results.amazing': 'Fantastic!',
     'results.great': 'Great job!',
-    'results.good': 'Good job!',
+    'results.good': 'Well done!',
     'results.tryAgain': 'Try again',
     'results.nextLevel': 'Next level →',
     'results.home': 'Home',
     'results.newRecord': 'New record! 🏆',
-    'results.moduleComplete': 'Module complete! 🎉',
-
-    'module.number-intro': 'Discover Numbers',
-    'module.letter-intro': 'ABC Adventure',
-    'module.emotions': 'Emotions World',
-    'module.listen': 'Listening Adventure',
-    'module.shadows': 'Shadow Puzzles',
-    'module.shapes': 'Colorful Shapes',
-    'module.numbers': 'Number Land',
-    'module.letters': 'Letter Forest',
-    'module.words2': 'Syllable Fun',
-    'module.bubbles': 'Bubble Blitz',
-    'module.words': 'Memory World',
-    'module.patterns': 'Pattern Park',
-    'module.sort': 'Sorting Fun',
-    'module.weight': 'Weight World',
-    'module.clock': 'Clock Time',
-    'module.maze': 'Tolubi Maze',
-    'module.coloring': 'Coloring Studio',
-    'module.shape-build': 'Shape Workshop',
-    'module.empathy': 'Feelings Detective',
-    'module.initial-sound': 'Sound Detective',
-    'module.rhyme': 'Rhyme Rally',
-    'module.shapes-land': 'Shape Land',
-    'module.rocket-math': 'Math Rocket',
-    'module.coloring.sub': 'Color & Create',
+    'results.moduleComplete': 'Game complete! 🎉',
 
     'mission.play3': 'Play 3 rounds',
-    'mission.newgame': 'Try a new game',
-    'mission.world-zahlen': 'A game from the number world',
-    'mission.world-buchstaben': 'A game from the letter world',
-    'mission.level5': 'Complete 5 levels',
-    'mission.stars3': 'Get 3 stars',
+    'mission.level5': 'Finish 5 levels',
+    'mission.stars3': '3 stars in one game',
     'mission.play2diff': '2 different games',
-    'mission.level3': 'Complete 3 levels',
+    'mission.level3': 'Finish 3 levels',
+    'mission.newgame': 'Try a new game',
+    'mission.world-zahlen': 'A game from Number World',
+    'mission.world-buchstaben': 'A game from Letter World',
+    'mission.say.play3': 'Play three rounds today.',
+    'mission.say.level5': 'Finish five levels today.',
+    'mission.say.stars3': 'Get three stars in one game.',
+    'mission.say.play2diff': 'Play two different games today.',
+    'mission.say.level3': 'Finish three levels today.',
+    'mission.say.newgame': 'Try a game you don’t know yet.',
+    'mission.say.world-zahlen': 'Play something from Number World.',
+    'mission.say.world-buchstaben': 'Play something from Letter World.',
 
-    'home.morning': 'Good Morning',
-    'home.afternoon': 'Good Afternoon',
-    'home.evening': 'Good Evening',
-    'home.continue': 'Continue',
+    'home.morning': 'Good morning',
+    'home.afternoon': 'Good afternoon',
+    'home.evening': 'Good evening',
+    'home.continue': 'Keep playing',
 
-    'results.module_mastered': 'Module mastered!',
+    'results.module_mastered': 'Game mastered!',
     'results.try_again_message': 'Almost there! Try again 💪',
-
-    'language.choose': 'Choose your language',
-  }
+  },
 }
 
 export function useT() {
-  const { state } = useApp()
-  const lang = (ENGLISH_ENABLED && state?.language) || 'de'
-  const dict = translations[lang] ?? translations.de
+  const dict = translations[LANG]
   return (key, fallback) => dict[key] ?? fallback ?? key
 }

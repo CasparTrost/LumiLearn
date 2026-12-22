@@ -21,6 +21,7 @@
  * Gebraucht von ABC-Abenteuer, Anlaut-Angeln und der Anlauttabelle im
  * Buchstabenwald.
  */
+// i18n-ok: German letter sounds; English has its own words (lib/en/letters.js)
 export const LETTER_SOUND = {
   A: 'Ah', E: 'Äh', I: 'Ih', O: 'Oh', U: 'Uh',
   M: 'Mmm', S: 'Sss', F: 'Fff',

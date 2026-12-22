@@ -17,7 +17,10 @@
  * for the best polygon on the contour for fifteen and twenty.
  */
 import { LINES, line } from '../../lib/lumiLines.js'
+import { EN } from '../../lib/lang.js'
+import { named, slugOf } from '../../lib/en/names.js'
 
+// i18n-ok: English names are put in below
 export const OUTLINES = [
   // <outlines>
   { id: 'house5', pic: 'house', name: 'Haus', art: '🏠', rot: 0, box: [3.5, 8, 96, 91.5], pts: [[51, 8], [92, 48], [86, 90], [16, 90], [8, 48]] },
@@ -100,10 +103,10 @@ export const OUTLINES = [
   { id: 'key20h', pic: 'key', name: 'Schlüssel', art: '🔑', rot: 45, box: [-8.3, 22.4, 103, 76.5], pts: [[79.7, 22.4], [94.5, 28.8], [101.6, 39.4], [101.6, 59.2], [94.5, 69.8], [82.5, 76.2], [68.7, 75.1], [59.2, 67.7], [51.8, 58.1], [34.4, 54.9], [27.4, 69.1], [13.2, 62.7], [2.3, 66.6], [-2, 56], [-8.3, 44.7], [1.6, 37.6], [30.2, 38.7], [41.9, 39.7], [54.9, 37.3], [67.7, 24.5]] },
   // </outlines>
 ]
+if (EN) for (const o of OUTLINES) o.name = named(o.name)
 
-const slug = w => w.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
 /** Lumi's recorded word for a picture ("Haus."), or null. */
-export const pictureWord = o => (LINES[`wort/${slug(o.name)}`] ? line(`wort/${slug(o.name)}`) : null)
+export const pictureWord = o => (LINES[`wort/${slugOf(o.name)}`] ? line(`wort/${slugOf(o.name)}`) : null)
 
 // ── Levels ────────────────────────────────────────────────────────────────
 

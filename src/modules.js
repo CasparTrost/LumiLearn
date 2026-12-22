@@ -1,4 +1,6 @@
 import { playableOnly } from './lib/fullVersion.js'
+import { EN } from './lib/lang.js'
+import { LINES } from './lib/lumiLines.js'
 
 // The games, in one place.
 //
@@ -13,6 +15,7 @@ import { playableOnly } from './lib/fullVersion.js'
 //           children can still play it, it is only not recommended
 //   say     what Lumi says about the game when a child points at its tile
 
+// i18n-ok: the English texts are put in below
 export const WORLDS = [
   { id: 'zahlen',     label: 'Zahlen',     emoji: '🔢', say: 'Die Zahlen-Welt. Hier zählst und rechnest du.' },
   { id: 'buchstaben', label: 'Buchstaben', emoji: '🔤', say: 'Die Buchstaben-Welt. Hier geht es um Laute, Wörter und Buchstaben.' },
@@ -22,6 +25,7 @@ export const WORLDS = [
 ]
 
 // Flat colours from the pixel palette (styles/pixel.css) for the tile heads.
+// i18n-ok: the English texts are put in below
 export const MODULES = [
   { id: 'number-intro',  title: 'Zahlen entdecken', sub: 'Fang genau so viele',    emoji: '🧮', world: 'zahlen', scene: 'meadow',     minAge: 4, color: 'var(--px-gold)',   say: 'Zahlen entdecken. Fang genau so viele, wie das Schild zeigt.' },
   { id: 'letter-intro',  title: 'ABC-Abenteuer',    sub: 'Monster füttern',        emoji: '🔡', world: 'buchstaben', scene: 'meadow', minAge: 4, color: 'var(--px-sky)',    say: 'ABC-Abenteuer. Füttere die Buchstaben-Monster.' },
@@ -48,6 +52,26 @@ export const MODULES = [
   { id: 'trace',         title: 'Buchstaben-Spuren', sub: 'Buchstaben und Zahlen', emoji: '📝', world: 'buchstaben', scene: 'room', minAge: 4, color: 'var(--px-sky)', say: 'Buchstaben-Spuren. Fahre Buchstaben und Zahlen mit dem Finger nach.' },
   { id: 'coloring',      title: 'Mal-Atelier',      sub: 'Frei malen',             emoji: '🖍️', world: 'malen', scene: 'room',      minAge: 4, color: 'var(--px-purple)', say: 'Mal-Atelier. Male, was du möchtest.' },
 ]
+
+if (EN) {
+  // The name of a game is the first sentence of what Tolubi says about it
+  // (lib/en/lines.js): "Count and Catch. Catch exactly as many as …"
+  const worlds = { zahlen: 'Numbers', buchstaben: 'Letters', denken: 'Puzzles', gefuehle: 'Feelings', malen: 'Art' }
+  for (const w of WORLDS) { w.label = worlds[w.id]; w.say = LINES[`menue/welt-${w.id}`] }
+  const subs = {
+    'number-intro': 'Catch exactly that many', 'letter-intro': 'Feed the monsters', emotions: 'Read the faces', listen: 'Hide and find',
+    shadows: 'Flashlight hunt', shapes: 'Mix the colors', numbers: 'Connect the dots', letters: 'Spell words', words2: 'Hop by syllable',
+    bubbles: 'Pop the bubbles', words: 'Find the pairs', patterns: 'Who’s missing from the band?', sort: 'Into the basket', weight: 'Seesaw launch',
+    clock: 'Tolubi’s day', maze: 'Find the way', 'rocket-math': 'Planet hopper', 'shapes-land': 'Find the shapes', rhyme: 'What rhymes?',
+    'initial-sound': 'Fish for first sounds', empathy: 'What happened? What helps?', 'shape-build': 'Build with shapes', trace: 'Letters and numbers',
+    coloring: 'Paint freely',
+  }
+  for (const m of MODULES) {
+    m.say = LINES[`spielnamen/spiel-${m.id}`]
+    m.title = m.say.slice(0, m.say.indexOf('. '))
+    m.sub = subs[m.id]
+  }
+}
 
 export const MODULE_BY_ID = Object.fromEntries(MODULES.map(m => [m.id, m]))
 export const moduleTitle = id => MODULE_BY_ID[id]?.title ?? id

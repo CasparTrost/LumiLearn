@@ -8,6 +8,8 @@
  * written on a sign) and the child taps the bush it is in now. From level 5
  * Lumi calls a second one from the same bushes before the next shuffle.
  */
+import { EN } from '../../lib/lang.js'
+import { BANK_EN, EASY_EN, SOUND_SETS_EN, READ_SHORT_EN, READ_MID_EN, LOOK_SETS_EN, EXTRA_EN, CLOSE_EN } from '../../lib/en/listening.js'
 
 // Every word has Lumi's recording (woerter/<slug>) and an illustrated
 // picture; a test checks both. One picture, one name: nothing a child might
@@ -16,7 +18,7 @@
 // steam engine a child calls Lok. No body parts either: a nose or a mouth
 // hiding in a bush is odd.)
 const W = (word, emoji, cat) => ({ word, emoji, cat })
-export const BANK = [
+export const BANK = EN ? BANK_EN.map(w => W(...w)) : [
   // animals
   W('Hund', '🐕', 'tier'), W('Katze', '🐱', 'tier'), W('Pferd', '🐴', 'tier'), W('Kuh', '🐄', 'tier'), W('Schaf', '🐑', 'tier'),
   W('Schwein', '🐖', 'tier'), W('Löwe', '🦁', 'tier'), W('Tiger', '🐯', 'tier'), W('Bär', '🐻', 'tier'), W('Fuchs', '🦊', 'tier'),
@@ -48,37 +50,37 @@ const byWord = Object.fromEntries(BANK.map(w => [w.word, w]))
 export const wordOf = word => byWord[word]
 
 // The first levels: words every four-year-old knows, from different areas
-const EASY = ['Hund', 'Katze', 'Kuh', 'Schwein', 'Löwe', 'Bär', 'Elefant', 'Affe', 'Frosch', 'Maus', 'Ente', 'Fisch', 'Hase',
+const EASY = EN ? EASY_EN : ['Hund', 'Katze', 'Kuh', 'Schwein', 'Löwe', 'Bär', 'Elefant', 'Affe', 'Frosch', 'Maus', 'Ente', 'Fisch', 'Hase',
   'Apfel', 'Banane', 'Eis', 'Kuchen', 'Pizza', 'Möhre', 'Ball', 'Buch', 'Auto', 'Schuh', 'Hut', 'Geschenk', 'Krone',
   'Sonne', 'Mond', 'Stern', 'Blume', 'Rakete', 'Bus', 'Schiff', 'Trommel', 'Brille', 'Tiger', 'Giraffe', 'Pinguin']
 
 // Words that sound alike (one sound apart): in levels 6 and 7 one such set
 // hides in every shuffle, and one of it is called. Here a child has to
 // listen to the whole word, not only guess from what it means.
-export const SOUND_SETS = [
+export const SOUND_SETS = EN ? SOUND_SETS_EN : [
   ['Maus', 'Haus', 'Mais'], ['Hase', 'Hose'], ['Rose', 'Hose', 'Dose'], ['Kuh', 'Schuh'], ['Fisch', 'Tisch'],
   ['Tasse', 'Tasche'], ['Wal', 'Schal'],
 ]
 
 // Reading: short words that are read the way they are written (no final
 // d or g said as t or k, no silent h, no v said as f, no st said as scht)
-const READ_SHORT = ['Maus', 'Ball', 'Eis', 'Bus', 'Hut', 'Auto', 'Igel', 'Ente', 'Hase', 'Rose', 'Hose', 'Wal', 'Buch',
+const READ_SHORT = EN ? READ_SHORT_EN : ['Maus', 'Ball', 'Eis', 'Bus', 'Hut', 'Auto', 'Igel', 'Ente', 'Hase', 'Rose', 'Hose', 'Wal', 'Buch',
   'Brot', 'Pilz', 'Lama', 'Ufo', 'Affe', 'Haus', 'Dose', 'Dino', 'Keks']
-const READ_MID = [...READ_SHORT, 'Hund', 'Mond', 'Kuh', 'Hai', 'Stern', 'Sonne', 'Tiger', 'Zebra', 'Panda', 'Fisch', 'Tasse', 'Wolke', 'Apfel', 'Pizza', 'Kerze',
+const READ_MID = EN ? READ_MID_EN : [...READ_SHORT, 'Hund', 'Mond', 'Kuh', 'Hai', 'Stern', 'Sonne', 'Tiger', 'Zebra', 'Panda', 'Fisch', 'Tasse', 'Wolke', 'Apfel', 'Pizza', 'Kerze',
   'Krone', 'Banane', 'Tomate', 'Rakete', 'Gurke', 'Eule', 'Biene', 'Katze', 'Schaf', 'Schuh', 'Hahn', 'Koala']
 // Look-alike words for the last level: one letter decides
-export const LOOK_SETS = [
+export const LOOK_SETS = EN ? LOOK_SETS_EN : [
   ['Maus', 'Haus'], ['Maus', 'Mais'], ['Hase', 'Hose'], ['Rose', 'Hose', 'Dose'], ['Fisch', 'Tisch'],
   ['Tasse', 'Tasche'], ['Wal', 'Schal'],
 ]
 // Words only the sets above use (pictures that do not stand alone well)
-const EXTRA = [W('Tisch', ':px-tisch:', 'ding')]
+const EXTRA = EN ? EXTRA_EN.map(w => W(...w)) : [W('Tisch', ':px-tisch:', 'ding')]
 for (const w of EXTRA) byWord[w.word] = w
 export const ALL_WORDS = [...BANK, ...EXTRA]
 
 // Pairs that are never in one shuffle by chance: too alike in meaning
 // (a cake or a biscuit?) or in sound, outside the levels that ask for it
-const CLOSE = [['Fisch', 'Hai', 'Wal'], ['Kuchen', 'Keks'], ['Maus', 'Hase'], ['Löwe', 'Tiger'],
+const CLOSE = EN ? CLOSE_EN : [['Fisch', 'Hai', 'Wal'], ['Kuchen', 'Keks'], ['Maus', 'Hase'], ['Löwe', 'Tiger'],
   ['Rose', 'Blume'], ['Hund', 'Fuchs'], ['Schaf', 'Lama'], ['Mond', 'Stern'], ['Hut', 'Krone'],
   // alike in sound: "Bus" was called while "Buch" hid beside it in an easy level
   ['Bus', 'Buch'], ['Schaf', 'Schal'], ['Ball', 'Wal'], ['Stein', 'Schwein'], ['Eis', 'Mais']]

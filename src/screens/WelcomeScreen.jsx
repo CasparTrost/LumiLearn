@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
-import { useT, LANGUAGES_OFFERED } from '../i18n.js'
+import { useT } from '../i18n.js'
+import { tr, page, switchLanguage } from '../lib/lang.js'
 import Button from '../components/Button.jsx'
 import { PixelLumi } from '../components/PixelUI.jsx'
 import { narrate } from '../narrator.js'
@@ -16,7 +17,7 @@ const SIDEWAYS = '(orientation: landscape) and (max-height: 640px)'
 // small, but a finger still hits it (24 px high at least)
 const LEGAL_LINK = { color: 'inherit', display: 'inline-block', padding: '4px 2px', minHeight: 24 }
 const LEGAL_TEXT = { fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12, color: '#fff', textShadow: '0 1px 2px rgba(20, 30, 50, 0.6)' }
-const LEGAL_HREF = f => `${import.meta.env.BASE_URL}${f}`
+const LEGAL_HREF = f => `${import.meta.env.BASE_URL}${page(f)}`
 
 // T-o-l-u-b-i in the colours of Tolubi (gold) and the friends (dragon, dino, unicorn, robot), each a little tilted
 const TITLE_LETTERS = [
@@ -43,13 +44,9 @@ export default function WelcomeScreen() {
     return () => clearTimeout(id)
   }, [])
 
-  // With only one language offered (English is hidden, i18n.js) the
-  // language step is skipped: one decision less, and one a parent makes.
-  const start = () => {
-    if (LANGUAGES_OFFERED.length > 1) { dispatch({ type: 'NAVIGATE', payload: 'language' }); return }
-    dispatch({ type: 'SET_LANGUAGE', payload: LANGUAGES_OFFERED[0] })
-    dispatch({ type: 'NAVIGATE', payload: 'profile' })
-  }
+  // No question about the language: the app starts in the device's own
+  // (lib/lang.js), and a parent can change it with the small button above.
+  const start = () => dispatch({ type: 'NAVIGATE', payload: 'profile' })
 
   // A phone held sideways (844×390, 740×360, 667×375; also a small tablet
   // at 1024×600): one column of title, Tolubi, text and button needs about
@@ -107,7 +104,7 @@ export default function WelcomeScreen() {
     </motion.div>
   )
   const lumi = (
-    <button onClick={() => narrate([HELLO])} aria-label="Tolubi sprechen lassen"
+    <button onClick={() => narrate([HELLO])} aria-label={tr('Tolubi sprechen lassen', 'Make Tolubi talk')}
       style={{ padding: 0, background: 'none', border: 'none', flexShrink: 0 }}>
       <motion.div initial={calm ? false : { scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 200, damping: 12, delay: 0.55 }}>
@@ -191,30 +188,36 @@ export default function WelcomeScreen() {
           text for the parents: no picture, no price, nothing about buying.
           On a short upright phone (320×568) the second line has room only
           with less air above: the gap shrinks below 624 px of height. */}
-      <nav aria-label="Rechtliches" style={{
+      <nav aria-label={tr('Rechtliches', 'Legal')} style={{
         marginTop: low ? 6 : 'clamp(2px, calc((100dvh - 568px) * 0.25 + 2px), 16px)', zIndex: 1,
         display: 'flex', flexDirection: 'row',
         flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '4px 8px',
       }}>
         <span style={{ ...LEGAL_TEXT, display: 'inline-block', background: 'rgba(30, 40, 70, 0.32)', borderRadius: 999, padding: '0 12px' }}>
-          <a href={LEGAL_HREF('impressum.html')} onClick={openLegal} style={LEGAL_LINK}>Impressum</a>
+          <a href={LEGAL_HREF('impressum.html')} onClick={openLegal} style={LEGAL_LINK}>{tr('Impressum', 'Legal notice')}</a>
           {' · '}
-          <a href={LEGAL_HREF('datenschutz.html')} onClick={openLegal} style={LEGAL_LINK}>Datenschutz</a>
+          <a href={LEGAL_HREF('datenschutz.html')} onClick={openLegal} style={LEGAL_LINK}>{tr('Datenschutz', 'Privacy')}</a>
           {' · '}
-          <a href={LEGAL_HREF('agb.html')} onClick={openLegal} style={LEGAL_LINK}>AGB</a>
+          <a href={LEGAL_HREF('agb.html')} onClick={openLegal} style={LEGAL_LINK}>{tr('AGB', 'Terms')}</a>
         </span>
         <a href={LEGAL_HREF('widerruf.html')} data-withdraw style={{
           ...LEGAL_TEXT, display: 'inline-flex', alignItems: 'center', minHeight: 24, padding: '0 12px',
           background: 'rgba(30, 40, 70, 0.32)', border: '2px solid rgba(255, 255, 255, 0.75)', borderRadius: 999,
-        }}>Vertrag widerrufen</a>
+        }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>
       </nav>
 
       {/* For the parents: a small button top left (the music button is top right), out of the child's way */}
-      <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setInfo(true)} data-parent-info-open
-        style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))',
-          zIndex: 2, minHeight: 40, fontSize: 14, gap: 6 }}>
-        Für Eltern
-      </button>
+      <div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 'max(12px, env(safe-area-inset-left))',
+        zIndex: 2, display: 'flex', gap: 8 }}>
+        <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setInfo(true)} data-parent-info-open style={{ minHeight: 40, fontSize: 14 }}>
+          {tr('Für Eltern', 'For parents')}
+        </button>
+        {/* the other language, in that language */}
+        <button className="px-btn px-btn--parch px-btn--sm" onClick={() => switchLanguage(tr('en', 'de'))} lang={tr('en', 'de')} data-language
+          style={{ minHeight: 40, fontSize: 14 }}>
+          {tr('English', 'Deutsch')}
+        </button>
+      </div>
       {info && <ParentInfo onClose={() => setInfo(false)} />}
     </div>
   )
