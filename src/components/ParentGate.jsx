@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
+import { tr } from '../lib/lang.js'
 import { readLock, noteFail, clearLock, waitLeft } from '../lib/gateLock.js'
 
 // The parent gate: the parents' PIN, or (no own PIN yet, or a forgotten
@@ -63,7 +64,7 @@ function NumberPad({ value, onChange, length, onEnter, disabled }) {
     <div data-pad style={{ display:'grid', gridTemplateColumns:'repeat(3, 64px)', gap:10, justifyContent:'center' }}>
       {[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((n, i) => n === '' ? <span key={i} /> : (
         <button key={i} className="px-btn px-btn--parch" onClick={() => press(String(n))} disabled={disabled}
-          aria-label={n === '⌫' ? 'Löschen' : String(n)}
+          aria-label={n === '⌫' ? tr('Löschen', 'Delete') : String(n)}
           style={{ height:56, fontSize:24, fontFamily:'var(--font-pixel)' }}>{n}</button>
       ))}
     </div>
@@ -135,7 +136,7 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
       const ok = await verifyPin(settings, v).catch(() => false)
       setBusy(false)
       if (ok) { clearLock(); onUnlock() }
-      else fail('Falscher PIN')
+      else fail(tr('Falscher PIN', 'Wrong PIN'))
     } else if (mode === 'quiz') {
       if (v === q.answer) {
         clearLock()
@@ -144,18 +145,18 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
         if (quizOnly && !ownPin) onUnlock()
         else { setMode('set'); setValue(''); setError('') }
       }
-      else { fail('Das stimmt nicht.'); setQ(makeQuestion()) }
+      else { fail(tr('Das stimmt nicht.', 'That’s not right.')); setQ(makeQuestion()) }
     } else if (!first) {
       setFirst(v); setValue('')
     } else if (v === first) {
       setBusy(true)
       const hash = await hashPin(v).catch(() => null)
       setBusy(false)
-      if (!hash) { setFirst(null); shakeWith('Die PIN konnte nicht gespeichert werden.'); return }
+      if (!hash) { setFirst(null); shakeWith(tr('Die PIN konnte nicht gespeichert werden.', 'The PIN could not be saved.')); return }
       dispatch({ type: 'SET_PARENT_PIN', payload: hash })
       onUnlock()
     } else {
-      setFirst(null); shakeWith('Die beiden PINs waren verschieden. Bitte noch einmal.')
+      setFirst(null); shakeWith(tr('Die beiden PINs waren verschieden. Bitte noch einmal.', 'The two PINs were different. Please try again.'))
     }
   }
 
@@ -165,11 +166,14 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
   }
 
   const seconds = Math.ceil(wait / 1000)
-  const title = mode === 'pin' ? 'Eltern-PIN' : mode === 'quiz' ? 'Nur für Eltern' : (first ? 'PIN wiederholen' : 'Eigene PIN festlegen')
-  const hint = wait ? `Zu viele falsche Versuche. Bitte warte noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`
-    : mode === 'pin' ? 'Bitte gib deine PIN ein.'
-    : mode === 'quiz' ? `Wie viel ist ${q.text}?`
-    : first ? 'Bitte die neue PIN noch einmal eingeben.' : 'Lege eine PIN mit vier Ziffern fest. Sie schützt den Elternbereich.'
+  const title = mode === 'pin' ? tr('Eltern-PIN', 'Parent PIN') : mode === 'quiz' ? tr('Nur für Eltern', 'For parents only')
+    : (first ? tr('PIN wiederholen', 'Repeat the PIN') : tr('Eigene PIN festlegen', 'Set your own PIN'))
+  const hint = wait ? tr(`Zu viele falsche Versuche. Bitte warte noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}.`,
+    `Too many wrong tries. Please wait ${seconds} more ${seconds === 1 ? 'second' : 'seconds'}.`)
+    : mode === 'pin' ? tr('Bitte gib deine PIN ein.', 'Please enter your PIN.')
+    : mode === 'quiz' ? tr(`Wie viel ist ${q.text}?`, `What is ${q.text}?`)
+    : first ? tr('Bitte die neue PIN noch einmal eingeben.', 'Please enter the new PIN again.')
+    : tr('Lege eine PIN mit vier Ziffern fest. Sie schützt den Elternbereich.', 'Choose a PIN with four digits. It protects the parent area.')
 
   // sideways (a phone held sideways): the number pad beside the question
   const pad = <NumberPad value={value} onChange={change} length={length} onEnter={() => submit()} disabled={!!wait || busy} />
@@ -189,18 +193,18 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
       {!sideways && pad}
       {mode === 'quiz' && (
         <button className="px-btn px-btn--green px-btn--md" onClick={() => submit()} disabled={!value || !!wait} style={{ alignSelf:'center' }}>
-          OK
+          {tr('OK', 'OK')}
         </button>
       )}
       <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap' }}>
-        <button className="px-btn px-btn--parch px-btn--sm" onClick={onCancel}>Abbrechen</button>
+        <button className="px-btn px-btn--parch px-btn--sm" onClick={onCancel}>{tr('Abbrechen', 'Cancel')}</button>
         {mode === 'pin' && (
           <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setQ(makeQuestion()); setMode('quiz'); setValue(''); setError('') }}>
-            PIN vergessen?
+            {tr('PIN vergessen?', 'Forgot your PIN?')}
           </button>
         )}
         {mode === 'set' && !ownPin && !quizOnly && (
-          <button className="px-btn px-btn--parch px-btn--sm" onClick={onUnlock}>Später</button>
+          <button className="px-btn px-btn--parch px-btn--sm" onClick={onUnlock}>{tr('Später', 'Later')}</button>
         )}
       </div>
     </div>

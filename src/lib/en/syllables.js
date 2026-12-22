@@ -14,11 +14,12 @@
  * has another number of syllables (no bicycle/bike, no hippopotamus/hippo,
  * no crocodile/alligator); one picture, one word.
  */
+const NAMES = { 'SANTA CLAUS': 'Santa Claus', MERRYGOROUND: 'Merry-go-round' }
 const parse = list => list.map(spec => {
   const [parts, emoji, say] = spec.split(' ')
   const syllables = parts.replace(/_/g, '-').split('-')
   const word = parts.replace(/-/g, '').replace(/_/g, ' ')
-  const name = word === 'SANTA CLAUS' ? 'Santa Claus' : word[0] + word.slice(1).toLowerCase()
+  const name = NAMES[word] ?? word[0] + word.slice(1).toLowerCase()
   const sounds = say.split('-')
   if (sounds.length !== syllables.length) throw new Error('syllables: ' + spec)
   return { word, syllables, emoji, name, say: sounds }
@@ -30,15 +31,15 @@ export const ONE = parse([
 ])
 export const TWO_OPEN = parse([
   'TI-GER 🐯 tie-gur', 'SPI-DER 🕷️ spy-dur', 'ZE-BRA 🦓 zee-bruh', 'RO-BOT 🤖 roe-bot', 'LI-ON 🦁 lie-un', 'KI-WI 🥝 kee-wee',
-  'LLA-MA 🦙 lah-muh', 'EA-GLE 🦅 ee-gull', 'TUR-TLE 🐢 tur-tull', 'DO-NUT 🍩 doe-nut', 'PEA-COCK 🦚 pee-cock', 'SNOW-MAN ⛄ snow-man',
-  'RAIN-BOW 🌈 rain-bow', 'TA-BLE :px-tisch: tay-bull', 'MON-KEY 🐒 mung-key', 'DON-KEY 🫏 dong-key', 'TUR-KEY 🦃 tur-key', 'COOK-IE 🍪 cook-ee',
+  'LLA-MA 🦙 lah-muh', 'EA-GLE 🦅 ee-gull', 'TUR-TLE 🐢 tur-tull', 'DO-NUT 🍩 doe-nut', 'SNOW-MAN ⛄ snow-man',
+  'RAIN-BOW 🌈 rain-bow', 'TA-BLE :px-tisch: tay-bull', 'MON-KEY 🐒 mun-key', 'DON-KEY 🫏 don-key', 'TUR-KEY 🦃 tur-key', 'COOK-IE 🍪 cook-ee',
   'FLOW-ER 🌸 flow-ur', 'TU-LIP 🌷 too-lip', 'HON-EY 🍯 hun-ee',
 ])
 export const TWO_CLOSED = parse([
   'RAB-BIT 🐰 rab-bit', 'PEN-GUIN 🐧 pen-gwin', 'PAN-DA 🐼 pan-duh', 'DOL-PHIN 🐬 doll-fin', 'CAR-ROT 🥕 care-rut', 'PAR-ROT 🦜 pair-rut',
   'ROCK-ET 🚀 rock-et', 'BAS-KET 🧺 bas-ket', 'HAM-STER 🐹 ham-stur', 'PIZ-ZA 🍕 peet-suh', 'WAF-FLE 🧇 wah-full', 'LEM-ON 🍋 lem-un',
   'CUP-CAKE 🧁 cup-cake', 'TRAC-TOR 🚜 track-tur', 'CAN-DLE 🕯️ can-dull', 'PUMP-KIN 🎃 pump-kin', 'GUI-TAR 🎸 gih-tar', 'TRUM-PET 🎺 trum-pet',
-  'BAL-LOON 🎈 buh-loon', 'LAD-DER 🪜 lad-dur', 'CAC-TUS 🌵 cack-tus', 'PEN-CIL ✏️ pen-sul', 'MUSH-ROOM 🍄 mush-room', 'CAS-TLE 🏰 cas-sul',
+  'BAL-LOON 🎈 buh-loon', 'LAD-DER 🪜 lad-dur', 'CAC-TUS 🌵 cack-tus', 'PEN-CIL ✏️ pen-sul', 'MUSH-ROOM 🍄 mush-room', 'CAS-TLE 🏰 kass-ul',
   'AP-PLE 🍎 ap-pull', 'CAM-EL 🐪 cam-ull', 'TOOTH-BRUSH 🪥 tooth-brush', 'MAIL-BOX 📬 mail-box', 'SUIT-CASE 🧳 suit-case', 'DRAG-ON 🐉 drag-un',
   'WIZ-ARD 🧙 wiz-urd',
 ])
@@ -49,7 +50,7 @@ export const THREE = parse([
   'VI-O-LIN 🎻 vie-uh-lin', 'COC-O-NUT 🥥 coe-kuh-nut', 'GO-RIL-LA 🦍 guh-rill-uh',
 ])
 export const THREE_LONG = parse([
-  'HAM-BUR-GER 🍔 ham-bur-gur', 'BROC-CO-LI 🥦 brock-uh-lee', 'SUN-FLOW-ER 🌻 sun-flow-ur', 'AS-TRO-NAUT 👨‍🚀 as-truh-not', 'JEL-LY-FISH 🪼 jell-ee-fish',
+  'HAM-BUR-GER 🍔 ham-bur-gur', 'BROC-CO-LI 🥦 brock-uh-lee', 'SUN-FLOW-ER 🌻 sun-flow-ur', 'VOL-LEY-BALL 🏐 vol-ee-ball', 'JEL-LY-FISH 🪼 jell-ee-fish',
   'SPI-DER-WEB 🕸️ spy-dur-web', 'VOL-CA-NO 🌋 vol-kay-noe', 'BLUE-BER-RY 🫐 blue-bear-ee', 'SPA-GHET-TI 🍝 spuh-get-ee', 'TED-DY_BEAR 🧸 ted-ee-bear',
   'SUN-GLASS-ES 🕶️ sun-glass-iz', 'SAN-TA_CLAUS 🎅 san-tuh-claws', 'MI-CRO-PHONE 🎤 my-kruh-fone', 'BAS-KET-BALL 🏀 bas-ket-ball', 'AM-BU-LANCE 🚑 am-byuh-lunss',
   'FER-RIS_WHEEL 🎡 fair-iss-wheel',

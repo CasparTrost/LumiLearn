@@ -143,13 +143,17 @@ describe('where the two pages are linked', () => {
   it('the AGB open inside the app, the withdrawal page as a page of its own', () => {
     expect(IN_APP).toContain('agb.html')
     expect(IN_APP).not.toContain('widerruf.html')
-    expect(OWN_PAGES).toEqual(['widerruf.html'])
+    expect(OWN_PAGES).toEqual(['widerruf.html', 'en/withdrawal.html'])
     expect(legalFile('agb.html', IN_APP, HERE)).toBe('agb.html')
     expect(legalFile('/agb.html', IN_APP, HERE)).toBe('agb.html')
     // not taken into the view: the click stays the browser's
     expect(legalFile('widerruf.html', IN_APP, HERE)).toBe(null)
     expect(legalFile('/widerruf.html', IN_APP, HERE)).toBe(null)
     expect(legalFile('widerruf.html', OWN_PAGES, HERE)).toBe('widerruf.html')
+    // the same for the English pages
+    expect(legalFile('en/terms.html', IN_APP, HERE)).toBe('en/terms.html')
+    expect(legalFile('en/withdrawal.html', IN_APP, HERE)).toBe(null)
+    expect(legalFile('en/withdrawal.html', OWN_PAGES, HERE)).toBe('en/withdrawal.html')
     expect(legalFile('https://elsewhere.example/agb.html', IN_APP, HERE)).toBe(null)
     expect(legalFile('https://elsewhere.example/widerruf.html', OWN_PAGES, HERE)).toBe(null)
     expect(legalFile('mailto:info@brozillattv.de', IN_APP, HERE)).toBe(null)
@@ -192,10 +196,10 @@ describe('where the two pages are linked', () => {
 
   it('the parent area lists both', () => {
     const parent = read('src/screens/ParentScreen.jsx')
-    expect(parent).toContain("['agb.html', 'AGB und Kundeninformationen'],")
-    expect(parent).toContain("['widerruf.html', 'Vertrag widerrufen'],")
+    expect(parent).toContain("['agb.html', tr('AGB und Kundeninformationen', 'Terms and customer information')],")
+    expect(parent).toContain("['widerruf.html', tr('Vertrag widerrufen', 'Withdraw from contract')],")
     // said only where there is something to buy
-    expect(parent).toMatch(/\{paywallOn\(\) && \(\s*<div[^>]*>\s*Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung\. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server\./)
+    expect(parent).toMatch(/\{paywallOn\(\) && \(\s*<div[^>]*>\s*\{tr\('Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung\. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server\.',/)
   })
 
   it('the service worker saves both, and never answers for /api/', () => {

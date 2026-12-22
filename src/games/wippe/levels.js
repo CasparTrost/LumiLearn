@@ -8,6 +8,9 @@
 // physics for everything: what lands pushes the plank down, a light thing a
 // little way, from FULL on right down to the grass.
 
+import { tr } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
+
 export const TOP = 10
 export const TASKS = 6
 /** The weight of the light things (the lightest class). */
@@ -19,10 +22,10 @@ export const STACK_MAX = 3
 
 /** Who flies, and what it wants. Taking turns, the mouse first. */
 export const FLYERS = [
-  { art: '🐭', label: 'Maus', treat: '🧀', treatLabel: 'Käse' },
-  { art: '🐸', label: 'Frosch', treat: '🪰', treatLabel: 'Fliege' },
-  { art: '🐤', label: 'Küken', treat: '🍒', treatLabel: 'Kirsche' },
-  { art: '🐿️', label: 'Eichhörnchen', treat: '🌰', treatLabel: 'Kastanie' },
+  { art: '🐭', label: named('Maus'), treat: '🧀', treatLabel: named('Käse') },
+  { art: '🐸', label: named('Frosch'), treat: '🪰', treatLabel: tr('Fliege', 'Fly') },
+  { art: '🐤', label: named('Küken'), treat: '🍒', treatLabel: named('Kirsche') },
+  { art: '🐿️', label: named('Eichhörnchen'), treat: '🌰', treatLabel: tr('Kastanie', 'Chestnut') },
 ]
 
 // Things to throw: [picture, name, weight in steps]. Every thing weighs the
@@ -34,10 +37,10 @@ export const FLYERS = [
 // clearly apart. Nothing that floats (no balloon, feather or leaf):
 // everything here falls when it is dropped. Every picture is one a child
 // names in one word (no shell that looks like a snail's house).
-const LIGHT = [['🍓', 'Erdbeere', 2], ['🧽', 'Schwamm', 2], ['🥜', 'Erdnüsse', 2], ['🔑', 'Schlüssel', 2], ['🍪', 'Keks', 2]]
-const SMALL = [['🥚', 'Ei', 3], ['🥝', 'Kiwi', 3], ['🧁', 'Muffin', 3], ['🧄', 'Knoblauch', 3]]
-const MIDDLE = [['🍎', 'Apfel', 5], ['🍐', 'Birne', 5], ['🥔', 'Kartoffel', 5], ['🍊', 'Orange', 5]]
-const HEAVY = [['🪨', 'Stein', 8], ['🧱', 'Ziegelstein', 8], ['🪵', 'Holzklotz', 8], ['🎃', 'Kürbis', 8], ['📚', 'Bücherstapel', 8]]
+const LIGHT = [['🍓', named('Erdbeere'), 2], ['🧽', tr('Schwamm', 'Sponge'), 2], ['🥜', tr('Erdnüsse', 'Peanuts'), 2], ['🔑', named('Schlüssel'), 2], ['🍪', named('Keks'), 2]]
+const SMALL = [['🥚', named('Ei'), 3], ['🥝', named('Kiwi'), 3], ['🧁', tr('Muffin', 'Cupcake'), 3], ['🧄', named('Knoblauch'), 3]]
+const MIDDLE = [['🍎', named('Apfel'), 5], ['🍐', named('Birne'), 5], ['🥔', named('Kartoffel'), 5], ['🍊', named('Orange'), 5]]
+const HEAVY = [['🪨', named('Stein'), 8], ['🧱', named('Ziegelstein'), 8], ['🪵', tr('Holzklotz', 'Log'), 8], ['🎃', tr('Kürbis', 'Pumpkin'), 8], ['📚', tr('Bücherstapel', 'Stack of books'), 8]]
 
 /** The things by class, lightest first (tests/unit/wippe.test.js checks them). */
 export const CLASSES = { light: LIGHT, small: SMALL, middle: MIDDLE, heavy: HEAVY }
@@ -164,11 +167,11 @@ export function sumTask(level, rnd, flyer) {
     }
     const values = [...sol, ...others]
     if (values.some(v => v === target)) continue
-    const parcels = shuffle(values.map(v => ({ id: `p${++seq}`, n: v, w: v, e: '📦', label: `Paket ${v}` })), rnd)
+    const parcels = shuffle(values.map(v => ({ id: `p${++seq}`, n: v, w: v, e: '📦', label: tr(`Paket ${v}`, `Package ${v}`) })), rnd)
     return { mode: 'sum', flyer, target, parcels }
   }
   // (never reached with the ranges above)
-  return { mode: 'sum', flyer, target: 3, parcels: [1, 2, 4, 1].map(v => ({ id: `p${++seq}`, n: v, w: v, e: '📦', label: `Paket ${v}` })) }
+  return { mode: 'sum', flyer, target: 3, parcels: [1, 2, 4, 1].map(v => ({ id: `p${++seq}`, n: v, w: v, e: '📦', label: tr(`Paket ${v}`, `Package ${v}`) })) }
 }
 
 /** The parcels that make `target`: ids of one way to do it with at most STACK_MAX, or null. */

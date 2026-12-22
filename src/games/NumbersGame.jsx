@@ -4,6 +4,7 @@ import { sfx } from '../sfx.js'
 import { lockPreviews, leaveGame, narrate, preloadVoice } from '../narrator.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { numberWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
 import { sayRight, announce } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
@@ -438,7 +439,7 @@ function Sternbilder({ level = 1, onComplete }) {
   const slot = side ? 46 : 54
   const albumRow = (
     <div role="progressbar" aria-valuemin={0} aria-valuemax={rounds.length} aria-valuenow={album.length}
-      aria-label={`${album.length} von ${rounds.length} Bildern`}
+      aria-label={tr(`${album.length} von ${rounds.length} Bildern`, `${album.length} of ${rounds.length} pictures`)}
       style={{
         flexShrink: 0, alignSelf: 'center', display: 'flex', flexDirection: side ? 'column' : 'row', gap: side ? 6 : 8,
         padding: 6, borderRadius: 18, background: 'rgba(16,10,52,0.55)', border: '2px solid rgba(255,255,255,0.28)',
@@ -559,7 +560,7 @@ function Sternbilder({ level = 1, onComplete }) {
                         </motion.span>
                       ))}
                     <motion.button type="button" ref={el => { starEls.current[i] = el }}
-                      aria-label={`Stern ${value}`} data-star={state} data-value={value}
+                      aria-label={tr(`Stern ${value}`, `Star ${value}`)} data-star={state} data-value={value}
                       onClick={e => { if (e.detail === 0) onKeyStar(i) }}
                       animate={reduce ? {}
                         : wrong ? { rotate: [0, -16, 13, -9, 6, 0], x: [0, -6, 6, -4, 3, 0], scale: 1 }

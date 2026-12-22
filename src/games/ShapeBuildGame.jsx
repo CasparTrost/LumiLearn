@@ -3,7 +3,7 @@ import { motion, AnimatePresence, useAnimationControls } from 'framer-motion'
 import { sfx } from '../sfx.js'
 import { afterNarration, lockPreviews, narrate } from '../narrator.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
-import { EN } from '../lib/lang.js'
+import { EN, tr } from '../lib/lang.js'
 import { named, slugOf } from '../lib/en/names.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { result } from '../lib/score.js'
@@ -428,7 +428,7 @@ function Board({ fig, customer, rules, filled, wrongSlot, stuck, complete, held,
       {/* the places, as drop targets over the drawing; a piece held near
           one already shows its ghost there */}
       {zones.map(({ i, box }) => (
-        <DropZone key={i} id={`slot${i}`} slop={Math.round(size * 0.05)} label={`Platz ${i + 1}`} onDrop={piece => onDrop(piece, i)}
+        <DropZone key={i} id={`slot${i}`} slop={Math.round(size * 0.05)} label={tr(`Platz ${i + 1}`, `Spot ${i + 1}`)} onDrop={piece => onDrop(piece, i)}
           style={{ position: 'absolute', left: `${box.left}%`, top: `${box.top}%`, width: `${box.w}%`, height: `${box.h}%` }}>
           {null}
         </DropZone>
@@ -592,7 +592,7 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
       <HintHand to={pieces.length ? doneRef : firstRef} delay={pieces.length ? 5000 : 1500} active={!done && !paused} />
       <div style={{ ...pxPanel, padding: Math.round(size * 0.04), background: '#8A5A33', flexShrink: 0 }}>
         <svg ref={svgRef} viewBox="0 0 100 100" width={size} height={size} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-          role="group" aria-label="Freie Werkbank" style={{ display: 'block', touchAction: 'none', overflow: 'visible' }}>
+          role="group" aria-label={tr('Freie Werkbank', 'Workbench: build what you like')} style={{ display: 'block', touchAction: 'none', overflow: 'visible' }}>
           <Paper />
           <motion.g animate={done && pieces.length && !reduceMotion() ? ALIVE.hop.anim : { y: 0, scaleY: 1 }} transition={{ duration: 1.2, delay: 0.2 }} style={{ originX: 0.5, originY: 1 }}>
             {pieces.map(p => (
@@ -607,7 +607,7 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', maxWidth: row ? tile * 2 + 12 : undefined }}>
           {FREE_SHAPES.map((f, i) => (
             <motion.button key={f.shape} ref={i === 0 ? firstRef : undefined} whileTap={{ scale: 0.9 }} onClick={() => add(f)} disabled={done}
-              aria-label={`${SHAPE[f.shape].name} dazulegen`}
+              aria-label={tr(`${SHAPE[f.shape].name} dazulegen`, `Add a ${SHAPE[f.shape].name.toLowerCase()}`)}
               style={{ width: tile, height: tile, ...pxCard(), cursor: 'pointer', padding: 6, boxSizing: 'border-box' }}>
               <svg viewBox="0 0 100 100" style={{ width: '100%', height: '100%' }}>
                 <ShapePath shape={f.shape} x={50 - f.w * 1.2} y={50 - f.h * 1.2} w={f.w * 2.4} h={f.h * 2.4}
@@ -618,12 +618,12 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
         </div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           {/* one step back */}
-          <button onClick={() => { setPieces(list => list.slice(0, -1)); sfx.whoosh() }} disabled={!pieces.length || done} aria-label="Letztes Teil wegnehmen"
+          <button onClick={() => { setPieces(list => list.slice(0, -1)); sfx.whoosh() }} disabled={!pieces.length || done} aria-label={tr('Letztes Teil wegnehmen', 'Take the last piece away')}
             style={{ ...pxButton('parch'), width: btn, height: btn, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: pieces.length && !done ? 1 : 0.4 }}>
             <svg width={btn * 0.5} height={btn * 0.5} viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           {/* done: the green tick. In the last seconds its ring runs out. */}
-          <motion.button ref={doneRef} onClick={finish} disabled={done} aria-label="Fertig"
+          <motion.button ref={doneRef} onClick={finish} disabled={done} aria-label={tr('Fertig', 'Done')}
             animate={hurry && !reduceMotion() ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={hurry ? { duration: 0.8, repeat: Infinity } : { duration: 0.2 }}
             style={{ ...pxButton('green'), position: 'relative', width: btn * 1.3, height: btn, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: done ? 0.5 : 1 }}>
             <svg width={btn * 0.55} height={btn * 0.55} viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -867,7 +867,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
         exit={{ x: 160, opacity: 0, transition: { duration: 0.25 } }}
         style={upright ? { paddingRight: custSize * 0.9, paddingTop: wishRise } : { paddingTop: custSize * 0.62 }}>
         <motion.div animate={noNo} style={{ transformOrigin: '50% 90%' }}>
-          <Critter art={fig.customer} size={custSize} mood={mood} label="Kunde" style={{ opacity: complete ? 0 : 1, transition: 'opacity .4s .8s' }}
+          <Critter art={fig.customer} size={custSize} mood={mood} label={tr('Kunde', 'Customer')} style={{ opacity: complete ? 0 : 1, transition: 'opacity .4s .8s' }}
             wishSide={upright ? 'right' : 'top'} wish={<MiniFigure fig={fig} size={wishSize} whole={rules.silhouette} face={false} fit />} />
         </motion.div>
       </motion.div>
@@ -908,7 +908,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
               <motion.button key={turnHint?.i === i ? turnHint.n : 'still'} whileTap={{ scale: 0.88, rotate: 90 }}
                 onClick={() => turn(i)} disabled={used || complete}
                 animate={turnHint?.i === i && !reduceMotion() ? { scale: [1, 1.3, 1, 1.3, 1], rotate: [0, 40, 0, 40, 0] } : {}} transition={{ duration: 1.2 }}
-                aria-label={`${SHAPE[p.shape].name} drehen`}
+                aria-label={tr(`${SHAPE[p.shape].name} drehen`, `Turn the ${SHAPE[p.shape].name.toLowerCase()}`)}
                 style={{ position: 'absolute', ...(upright ? { left: (tile - badge) / 2, top: tile } : { right: 0, bottom: 0 }), width: badge, height: badge, borderRadius: '50%', background: 'var(--px-gold)', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                 <svg width={badge * 0.54} height={badge * 0.54} viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </motion.button>

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { narrate } from '../narrator.js'
+import { tr } from '../lib/lang.js'
 
 /**
  * Liest alle Antwortmöglichkeiten nacheinander vor.
@@ -9,7 +10,7 @@ import { narrate } from '../narrator.js'
  * von Zeichenketten.
  */
 // 48 px: a child's fingertip (the 38 px it had were too small)
-export default function HearOptions({ items, label = 'Antworten vorlesen', size = 48, style }) {
+export default function HearOptions({ items, label = tr('Antworten vorlesen', 'Hear the answers'), size = 48, style }) {
   const parts = (items ?? [])
     .map(it => (typeof it === 'string' ? { text: it } : it))
     .filter(p => p && (p.text || p.src))

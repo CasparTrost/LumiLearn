@@ -190,7 +190,7 @@ function MoodMark({ mood, size, tickle, hat = false }) {
       ) : mood === 'wow' ? (
         <motion.div key="w" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
           style={{ position: 'absolute', top: s * 0.01, right: s * 0.04, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: s * 0.3, color: '#ffc93c', WebkitTextStroke: '2px #2a1b3d', pointerEvents: 'none' }}>!</motion.div>
-      ) : mood === 'sleep' ? (
+      ) : mood === 'sleep' ? ( // i18n-ok: Zzz is the same in both languages
         <motion.div key="z" initial={{ opacity: 0 }} animate={{ opacity: [0.3, 1, 0.3], y: [0, -8, 0] }} transition={{ duration: 2.4, repeat: Infinity }} exit={{ opacity: 0 }}
           style={{ position: 'absolute', top: 0, right: 0, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: s * 0.18, color: '#4aa3ff', pointerEvents: 'none' }}>Zzz</motion.div>
       ) : mood === 'eat' ? (

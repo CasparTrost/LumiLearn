@@ -1,3 +1,5 @@
+import { tr } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
 import './gefuehle.css'
 
 /**
@@ -275,6 +277,7 @@ function Over({ L, fur }) {
 }
 
 function Features({ feeling, variant = 0, fur }) {
+  // i18n-ok: an id
   const L = (LOOKS[feeling] ?? LOOKS['Glücklich'])[variant] ?? LOOKS[feeling][0]
   return (
     <g>
@@ -304,43 +307,43 @@ const whiskers = both(() => <path d="M10 66 L-6 62 M10 72 L-6 75" stroke={INK} s
 
 /** The ten who live in the house. `name` is what a screen reader says. */
 export const CAST = [
-  { name: 'Bär', fur: '#dba468', head: 'round',
+  { name: named('Bär'), fur: '#dba468', head: 'round',
     back: f => both(() => <g><circle cx="15" cy="16" r="14" fill={f} {...line} /><circle cx="15" cy="16" r="7" fill="#f6d9ae" /></g>),
     front: () => <><ellipse cx="50" cy="74" rx="25" ry="20" fill="#f8e2bf" />{nose(INK)}</> },
-  { name: 'Hase', fur: '#f4eff8', head: 'tall',
+  { name: named('Hase'), fur: '#f4eff8', head: 'tall',
     back: f => both(() => <g transform="rotate(-12 30 20)"><ellipse cx="30" cy="6" rx="11" ry="21" fill={f} {...line} /><ellipse cx="30" cy="8" rx="5" ry="13" fill="#ffb7c8" /></g>),
     front: () => nose('#ff8fa8') },
-  { name: 'Katze', fur: '#fbb655', head: 'wide',
+  { name: named('Katze'), fur: '#fbb655', head: 'wide',
     back: f => both(() => <g><path d="M7 36 L11 -8 L42 16 Z" fill={f} {...line} /><path d="M14 24 L16 3 L31 15 Z" fill="#ffc7d2" /></g>),
     front: () => <><path d="M43 14 V23 M50 12 V23 M57 14 V23" stroke="#e58e25" strokeWidth="4" strokeLinecap="round" />{whiskers}{nose('#ff8fa8')}</> },
-  { name: 'Maus', fur: '#c9d1de', head: 'round',
+  { name: named('Maus'), fur: '#c9d1de', head: 'round',
     back: f => both(() => <g><circle cx="10" cy="14" r="20" fill={f} {...line} /><circle cx="10" cy="14" r="11.5" fill="#ffc4d1" /></g>),
     front: () => <>{whiskers}{nose('#ff8fa8')}</> },
-  { name: 'Schwein', fur: '#ffc4cf', head: 'wide',
+  { name: named('Schwein'), fur: '#ffc4cf', head: 'wide',
     back: f => both(() => <path d="M10 34 L6 -2 L38 14 Z" fill={f} {...line} />),
     front: () => <g><ellipse cx="50" cy="60" rx="11.5" ry="8" fill="#ff9db2" stroke={INK} strokeWidth="2.6" /><ellipse cx="45.5" cy="60" rx="2" ry="3.2" fill={INK} /><ellipse cx="54.5" cy="60" rx="2" ry="3.2" fill={INK} /></g> },
-  { name: 'Hund', fur: '#f5dcb2', head: 'round',
+  { name: named('Hund'), fur: '#f5dcb2', head: 'round',
     back: () => both(() => <ellipse cx="6" cy="42" rx="12" ry="27" transform="rotate(14 6 42)" fill="#b3723f" {...line} />),
     front: () => <><ellipse cx="50" cy="74" rx="23" ry="19" fill="#fffaf0" />{nose(INK)}</> },
-  { name: 'Fuchs', fur: '#ff9f5b', head: 'wide',
+  { name: named('Fuchs'), fur: '#ff9f5b', head: 'wide',
     back: f => both(() => <g><path d="M5 36 L9 -12 L42 14 Z" fill={f} {...line} /><path d="M9 -12 L7.5 6 L20 -3 Z" fill={INK} /><path d="M13 26 L15 6 L30 16 Z" fill="#fff1dd" /></g>),
     front: () => <><ellipse cx="50" cy="75" rx="31" ry="20" fill="#fff4e3" />{nose(INK)}</> },
-  { name: 'Löwe', fur: '#ffd684', head: 'small',
+  { name: named('Löwe'), fur: '#ffd684', head: 'small',
     back: f => <g>{Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * Math.PI * 2
       return <circle key={i} cx={50 + 44 * Math.cos(a)} cy={54 + 43 * Math.sin(a)} r="13" fill="#d17f2f" {...line} />
     })}<circle cx="50" cy="54" r="46" fill="#d17f2f" />{both(() => <circle cx="20" cy="19" r="9" fill={f} {...line} />)}</g>,
     front: () => nose('#9c532b') },
-  { name: 'Koala', fur: '#c4ccd7', head: 'wide',
+  { name: named('Koala'), fur: '#c4ccd7', head: 'wide',
     back: f => both(() => <g><circle cx="7" cy="22" r="19" fill={f} {...line} /><circle cx="7" cy="22" r="10.5" fill="#eef2f6" /></g>),
     front: () => <ellipse cx="50" cy="60" rx="6.5" ry="7.5" fill="#4b4f5c" stroke={INK} strokeWidth="2" /> },
-  { name: 'Monster', fur: '#86dcc8', head: 'square',
+  { name: tr('Monster', 'Monster'), fur: '#86dcc8', head: 'square',
     back: () => both(() => <g><path d="M32 14 L26 -6" stroke={INK} strokeWidth="4" strokeLinecap="round" /><circle cx="25" cy="-8" r="6.5" fill="#ffcf4a" {...line} strokeWidth="3" /></g>),
     front: () => <g fill="#5fc4ad"><circle cx="16" cy="30" r="4" /><circle cx="86" cy="36" r="3" /><circle cx="24" cy="22" r="2.4" /></g> },
 ]
 
 // The face on Lumi's sign: no animal, just the feeling
-const PLAIN = { name: 'Gesicht', fur: '#ffd84d', head: 'round', back: () => null, front: () => null }
+const PLAIN = { name: tr('Gesicht', 'Face'), fur: '#ffd84d', head: 'round', back: () => null, front: () => null }
 
 function Head({ who, feeling, variant, paws, wave }) {
   const fur = who.fur

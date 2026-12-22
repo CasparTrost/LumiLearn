@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import Monster from './Monster.jsx'
 import { MAX_SQUIRTS, hexOf } from './colors.js'
 import { slotAt } from './layout.js'
+import { tr } from '../../lib/lang.js'
 
 /**
  * The pieces of the paint shower: the machine (glass tank, pipe, shower
@@ -236,7 +237,7 @@ export function Shelf({ shelf, total, parade, party, poked, onPoke }) {
           }} />
         }
         return (
-          <button key={i} type="button" className="fd-btn" aria-label={`Monster in ${m.label}`} onClick={() => onPoke(i)}
+          <button key={i} type="button" className="fd-btn" aria-label={tr(`Monster in ${m.label}`, `${m.label} monster`)} onClick={() => onPoke(i)}
             style={{ left: at.x, top: at.y, width: at.size, height: at.size }}>
             <div key={poked?.i === i ? poked.n : 'still'} className={party ? 'fd-dance' : poked?.i === i ? 'fd-wiggle' : undefined}
               style={{ animationDelay: party ? `${(i % 4) * -0.2}s` : undefined }}>

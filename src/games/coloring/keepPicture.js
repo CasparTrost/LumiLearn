@@ -5,10 +5,11 @@
 // AirDrop …) is not offered: the buttons are the child's, and a way out of
 // the app to other people belongs behind the parent gate (App Store 1.3,
 // Google Families), not on a button a child taps.
+import { tr } from '../../lib/lang.js'
 
 export const pictureName = () => {
   const d = new Date(), pad = n => String(n).padStart(2, '0')
-  return `Mal-Atelier-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`
+  return `${tr('Mal-Atelier', 'Art-Studio')}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`
 }
 
 // Any picture (a Blob or a URL) as a PNG blob

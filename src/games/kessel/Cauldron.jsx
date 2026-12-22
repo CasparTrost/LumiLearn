@@ -130,6 +130,7 @@ export function WitchLumi({ size = 110, act = 'idle', beat = 0, wish, onTap, wan
     return () => { live = false }
   }, [act, beat, still, controls])
   return (
+    // i18n-ok: a name, the same in both languages
     <motion.button type="button" onClick={onTap} aria-label="Tolubi"
       animate={controls}
       // (it turns about its middle: about its feet, a spin swung it under the floor)

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 import * as narrator from './narrator.js'
 import { MODULES, MODULE_BY_ID, playableModules, sortForAge } from './modules.js'
-import { LANG } from './lib/lang.js'
+import { LANG, tr } from './lib/lang.js'
 import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasLocked } from './lib/learning.js'
 import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, FREE_GAMES } from './lib/fullVersion.js'
 import { stickerForDay } from './lib/stickers.js'
@@ -205,7 +205,7 @@ export const todayMs = profile => profile?.playLog?.[todayStr()]?.ms ?? 0
 function freshProfile(overrides = {}) {
   return {
     id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name: 'Kind',
+    name: tr('Kind', 'Child'),
     age: 5,
     avatar: '😊',
     createdAt: new Date().toISOString(),
@@ -883,7 +883,7 @@ export function migrateToV2(data) {
       const isFirst = i === 0
       profiles[id] = {
         ...freshProfile({ id }),
-        name: p.name || 'Kind',
+        name: p.name || tr('Kind', 'Child'),
         age: p.age || 5,
         avatar: p.emoji || p.avatar || '😊',
         createdAt: p.createdAt || new Date().toISOString(),
@@ -906,7 +906,7 @@ export function migrateToV2(data) {
     const id = 'p_legacy'
     profiles[id] = {
       ...freshProfile({ id }),
-      name: data.profile.name || 'Kind',
+      name: data.profile.name || tr('Kind', 'Child'),
       age: data.profile.age || 5,
       avatar: data.profile.emoji || data.profile.avatar || '😊',
       progress: globalProgress,

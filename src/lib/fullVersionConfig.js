@@ -74,4 +74,10 @@ export const FULL_VERSION_CONFIG = {
   licenseApi: '/api/licenses',
   // what the parent area says (the checkout itself shows the real price)
   price: '9,99 €',
+  // The English app sells nothing on the web (no Stripe checkout: we are not
+  // registered for VAT outside the EU). It names this price and links to the
+  // Android app, which sells the full version through Google Play and then
+  // shows a code that works here as well (the panel in the parent area).
+  priceEn: '€9.99',
+  playStoreUrlEn: 'https://play.google.com/store/apps/details?id=de.brozilla.tolubi&hl=en',
 }

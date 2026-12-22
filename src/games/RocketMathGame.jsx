@@ -5,6 +5,7 @@ import { sfx } from '../sfx.js'
 import { leaveGame, lockPreviews, narrate } from '../narrator.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { numberWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
 import { sayRight, sayTask, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
@@ -1029,7 +1030,7 @@ function SumCard({ L, task, idx, missing, guide, filled, glow, badge, opPulse, h
     </span>
   )
   const sum = (
-    <div aria-label={`${task.from} ${task.op} ${missing ? (filled ? task.step : 'wie viel') : task.step} = ${missing || filled ? task.target : 'wie viel'}`}
+    <div aria-label={`${task.from} ${task.op} ${missing ? (filled ? task.step : tr('wie viel', 'how many')) : task.step} = ${missing || filled ? task.target : tr('wie viel', 'how many')}`}
       style={{ display: 'flex', alignItems: 'center', gap: Math.max(3, nb * 0.1), paddingBottom: !missing && guide ? nb * 0.36 : 0 }}>
       <NumBlock n={task.from} size={nb} bg="#d9ccff" glowKey={glow ? `g${glow}` : null} dataAttr={{ 'data-sum': 'from' }} />
       {sign(`op${opPulse}`, task.op, opPulse, SIGN_COLOR[task.op])}

@@ -7,21 +7,23 @@
 // pictures; on the shelf its tile shows the top's picture over the bottom's.
 // `name`: for the parents (the child sees the pictures). The stars come from
 // ORDER in ../wardrobe.js. The pyjama top was painted alone: no bottom.
+import { tr } from '../lang.js'
+
 export default [
-  { id: 'outfit-ringelshirt', name: 'Ringelshirt und Jeans', slot: 'outfit', top: 'ringelshirt', bottom: 'jeansshorts' },
-  { id: 'outfit-heldenshirt', name: 'Heldenshirt und Skihose', slot: 'outfit', top: 'heldenshirt', bottom: 'skihose' },
-  { id: 'outfit-fussballtrikot', name: 'Trikot und Flickenjeans', slot: 'outfit', top: 'fussballtrikot', bottom: 'flickenjeans' },
-  { id: 'outfit-hawaiihemd', name: 'Hawaiihemd und Baströckchen', slot: 'outfit', top: 'hawaiihemd', bottom: 'bastrock' },
-  { id: 'outfit-katzenhoodie', name: 'Katzenpulli und Leggings', slot: 'outfit', top: 'katzenhoodie', bottom: 'regenbogenleggings' },
-  { id: 'outfit-regenjacke', name: 'Regenjacke und Lederhose', slot: 'outfit', top: 'regenjacke', bottom: 'lederhose' },
-  { id: 'outfit-bienenkostuem', name: 'Biene mit Tutu', slot: 'outfit', top: 'bienenkostuem', bottom: 'tutu' },
-  { id: 'outfit-ritterruestung', name: 'Rüstung und Piratenhose', slot: 'outfit', top: 'ritterruestung', bottom: 'piratenhose' },
-  { id: 'outfit-rettungsweste', name: 'Schwimmweste und Badehose', slot: 'outfit', top: 'rettungsweste', bottom: 'entenbadehose' },
-  { id: 'outfit-kochjacke', name: 'Kochjacke und Schottenrock', slot: 'outfit', top: 'kochjacke', bottom: 'schottenrock' },
-  { id: 'outfit-arztkittel', name: 'Arztkittel und Clownshose', slot: 'outfit', top: 'arztkittel', bottom: 'clownshose' },
-  { id: 'outfit-astronautenjacke', name: 'Raumanzug und Prinzessinnenrock', slot: 'outfit', top: 'astronautenjacke', bottom: 'prinzessinnenrock' },
-  { id: 'outfit-skijacke', name: 'Meerjungfrau', slot: 'outfit', top: 'skijacke', bottom: 'meerjungfrau' },
-  { id: 'outfit-smoking', name: 'Smoking und Shorts', slot: 'outfit', top: 'smoking', bottom: 'fussballshorts' },
-  { id: 'outfit-rentierpulli', name: 'Rentierpulli und Schlafanzughose', slot: 'outfit', top: 'rentierpulli', bottom: 'pyjamahose' },
-  { id: 'outfit-sternenpyjama', name: 'Sternenschlafanzug', slot: 'outfit', top: 'sternenpyjama' },
+  { id: 'outfit-ringelshirt', name: tr('Ringelshirt und Jeans', 'Striped shirt and jeans'), slot: 'outfit', top: 'ringelshirt', bottom: 'jeansshorts' },
+  { id: 'outfit-heldenshirt', name: tr('Heldenshirt und Skihose', 'Superhero shirt and snow pants'), slot: 'outfit', top: 'heldenshirt', bottom: 'skihose' },
+  { id: 'outfit-fussballtrikot', name: tr('Trikot und Flickenjeans', 'Soccer shirt and patched jeans'), slot: 'outfit', top: 'fussballtrikot', bottom: 'flickenjeans' },
+  { id: 'outfit-hawaiihemd', name: tr('Hawaiihemd und Baströckchen', 'Hawaiian shirt and grass skirt'), slot: 'outfit', top: 'hawaiihemd', bottom: 'bastrock' },
+  { id: 'outfit-katzenhoodie', name: tr('Katzenpulli und Leggings', 'Cat hoodie and leggings'), slot: 'outfit', top: 'katzenhoodie', bottom: 'regenbogenleggings' },
+  { id: 'outfit-regenjacke', name: tr('Regenjacke und Lederhose', 'Raincoat and leather shorts'), slot: 'outfit', top: 'regenjacke', bottom: 'lederhose' },
+  { id: 'outfit-bienenkostuem', name: tr('Biene mit Tutu', 'Bee with a tutu'), slot: 'outfit', top: 'bienenkostuem', bottom: 'tutu' },
+  { id: 'outfit-ritterruestung', name: tr('Rüstung und Piratenhose', 'Armor and pirate pants'), slot: 'outfit', top: 'ritterruestung', bottom: 'piratenhose' },
+  { id: 'outfit-rettungsweste', name: tr('Schwimmweste und Badehose', 'Life jacket and swim trunks'), slot: 'outfit', top: 'rettungsweste', bottom: 'entenbadehose' },
+  { id: 'outfit-kochjacke', name: tr('Kochjacke und Schottenrock', 'Chef jacket and kilt'), slot: 'outfit', top: 'kochjacke', bottom: 'schottenrock' },
+  { id: 'outfit-arztkittel', name: tr('Arztkittel und Clownshose', 'Doctor coat and clown pants'), slot: 'outfit', top: 'arztkittel', bottom: 'clownshose' },
+  { id: 'outfit-astronautenjacke', name: tr('Raumanzug und Prinzessinnenrock', 'Space suit and princess skirt'), slot: 'outfit', top: 'astronautenjacke', bottom: 'prinzessinnenrock' },
+  { id: 'outfit-skijacke', name: tr('Meerjungfrau', 'Mermaid'), slot: 'outfit', top: 'skijacke', bottom: 'meerjungfrau' },
+  { id: 'outfit-smoking', name: tr('Smoking und Shorts', 'Tuxedo and shorts'), slot: 'outfit', top: 'smoking', bottom: 'fussballshorts' },
+  { id: 'outfit-rentierpulli', name: tr('Rentierpulli und Schlafanzughose', 'Reindeer sweater and pajama pants'), slot: 'outfit', top: 'rentierpulli', bottom: 'pyjamahose' },
+  { id: 'outfit-sternenpyjama', name: tr('Sternenschlafanzug', 'Star pajamas'), slot: 'outfit', top: 'sternenpyjama' },
 ]

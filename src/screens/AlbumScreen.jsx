@@ -7,6 +7,7 @@ import { STICKER_PAGES, STICKERS } from '../lib/stickers.js'
 import { narrate, stopNarration } from '../narrator.js'
 import { emojiSrc } from '../lib/emojiArt.jsx'
 import { LINES, line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 
 // Only Lumi's recordings speak (narrator.js RECORDED_ONLY): a text-only
 // part was dropped, and the album never said a word. A sticker says its
@@ -22,8 +23,10 @@ export const stickerVoice = name => { const k = wordKey(name); return k ? line(k
 // The album's own two sentences are not recorded yet: silent until
 // 'album/erklaerung' and 'album/leer' are in lib/lumiLines.js, then said
 const ALBUM_TEXT = {
-  'album/erklaerung': 'Dein Sticker-Album! Immer wenn du alle Ideen von Tolubi gespielt hast, gibt es einen neuen Sticker.',
-  'album/leer': 'Dein Sticker-Album ist noch leer. Spiel alle Ideen von Tolubi, dann gibt es einen Sticker als Überraschung!',
+  'album/erklaerung': tr('Dein Sticker-Album! Immer wenn du alle Ideen von Tolubi gespielt hast, gibt es einen neuen Sticker.',
+    "Your sticker album! Every time you play all of Tolubi's ideas, you get a new sticker."),
+  'album/leer': tr('Dein Sticker-Album ist noch leer. Spiel alle Ideen von Tolubi, dann gibt es einen Sticker als Überraschung!',
+    "Your sticker album is still empty. Play all of Tolubi's ideas, and you get a surprise sticker!"),
 }
 const albumLine = key => (LINES[key] ? line(key) : { text: ALBUM_TEXT[key] })
 
@@ -48,10 +51,10 @@ export default function AlbumScreen() {
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
       <HudBar style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label="Zur Startseite"><PxIcon name="back" size={20} color="#fff" /></button>
+        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label={tr('Zur Startseite', 'To the home screen')}><PxIcon name="back" size={20} color="#fff" /></button>
         <img src={journeyArt('album.png')} alt="" style={{ width: 40, height: 40, imageRendering: 'pixelated' }} />
-        <span className="px-title" style={{ flex: 1, fontSize: 'clamp(18px,3vw,28px)' }}>Mein Album</span>
-        <span className="px-chip" aria-label={`${owned.size} von ${STICKERS.length} Stickern`} style={{ fontFamily: 'var(--font-heading)' }}>
+        <span className="px-title" style={{ flex: 1, fontSize: 'clamp(18px,3vw,28px)' }}>{tr('Mein Album', 'My album')}</span>
+        <span className="px-chip" aria-label={tr(`${owned.size} von ${STICKERS.length} Stickern`, `${owned.size} of ${STICKERS.length} stickers`)} style={{ fontFamily: 'var(--font-heading)' }}>
           {owned.size} / {STICKERS.length}
         </span>
       </HudBar>
@@ -62,7 +65,7 @@ export default function AlbumScreen() {
             <section key={page.id} className="px-panel" aria-label={page.title} style={{ padding: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 19, color: 'var(--px-ink)' }}>{page.title}</div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, color: 'var(--text-secondary)' }}>{have === page.items.length ? '⭐ voll!' : `${have} / ${page.items.length}`}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, color: 'var(--text-secondary)' }}>{have === page.items.length ? tr('⭐ voll!', '⭐ full!') : `${have} / ${page.items.length}`}</div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: 8 }}>
                 {page.items.map(([emoji, name]) => {
@@ -75,7 +78,7 @@ export default function AlbumScreen() {
                         if (got) narrate([stickerVoice(name)])
                         else setWiggle({ emoji, at: Date.now() })
                       }}
-                      aria-label={got ? name : 'Noch nicht gefunden'}
+                      aria-label={got ? name : tr('Noch nicht gefunden', 'Not found yet')}
                       style={{
                         aspectRatio: '1', borderRadius: 12, cursor: 'pointer', padding: 6,
                         border: got ? '3px solid var(--px-ink)' : '3px dashed rgba(42,27,61,0.3)',

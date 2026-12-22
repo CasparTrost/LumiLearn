@@ -3,6 +3,7 @@ import { narrate } from '../narrator.js'
 import { PixelLumi } from './PixelUI.jsx'
 import { logError } from '../lib/errorLog.js'
 import { line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 
 // A game that could not be loaded is not a broken game. Without a
 // connection the old message claimed "Dieses Spiel hat einen kleinen
@@ -22,6 +23,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
+    // i18n-ok: only in the console
     console.error('LumiLearn Error:', error, info)
     const offline = isLoadError(error)
     narrate([line(offline ? 'menue/internet-fehler' : 'menue/gestolpert')])
@@ -48,20 +50,20 @@ export class ErrorBoundary extends React.Component {
           }}>
             <PixelLumi size={96} />
             <h3 style={{ color: 'var(--px-ink)', fontFamily: 'var(--font-heading)', fontSize: 24, margin: 0 }}>
-              {offline ? 'Keine Internetverbindung' : (this.props.title || 'Ups, Tolubi ist gestolpert!')}
+              {offline ? tr('Keine Internetverbindung', 'No internet connection') : (this.props.title || tr('Ups, Tolubi ist gestolpert!', 'Oops, Tolubi tripped!'))}
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-body)', fontSize: 17, margin: 0, fontWeight: 600 }}>
               {offline
-                ? 'Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!'
-                : (this.props.message || 'Etwas ist schiefgegangen. Versuch es nochmal!')}
+                ? tr('Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!', 'Tolubi needs the internet to get this game. Tolubi is waiting for you!')
+                : (this.props.message || tr('Etwas ist schiefgegangen. Versuch es nochmal!', 'Something went wrong. Try it again!'))}
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className="px-btn px-btn--green px-btn--md" onClick={this.props.onReload ?? this.retry}>
-                🔄 Nochmal
+                {tr('🔄 Nochmal', '🔄 Try again')}
               </button>
               {this.props.onHome && (
                 <button className="px-btn px-btn--parch px-btn--md" onClick={this.props.onHome}>
-                  🏠 Startseite
+                  {tr('🏠 Startseite', '🏠 Home screen')}
                 </button>
               )}
             </div>

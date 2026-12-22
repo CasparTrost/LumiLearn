@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence, useAnimationControls, useSpring, useMotionValueEvent } from 'framer-motion'
+import { tr } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
 import { Art } from '../../components/play/index.js'
 
 /**
@@ -128,7 +130,7 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
     <div style={{ position: 'relative', width: size, height: size }}>
       <svg ref={svgRef} viewBox="0 0 240 240" width={size} height={size}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        role="img" aria-label={hands ? 'Uhr zum Stellen' : 'Uhr'} data-day={Math.round(day)}
+        role="img" aria-label={hands ? tr('Uhr zum Stellen', 'Clock to set') : named('Uhr')} data-day={Math.round(day)}
         style={{ display: 'block', borderRadius: '50%', touchAction: 'none', userSelect: 'none', cursor: hands ? (grab ? 'grabbing' : 'grab') : 'default' }}>
         <circle cx={CX} cy={CY} r={R} fill="#FFFDF7" stroke={INK} strokeWidth={5} />
         <circle cx={CX} cy={CY} r={R - 6} fill="none" stroke="#ecd2a0" strokeWidth={3} />

@@ -7,7 +7,8 @@ import TileArt from '../components/TileArt.jsx'
 import { Scene, Critter, Art } from '../components/play/index.js'
 import { sfx } from '../sfx.js'
 import { afterNarration, lastSaid, narrate, stopNarration } from '../narrator.js'
-import { sayCount } from '../tts.js'
+import { sayCount, sayNumber } from '../tts.js'
+import { tr } from '../lib/lang.js'
 import { starsFor } from '../lib/score.js'
 import { journeyArt } from '../lib/assets.js'
 import { startStop } from '../lib/journeyNav.js'
@@ -23,11 +24,12 @@ import { ShapeFigure } from '../components/ShapeFigure.jsx'
 
 // One star means the level is done — the texts say so. Whether the next
 // level is announced is decided below (`opened`).
+const PERFECT = tr('Perfekt!', 'Perfect!')
 const MESSAGES = {
-  3: ['Fantastisch!', 'Super gemacht!', 'Perfekt!'],
-  2: ['Sehr gut gemacht!', 'Klasse!', 'Toll gemacht!'],
-  1: ['Gut geübt!', 'Geschafft!', 'Weiter so!'],
-  0: ['Nicht aufgeben!', 'Du schaffst das!', 'Gleich klappt es!'],
+  3: [tr('Fantastisch!', 'Fantastic!'), tr('Super gemacht!', 'Great job!'), PERFECT],
+  2: [tr('Sehr gut gemacht!', 'Very well done!'), tr('Klasse!', 'Awesome!'), tr('Toll gemacht!', 'Nicely done!')],
+  1: [tr('Gut geübt!', 'Good practice!'), tr('Geschafft!', 'You did it!'), tr('Weiter so!', 'Keep it up!')],
+  0: [tr('Nicht aufgeben!', 'Don’t give up!'), tr('Du schaffst das!', 'You can do it!'), tr('Gleich klappt es!', 'You’ll get it soon!')],
 }
 // Lumi's recorded praise (lib/lumiLines.js); after a round without a star
 // the encouragement below says enough
@@ -149,10 +151,10 @@ export default function ResultsScreen() {
   // Chosen once: picked during render, the heading changed when the
   // buttons appeared ("Du schaffst das!" → "Nicht aufgeben!")
   const msg = useMemo(() => {
-    if (justCompleted) return masteredWell ? 'Du bist ein Meister!' : 'Alle Level geschafft!'
-    if (opened) return `Level ${nextLevel} ist offen!`
+    if (justCompleted) return masteredWell ? tr('Du bist ein Meister!', 'You’re a champion!') : tr('Alle Level geschafft!', 'All levels finished!')
+    if (opened) return tr(`Level ${nextLevel} ist offen!`, `Level ${nextLevel} is open!`)
     // "Perfekt!" stood over "7 von 8": only when everything was right
-    const list = MESSAGES[Math.max(0, Math.min(3, stars))].filter(m => m !== 'Perfekt!' || !(total > 0) || score >= total)
+    const list = MESSAGES[Math.max(0, Math.min(3, stars))].filter(m => m !== PERFECT || !(total > 0) || score >= total)
     return list[Math.floor(Math.random() * list.length)]
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const friends = useMemo(() => {
@@ -168,23 +170,23 @@ export default function ResultsScreen() {
 
   // One clear main button per situation, plus a small way home
   const ideaBtn = nextMod && { label: nextMod.title, art: nextMod, onClick: () => toStop(nextGame) }
-  const moveBtn = moveNow && { label: 'Bewegungspause!', icon: '🤸', onClick: () => toStop(moveIdx) }
-  const levelBtn = proposal === 'again' ? { label: 'Nochmal', icon: '🔄', onClick: () => go(level) }
-    : proposal === 'easier' ? { label: `Leichter: Level ${suggested}`, icon: '🌱', onClick: () => go(suggested) }
-    : proposal === 'practise' ? { label: 'Nochmal üben', icon: '💪', onClick: () => go(level) }
-    : proposal === 'next' ? { label: `Weiter: Level ${upTo}`, play: true, onClick: () => go(upTo) }
-    : { label: 'Nochmal', icon: '🔄', onClick: () => go(level) }   // the last level: once more
+  const moveBtn = moveNow && { label: tr('Bewegungspause!', 'Movement break!'), icon: '🤸', onClick: () => toStop(moveIdx) }
+  const levelBtn = proposal === 'again' ? { label: tr('Nochmal', 'Again'), icon: '🔄', onClick: () => go(level) }
+    : proposal === 'easier' ? { label: tr(`Leichter: Level ${suggested}`, `Easier: Level ${suggested}`), icon: '🌱', onClick: () => go(suggested) }
+    : proposal === 'practise' ? { label: tr('Nochmal üben', 'Practice again'), icon: '💪', onClick: () => go(level) }
+    : proposal === 'next' ? { label: tr(`Weiter: Level ${upTo}`, `Next: Level ${upTo}`), play: true, onClick: () => go(upTo) }
+    : { label: tr('Nochmal', 'Again'), icon: '🔄', onClick: () => go(level) }   // the last level: once more
   // "…or play the easier level", Lumi says after a round without a star
   const easierToo = proposal === 'again' && level > 1
-  const main = timeUp ? { label: 'Zur Startseite', icon: '🏠', onClick: home }
-    : moveBtn || (onPlan && ideaBtn) || levelBtn || ideaBtn || { label: 'Zur Startseite', icon: '🏠', onClick: home }
+  const main = timeUp ? { label: tr('Zur Startseite', 'Home screen'), icon: '🏠', onClick: home }
+    : moveBtn || (onPlan && ideaBtn) || levelBtn || ideaBtn || { label: tr('Zur Startseite', 'Home screen'), icon: '🏠', onClick: home }
   // Beside a new shape for Lumi only its present, the main button and 🏠:
   // with the wardrobe's present and four word buttons as well the card held
   // seven things to tap, for a child who cannot read them.
   const secondary = timeUp || shapeNews ? [] : [
     levelBtn !== main && levelBtn,
-    easierToo && { label: `Leichter: Level ${level - 1}`, icon: '🌱', onClick: () => go(level - 1) },
-    stars >= 1 && levelBtn?.onClick && !/Nochmal/.test(levelBtn.label) && { label: 'Nochmal', icon: '🔄', onClick: () => go(level) },
+    easierToo && { label: tr(`Leichter: Level ${level - 1}`, `Easier: Level ${level - 1}`), icon: '🌱', onClick: () => go(level - 1) },
+    stars >= 1 && levelBtn?.onClick && !/Nochmal|again/i.test(levelBtn.label) && { label: tr('Nochmal', 'Again'), icon: '🔄', onClick: () => go(level) },
     ideaBtn && ideaBtn !== main && ideaBtn,
   ].filter(Boolean)
 
@@ -207,7 +209,7 @@ export default function ResultsScreen() {
     if (levelBtn && levelBtn === main && !justCompleted) {
       if (proposal === 'again') {
         // no recording (a number in the sentence): silent for now, the narrator skips it
-        if (score > 0) news.push({ text: `Du hattest schon ${sayCount(score, 'Aufgabe', 'f')} richtig.` })
+        if (score > 0) news.push({ text: tr(`Du hattest schon ${sayCount(score, 'Aufgabe', 'f')} richtig.`, `You already got ${sayNumber(score)} right.`) })
         news.push(line(easierToo ? 'ergebnis/nochmal-leichter' : 'ergebnis/nochmal'))
       } else if (proposal === 'easier') news.push(line('ergebnis/leichter'))
       else if (proposal === 'practise') news.push(line('ergebnis/ueben'))
@@ -326,7 +328,7 @@ export default function ResultsScreen() {
           {msg}
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }} aria-label={`${stars} von 3 Sternen`}>
+        <div style={{ display: 'flex', gap: 10 }} aria-label={tr(`${stars} von 3 Sternen`, `${stars} of 3 stars`)}>
           {Array.from({ length: 3 }).map((_, idx) => (
             <motion.div key={idx}
               initial={{ scale: 0, rotate: -30, y: -40 }}
@@ -341,11 +343,11 @@ export default function ResultsScreen() {
 
         {showFraction && (
           <div style={{ fontFamily: 'var(--font-heading)', color: 'var(--px-ink)', fontSize: 'clamp(18px,2.4vw,24px)', fontWeight: 600, textAlign: 'center' }}>
-            {score} von {total} gleich beim ersten Mal richtig
+            {tr(`${score} von ${total} gleich beim ersten Mal richtig`, `${score} of ${total} right on the first try`)}
           </div>
         )}
         {streakCount >= 2 && (
-          <div className="px-chip" style={{ fontFamily: 'var(--font-heading)' }}>🔥 {streakCount} Tage in Folge</div>
+          <div className="px-chip" style={{ fontFamily: 'var(--font-heading)' }}>🔥 {tr(`${streakCount} Tage in Folge`, `${streakCount} days in a row`)}</div>
         )}
 
         <AnimatePresence>
@@ -375,7 +377,7 @@ export default function ResultsScreen() {
               </button>
             ))}
             {main.onClick !== home && (
-              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label="Startseite" style={{ ...tapH, ...tight }}>🏠</button>
+              <button className="px-btn px-btn--parch px-btn--md" onClick={home} aria-label={tr('Startseite', 'Home screen')} style={{ ...tapH, ...tight }}>🏠</button>
             )}
           </div>
         </motion.div>
@@ -402,7 +404,7 @@ function WearSurprise({ items, ready, onOpen }) {
   useEffect(() => { const t = setTimeout(() => sfx.sparkle(), 900); return () => clearTimeout(t) }, [])
   return (
     <motion.button type="button" onClick={onOpen} disabled={!ready} data-wear-surprise={items.map(t => t.id).join(' ')}
-      aria-label={`Ein Geschenk für Tolubi: ${items.map(t => t.name).join(', ')}. Zum Kleiderschrank`}
+      aria-label={tr(`Ein Geschenk für Tolubi: ${items.map(t => t.name).join(', ')}. Zum Kleiderschrank`, `A present for Tolubi: ${items.map(t => t.name).join(', ')}. Go to the closet`)}
       initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 14 }}
       whileTap={{ scale: 0.95 }}
       style={{
@@ -421,7 +423,7 @@ function WearSurprise({ items, ready, onOpen }) {
         </motion.div>
       </div>
       <span className="px-btn px-btn--gold px-btn--md" aria-hidden="true" style={{ pointerEvents: 'none', gap: 6, padding: '0 12px' }}>
-        <img src={asset('sprites/emoji/custom/kleiderschrank.webp')} alt="" style={{ width: 34, height: 34 }} /> Anziehen!
+        <img src={asset('sprites/emoji/custom/kleiderschrank.webp')} alt="" style={{ width: 34, height: 34 }} /> {tr('Anziehen!', 'Try it on!')}
       </span>
     </motion.button>
   )
@@ -439,7 +441,7 @@ function ShapeSurprise({ shapes, fresh, ready, wide, onOpen }) {
     : Math.min(96, Math.round(330 / Math.max(3, shown.length)))
   return (
     <motion.button type="button" onClick={onOpen} disabled={!ready} data-shape-surprise={shown.map(f => f.id).join(' ')}
-      aria-label="Tolubi kann sich verwandeln. Aussuchen"
+      aria-label={tr('Tolubi kann sich verwandeln. Aussuchen', 'Tolubi can change. Pick a character')}
       initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: fresh ? 0.4 : 0.2, type: 'spring', stiffness: 260, damping: 14 }}
       whileTap={{ scale: 0.96 }}
       style={{
@@ -477,7 +479,7 @@ function StickerSurprise({ emoji }) {
   useEffect(() => { const t = setTimeout(() => sfx.sparkle(), 700); return () => clearTimeout(t) }, [])
   return (
     <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.4, type: 'spring', stiffness: 260, damping: 14 }}
-      aria-label={`Neuer Sticker: ${s?.name ?? ''}`}
+      aria-label={tr(`Neuer Sticker: ${s?.name ?? ''}`, `New sticker: ${s?.name ?? ''}`)}
       style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 14, background: '#fff3c4', border: '3px solid var(--px-ink)' }}>
       <div style={{ position: 'relative', width: 64, height: 64 }}>
         <img src={journeyArt('chest-open.png')} alt="" style={{ width: 64, height: 64, imageRendering: 'pixelated' }} />
@@ -487,7 +489,7 @@ function StickerSurprise({ emoji }) {
         </motion.div>
       </div>
       <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 18, lineHeight: 1.2 }}>
-        Überraschung!<br />Ein neuer Sticker
+        {tr('Überraschung!', 'Surprise!')}<br />{tr('Ein neuer Sticker', 'A new sticker')}
       </div>
     </motion.div>
   )

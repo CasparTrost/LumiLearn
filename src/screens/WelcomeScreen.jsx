@@ -68,6 +68,7 @@ export default function WelcomeScreen() {
 
   // The word mark: every letter in a colour of Tolubi and the friends, thick ink outline,
   // a little tilted. The letters drop in one after another, then sway gently.
+  // i18n-ok: the name is the same in both languages
   const title = (
     <h1 aria-label="Tolubi" style={{
       margin: 0, display: 'flex', gap: '0.02em', lineHeight: 1,

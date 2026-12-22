@@ -10,8 +10,8 @@ import { sfx } from '../sfx.js'
 import { result } from '../lib/score.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { colorWord } from '../lib/words.js'
-import { EN } from '../lib/lang.js'
-import { colorName, enName, slugOf } from '../lib/en/names.js'
+import { EN, tr } from '../lib/lang.js'
+import { colorName, enName, named, slugOf } from '../lib/en/names.js'
 import { playAnimal } from '../lib/animalSounds.js'
 import { emojiSrc } from '../lib/emojiArt.jsx'
 import { ALBUM_MAX, OWN_MAX, albumList, albumPut, albumDelete, pagesList, pagesPut, pagesDelete, ownId } from '../lib/album.js'
@@ -34,41 +34,42 @@ const SHEET_W = 1000, SHEET_H = 1500
 
 const IMAGES = [
   // A completely empty sheet: somewhere to simply draw something of one's own.
-  { id: 'blank', src: null, label: 'Kritzel-Leinwand', emoji: '🖍️', free: true },
+  { id: 'blank', src: null, label: tr('Kritzel-Leinwand', 'Doodle sheet'), emoji: '🖍️', free: true },
   // Own pages with Lumi (scripts/generate-coloring-pages.py). The ids
   // changed with the redrawn 1000 x 1500 pages: a picture painted on the
   // first, differently shaped pages must not be continued on these.
-  { id: 'lumi2-wald',      src: `${BASE}images/coloring/lumi-wald.png`,      label: 'Zauberwald',     emoji: '🍄' },
-  { id: 'lumi2-bauernhof', src: `${BASE}images/coloring/lumi-bauernhof.png`, label: 'Bauernhof',      emoji: '🐮' },
-  { id: 'lumi2-weltraum',  src: `${BASE}images/coloring/lumi-weltraum.png`,  label: 'Weltraum',       emoji: '🚀' },
-  { id: 'lumi2-meer',      src: `${BASE}images/coloring/lumi-meer.png`,      label: 'Meer',           emoji: '🐠' },
-  { id: 'lumi2-schloss',   src: `${BASE}images/coloring/lumi-schloss.png`,   label: 'Drachenschloss', emoji: '🏰' },
-  { id: 'lumi2-garten',    src: `${BASE}images/coloring/lumi-garten.png`,    label: 'Garten',         emoji: '🌻' },
-  { id: 'lumi2-strand',    src: `${BASE}images/coloring/lumi-strand.png`,    label: 'Strand',         emoji: '🏖️' },
-  { id: 'lumi2-winter',    src: `${BASE}images/coloring/lumi-winter.png`,    label: 'Winter',         emoji: '⛄' },
+  { id: 'lumi2-wald',      src: `${BASE}images/coloring/lumi-wald.png`,      label: tr('Zauberwald', 'Magic forest'),     emoji: '🍄' },
+  { id: 'lumi2-bauernhof', src: `${BASE}images/coloring/lumi-bauernhof.png`, label: tr('Bauernhof', 'Farm'),      emoji: '🐮' },
+  { id: 'lumi2-weltraum',  src: `${BASE}images/coloring/lumi-weltraum.png`,  label: tr('Weltraum', 'Outer space'),       emoji: '🚀' },
+  { id: 'lumi2-meer',      src: `${BASE}images/coloring/lumi-meer.png`,      label: tr('Meer', 'Under the sea'),           emoji: '🐠' },
+  { id: 'lumi2-schloss',   src: `${BASE}images/coloring/lumi-schloss.png`,   label: tr('Drachenschloss', 'Dragon castle'), emoji: '🏰' },
+  { id: 'lumi2-garten',    src: `${BASE}images/coloring/lumi-garten.png`,    label: tr('Garten', 'Garden'),         emoji: '🌻' },
+  { id: 'lumi2-strand',    src: `${BASE}images/coloring/lumi-strand.png`,    label: tr('Strand', 'Beach'),         emoji: '🏖️' },
+  { id: 'lumi2-winter',    src: `${BASE}images/coloring/lumi-winter.png`,    label: tr('Winter', 'Winter'),         emoji: '⛄' },
   // More pages, without Lumi (drawn with Tripo, docs/malvorlagen-tripo.md;
   // finished by scripts/finish-coloring-pages.mjs). Ids stay as they are:
   // the album remembers which page a picture was painted on.
-  { id: 'bild-feuerwehr',  src: `${BASE}images/coloring/bild-feuerwehr.png`,  label: 'Feuerwehr',          emoji: '🚒' },
-  { id: 'bild-dinos',      src: `${BASE}images/coloring/bild-dinos.png`,      label: 'Dino-Tal',           emoji: '🦕' },
-  { id: 'bild-einhorn',    src: `${BASE}images/coloring/bild-einhorn.png`,    label: 'Regenbogen-Einhorn', emoji: '🦄' },
-  { id: 'bild-piraten',    src: `${BASE}images/coloring/bild-piraten.png`,    label: 'Piratenschiff',      emoji: '⛵' },
-  { id: 'bild-zirkus',     src: `${BASE}images/coloring/bild-zirkus.png`,     label: 'Zirkus',             emoji: '🎪' },
-  { id: 'bild-baustelle',  src: `${BASE}images/coloring/bild-baustelle.png`,  label: 'Baustelle',          emoji: '🏗️' },
-  { id: 'bild-wal',        src: `${BASE}images/coloring/bild-wal.png`,        label: 'Großer Wal',         emoji: '🐳' },
-  { id: 'bild-eisbaeren',  src: `${BASE}images/coloring/bild-eisbaeren.png`,  label: 'Eisbären',           emoji: '🐻' },
-  { id: 'bild-zug',        src: `${BASE}images/coloring/bild-zug.png`,        label: 'Zug in den Bergen',  emoji: '🚂' },
-  { id: 'bild-dschungel',  src: `${BASE}images/coloring/bild-dschungel.png`,  label: 'Dschungel',          emoji: '🐒' },
-  { id: 'bild-wiese',      src: `${BASE}images/coloring/bild-wiese.png`,      label: 'Krabbelwiese',       emoji: '🐞' },
-  { id: 'bild-roboter',    src: `${BASE}images/coloring/bild-roboter.png`,    label: 'Roboter',            emoji: '🤖' },
-  { id: 'bild-drachenei',  src: `${BASE}images/coloring/bild-drachenei.png`,  label: 'Drachenei',          emoji: '🐉' },
-  { id: 'bild-ponyhof',    src: `${BASE}images/coloring/bild-ponyhof.png`,    label: 'Ponyhof',            emoji: '🐴' },
-  { id: 'bild-geburtstag', src: `${BASE}images/coloring/bild-geburtstag.png`, label: 'Geburtstag',         emoji: '🎂' },
-  { id: 'bild-herbst',     src: `${BASE}images/coloring/bild-herbst.png`,     label: 'Herbst',             emoji: '🍂' },
+  { id: 'bild-feuerwehr',  src: `${BASE}images/coloring/bild-feuerwehr.png`,  label: tr('Feuerwehr', 'Fire truck'),          emoji: '🚒' },
+  { id: 'bild-dinos',      src: `${BASE}images/coloring/bild-dinos.png`,      label: tr('Dino-Tal', 'Dino valley'),           emoji: '🦕' },
+  { id: 'bild-einhorn',    src: `${BASE}images/coloring/bild-einhorn.png`,    label: tr('Regenbogen-Einhorn', 'Rainbow unicorn'), emoji: '🦄' },
+  { id: 'bild-piraten',    src: `${BASE}images/coloring/bild-piraten.png`,    label: tr('Piratenschiff', 'Pirate ship'),      emoji: '⛵' },
+  { id: 'bild-zirkus',     src: `${BASE}images/coloring/bild-zirkus.png`,     label: tr('Zirkus', 'Circus'),             emoji: '🎪' },
+  { id: 'bild-baustelle',  src: `${BASE}images/coloring/bild-baustelle.png`,  label: tr('Baustelle', 'Construction site'),          emoji: '🏗️' },
+  { id: 'bild-wal',        src: `${BASE}images/coloring/bild-wal.png`,        label: tr('Großer Wal', 'Big whale'),         emoji: '🐳' },
+  { id: 'bild-eisbaeren',  src: `${BASE}images/coloring/bild-eisbaeren.png`,  label: tr('Eisbären', 'Polar bears'),           emoji: '🐻' },
+  { id: 'bild-zug',        src: `${BASE}images/coloring/bild-zug.png`,        label: tr('Zug in den Bergen', 'Mountain train'),  emoji: '🚂' },
+  { id: 'bild-dschungel',  src: `${BASE}images/coloring/bild-dschungel.png`,  label: tr('Dschungel', 'Jungle'),          emoji: '🐒' },
+  { id: 'bild-wiese',      src: `${BASE}images/coloring/bild-wiese.png`,      label: tr('Krabbelwiese', 'Bug meadow'),       emoji: '🐞' },
+  { id: 'bild-roboter',    src: `${BASE}images/coloring/bild-roboter.png`,    label: tr('Roboter', 'Robot'),            emoji: '🤖' },
+  { id: 'bild-drachenei',  src: `${BASE}images/coloring/bild-drachenei.png`,  label: tr('Drachenei', 'Dragon egg'),          emoji: '🐉' },
+  { id: 'bild-ponyhof',    src: `${BASE}images/coloring/bild-ponyhof.png`,    label: tr('Ponyhof', 'Pony farm'),            emoji: '🐴' },
+  { id: 'bild-geburtstag', src: `${BASE}images/coloring/bild-geburtstag.png`, label: tr('Geburtstag', 'Birthday'),         emoji: '🎂' },
+  { id: 'bild-herbst',     src: `${BASE}images/coloring/bild-herbst.png`,     label: tr('Herbst', 'Fall'),             emoji: '🍂' },
 ]
 
 // 14 colours a child can tell apart. Picking one, Lumi says its name
 // (farbe/<name>; Rosa is not recorded yet and stays silent).
+// i18n-ok: colorName() below
 const COLORS = [
   { name: 'Rot',       value: '#E53935' },
   { name: 'Orange',    value: '#FB8C00' },
@@ -89,9 +90,9 @@ const COLORS = [
 // three sizes in picture pixels (the sheets are 1000 px wide); a stamp
 // comes in three sizes too, shown on the size buttons
 const BRUSHES = [
-  { id: 'thin',   r: 6,  label: 'dünn',   dot: 10, stamp: 80 },
-  { id: 'medium', r: 14, label: 'mittel', dot: 18, stamp: 130 },
-  { id: 'thick',  r: 28, label: 'dick',   dot: 28, stamp: 190 },
+  { id: 'thin',   r: 6,  label: tr('dünn', 'thin'),   dot: 10, stamp: 80 },
+  { id: 'medium', r: 14, label: tr('mittel', 'medium'), dot: 18, stamp: 130 },
+  { id: 'thick',  r: 28, label: tr('dick', 'thick'),   dot: 28, stamp: 190 },
 ]
 
 // Each stamp says its name when picked and makes its own little sound
@@ -113,20 +114,21 @@ const STAMPS = [
 const STAMP_BY = Object.fromEntries(STAMPS.map(s => [s.e, s]))
 
 const TOOLS = [
-  { id: 'brush',   icon: '🖌️', label: 'Pinsel' },
+  { id: 'brush',   icon: '🖌️', label: tr('Pinsel', 'Brush') },
   // (the same name as in the help and Lumi's sentence; a soft hyphen lets
   // it break where the button is narrow)
-  { id: 'rainbow', icon: '🖌️', label: 'Regen\u00ADbogen', rainbow: true, say: 'atelier/regenbogen' },
-  { id: 'glitter', icon: '✨', label: 'Glitzer', say: 'atelier/glitzer' },
-  { id: 'fill',    icon: '🪣', label: 'Eimer',   say: 'atelier/eimer' },
-  { id: 'stamp',   icon: '⭐', label: 'Stempel' },
-  { id: 'eraser',  icon: '🧽', label: 'Radierer' },
+  { id: 'rainbow', icon: '🖌️', label: tr('Regen\u00ADbogen', 'Rain\u00ADbow'), rainbow: true, say: 'atelier/regenbogen' },
+  { id: 'glitter', icon: '✨', label: tr('Glitzer', 'Glitter'), say: 'atelier/glitzer' },
+  { id: 'fill',    icon: '🪣', label: tr('Eimer', 'Bucket'),   say: 'atelier/eimer' },
+  { id: 'stamp',   icon: '⭐', label: tr('Stempel', 'Stamps') },
+  { id: 'eraser',  icon: '🧽', label: tr('Radierer', 'Eraser') },
 ]
 const RAINBOW_BG = 'conic-gradient(#E53935, #FB8C00, #FDD835, #43A047, #1E88E5, #8E24AA, #E53935)'
 
 // Sentences for the Mal-Atelier that are not recorded yet. Until they are in
 // lib/lumiLines.js under the same key the narrator skips them: only Lumi's
 // recorded voice is heard.
+// i18n-ok: in English every one of these is recorded (lib/en/lines.js)
 const ATELIER = {
   'atelier/los':         'Such dir eine Farbe aus und mal los!',
   'atelier/eimer':       'Der Farbeimer. Tippe in eine Fläche.',
@@ -375,7 +377,7 @@ export default function ColoringGame({ onComplete }) {
     ownUrls.current.forEach((u, id) => { if (!keep.has(id)) { URL.revokeObjectURL(u); ownUrls.current.delete(id) } })
     return [...IMAGES, ...ownPages.map(p => {
       if (!ownUrls.current.has(p.id)) ownUrls.current.set(p.id, URL.createObjectURL(p.blob))
-      return { id: ownId(p.id), src: ownUrls.current.get(p.id), label: 'Eigenes Bild', emoji: '📷', own: true }
+      return { id: ownId(p.id), src: ownUrls.current.get(p.id), label: tr('Eigenes Bild', 'Your own picture'), emoji: '📷', own: true }
     })]
   }, [ownPages])
   useEffect(() => () => ownUrls.current.forEach(u => URL.revokeObjectURL(u)), [])
@@ -564,7 +566,7 @@ export default function ColoringGame({ onComplete }) {
       if (drop.length) await pagesDelete(drop.map(p => p.id))
       await pagesPut(entry)
     } catch {
-      showNote('Das Bild passt leider nicht mehr auf dieses Gerät.')
+      showNote(tr('Das Bild passt leider nicht mehr auf dieses Gerät.', 'Sorry, there’s no room left for the picture on this device.'))
     }
     keepSheet()
     setOwnPages(list => [...list.slice(Math.max(0, list.length + 1 - OWN_MAX)), entry])
@@ -781,7 +783,7 @@ export default function ColoringGame({ onComplete }) {
       await refreshAlbum()
       return true
     } catch {
-      showNote('Das Bild passt leider nicht mehr an die Wand.')
+      showNote(tr('Das Bild passt leider nicht mehr an die Wand.', 'Sorry, there’s no room left for the picture on the wall.'))
       return false
     }
   }, [album, profile, curId, refreshAlbum, showNote])
@@ -870,7 +872,7 @@ export default function ColoringGame({ onComplete }) {
   const toolButtons = TOOLS.map(t => {
     const on = tool === t.id
     return (
-      <button key={t.id} onClick={() => chooseTool(t)} aria-pressed={on} aria-label={t.rainbow ? 'Regenbogen-Pinsel' : t.label} style={{
+      <button key={t.id} onClick={() => chooseTool(t)} aria-pressed={on} aria-label={t.rainbow ? tr('Regenbogen-Pinsel', 'Rainbow brush') : t.label} style={{
         ...pxButton(on ? 'gold' : 'parch'), color: INK, textShadow: 'none',
         width: ui.tool, height: ui.toolH, padding: 0, flexShrink: 0,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
@@ -890,7 +892,9 @@ export default function ColoringGame({ onComplete }) {
     const dot = Math.round(b.dot * ui.size / 52)
     return (
       <button key={b.id} onClick={() => chooseSize(i)} disabled={off} aria-pressed={on}
-        aria-label={tool === 'stamp' ? `Stempel ${['klein', 'mittel', 'groß'][i]}` : `Pinsel ${b.label}`} style={{
+        aria-label={tool === 'stamp'
+          ? tr(`Stempel ${['klein', 'mittel', 'groß'][i]}`, `${['Small', 'Medium', 'Large'][i]} stamp`)
+          : tr(`Pinsel ${b.label}`, `Brush, ${b.label}`)} style={{
           flex: '1 1 0', minWidth: 0, height: ui.size, padding: 0, borderRadius: 10, cursor: off ? 'default' : 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `2px solid ${on ? INK : 'rgba(42,27,61,0.25)'}`,
@@ -910,7 +914,7 @@ export default function ColoringGame({ onComplete }) {
   const rows = wide ? 4 : 2
   const swatches = tool === 'stamp'
     ? STAMPS.map(st => (
-        <button key={st.e} onClick={() => chooseStamp(st)} aria-pressed={stamp === st.e} aria-label={`Stempel ${st.word}`} style={{
+        <button key={st.e} onClick={() => chooseStamp(st)} aria-pressed={stamp === st.e} aria-label={tr(`Stempel ${st.word}`, `${named(st.word)} stamp`)} style={{
           width: ui.dot, height: ui.dot, padding: 0, borderRadius: 12, cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `3px solid ${stamp === st.e ? INK : 'rgba(42,27,61,0.25)'}`,
@@ -935,25 +939,25 @@ export default function ColoringGame({ onComplete }) {
   )
 
   const undoBtn = (
-    <button onClick={undo} disabled={!undoCount} aria-label="Rückgängig" style={{ ...actionBtn('parch', ui.act, !!undoCount), flex: '1 1 0' }}>
+    <button onClick={undo} disabled={!undoCount} aria-label={tr('Rückgängig', 'Undo')} style={{ ...actionBtn('parch', ui.act, !!undoCount), flex: '1 1 0' }}>
       <UndoIcon size={ui.act * 0.5} />
     </button>
   )
   const clearBtn = (
     <button onClick={() => hasPainted && setConfirm('clear')} disabled={!hasPainted}
-      aria-label="Alles wegwischen" style={{ ...actionBtn('red', ui.act, hasPainted), flex: '1 1 0' }}>
+      aria-label={tr('Alles wegwischen', 'Wipe it all away')} style={{ ...actionBtn('red', ui.act, hasPainted), flex: '1 1 0' }}>
       <Art art="🗑️" size={ui.act * 0.5} />
     </button>
   )
   const picturesBtn = (
-    <button onClick={() => { flushStamps(); setPanelOpen(true); sfx.flip?.() }} aria-label={`Bilder${album.length ? `, ${album.length} an der Wand` : ''}`}
+    <button onClick={() => { flushStamps(); setPanelOpen(true); sfx.flip?.() }} aria-label={tr(`Bilder${album.length ? `, ${album.length} an der Wand` : ''}`, `Pictures${album.length ? `, ${album.length} on the wall` : ''}`)}
       style={{ ...actionBtn('gold', ui.act), flex: '1 1 0' }}>
       <Art art="🖼️" size={ui.act * 0.56} />
     </button>
   )
   const finishBtn = onComplete && (
     <button onClick={() => finish()} disabled={!hasPainted || !!hanging} style={{ ...actionBtn('green', ui.act, hasPainted), flex: '2 1 0', paddingInline: 12, fontSize: ui.act >= 56 ? 18 : 16 }}>
-      <Art art="✅" size={ui.act * 0.46} /> Fertig
+      <Art art="✅" size={ui.act * 0.46} /> {tr('Fertig', 'Done')}
     </button>
   )
 
@@ -1072,8 +1076,8 @@ export default function ColoringGame({ onComplete }) {
       )}
 
       {confirm === 'clear' && (
-        <ConfirmDialog kid danger title="Alles wegwischen?" say={lumi('atelier/wegwischen')}
-          yesLabel="Ja" noLabel="Nein"
+        <ConfirmDialog kid danger title={tr('Alles wegwischen?', 'Wipe it all away?')} say={lumi('atelier/wegwischen')}
+          yesLabel={tr('Ja', 'Yes')} noLabel={tr('Nein', 'No')}
           onNo={() => setConfirm(null)} onYes={() => { setConfirm(null); clearPaint() }} />
       )}
       {/* Taking every picture off the wall can't be undone: a grown-up's
@@ -1083,14 +1087,15 @@ export default function ColoringGame({ onComplete }) {
         const low = window.innerHeight < 520 && window.innerWidth > window.innerHeight
         return (
           <div className="px-backdrop" onClick={() => setConfirm(null)} style={{ zIndex: 3000, padding: low ? 4 : 'min(14px, 2.5vh) 10px' }}>
-            <div role="dialog" aria-modal="true" aria-label="Wand leeren" onClick={e => e.stopPropagation()} className="px-panel"
+            <div role="dialog" aria-modal="true" aria-label={tr('Wand leeren', 'Clear the wall')} onClick={e => e.stopPropagation()} className="px-panel"
               style={{ width: '100%', maxWidth: low ? 640 : 360, maxHeight: '100%', overflowY: 'auto', padding: low ? '6px 12px' : '14px 14px', display: 'flex', flexDirection: 'column', gap: low ? 2 : 8, alignItems: 'center' }}>
               <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: low ? 15 : 20, color: INK, textAlign: 'center', lineHeight: 1.2 }}>
-                🗑️ Alle Bilder abhängen?{low && <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12 }}> Sie sind dann weg.</span>}
+                {tr('🗑️ Alle Bilder abhängen?', '🗑️ Take down all the pictures?')}{low && <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12 }}>{tr(' Sie sind dann weg.', ' They will be gone.')}</span>}
               </div>
               {!low && (
                 <div style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14, color: INK, lineHeight: 1.35, textAlign: 'center' }}>
-                  Alle {album.length} Bilder an der Wand sind dann weg.
+                  {tr(`Alle ${album.length} Bilder an der Wand sind dann weg.`,
+                    album.length === 1 ? 'The picture on the wall will be gone.' : `All ${album.length} pictures on the wall will be gone.`)}
                 </div>
               )}
               <ParentGate quizOnly sideways={low}
@@ -1115,14 +1120,15 @@ export default function ColoringGame({ onComplete }) {
         const withPaint = removing === curId && hasPainted
         return (
           <div className="px-backdrop" onClick={() => setRemoving(null)} style={{ zIndex: 3000, padding: low ? 4 : 'min(14px, 2.5vh) 10px' }}>
-            <div role="dialog" aria-modal="true" aria-label="Eigenes Bild löschen" onClick={e => e.stopPropagation()} className="px-panel"
+            <div role="dialog" aria-modal="true" aria-label={tr('Eigenes Bild löschen', 'Delete your own picture')} onClick={e => e.stopPropagation()} className="px-panel"
               style={{ width: '100%', maxWidth: low ? 640 : 360, maxHeight: '100%', overflowY: 'auto', padding: low ? '6px 12px' : '14px 14px', display: 'flex', flexDirection: 'column', gap: low ? 2 : 8, alignItems: 'center' }}>
               <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: low ? 15 : 20, color: INK, textAlign: 'center', lineHeight: 1.2 }}>
-                🗑️ Dieses eigene Bild löschen?{low && <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12 }}> {withPaint ? 'Was gerade darauf gemalt ist, geht mit.' : 'Was an der Wand hängt, bleibt.'}</span>}
+                {tr('🗑️ Dieses eigene Bild löschen?', '🗑️ Delete your own picture?')}{low && <span style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 12 }}> {withPaint ? tr('Was gerade darauf gemalt ist, geht mit.', 'What’s painted on it now goes too.') : tr('Was an der Wand hängt, bleibt.', 'What’s on the wall stays.')}</span>}
               </div>
               {!low && (
                 <div style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14, color: INK, lineHeight: 1.35, textAlign: 'center' }}>
-                  Die Vorlage verschwindet aus den Bildern{withPaint ? ', und was gerade darauf gemalt ist, auch' : ''}. Was schon an der Wand hängt, bleibt.
+                  {tr(`Die Vorlage verschwindet aus den Bildern${withPaint ? ', und was gerade darauf gemalt ist, auch' : ''}. Was schon an der Wand hängt, bleibt.`,
+                    `The page disappears from the pictures${withPaint ? ', and so does what’s painted on it now' : ''}. What’s already on the wall stays.`)}
                 </div>
               )}
               <ParentGate quizOnly sideways={low}
@@ -1134,8 +1140,8 @@ export default function ColoringGame({ onComplete }) {
         document.body,
       )}
       {confirm === 'full' && (
-        <ConfirmDialog kid title="Die Wand ist voll" say={lumi('atelier/wand-voll')}
-          text="Das älteste Bild kommt dann ab." yesLabel="Ja" noLabel="Nein"
+        <ConfirmDialog kid title={tr('Die Wand ist voll', 'The wall is full')} say={lumi('atelier/wand-voll')}
+          text={tr('Das älteste Bild kommt dann ab.', 'Then the oldest picture comes down.')} yesLabel={tr('Ja', 'Yes')} noLabel={tr('Nein', 'No')}
           onNo={() => setConfirm(null)} onYes={() => { setConfirm(null); finish({ makeRoom: true }) }} />
       )}
     </div>

@@ -5,6 +5,7 @@ import { narrate, leaveGame, lockPreviews } from '../narrator.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { Critter, Art, HintHand, useBursts, useJuice, useMood } from '../components/play/index.js'
 import { useLater } from './zahlen/stage.jsx'
 import { rec, wordRec, soundRec, soundLikeRec } from './buchstaben/voice.js'
@@ -700,6 +701,7 @@ export default function InitialSoundGame({ level = 1, onComplete }) {
 
             {/* Lumi in the boat */}
             <Boat boatRef={boatRef} size={L.lumi} dir={facing}>
+              {/* i18n-ok: a name, the same in both languages */}
               <Critter art="lumi" size={L.lumi} talks label="Tolubi" mood={mood} flip={facing < 0} shadow={false} />
             </Boat>
 
@@ -785,7 +787,7 @@ function Thing({ it, S, open, setEl }) {
 /** The catches of the level so far: an empty ring for each still to come. */
 function Progress({ total, caught, size }) {
   return (
-    <div aria-label={`${caught.length} von ${total}`} role="img" style={{ display: 'flex', gap: 4, minWidth: 0, flexWrap: 'nowrap' }}>
+    <div aria-label={tr(`${caught.length} von ${total}`, `${caught.length} of ${total}`)} role="img" style={{ display: 'flex', gap: 4, minWidth: 0, flexWrap: 'nowrap' }}>
       {Array.from({ length: total }, (_, k) => (
         <div key={k} style={{ width: size, height: size, borderRadius: '50%', flexShrink: 0, background: caught[k] ? '#fffdf7' : 'rgba(255,253,247,0.55)',
           border: '2.5px solid #2a1b3d', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>

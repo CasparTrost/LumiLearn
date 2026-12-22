@@ -11,6 +11,7 @@ import { voice, KEY } from './woerter/voice.js'
 import {
   GLYPHS, isDigit, pathOf, lengths, pointAt, guidanceFor, glyphsForLevel, makeTracer, arrowsAt, starsAt, SNAIL_AT,
 } from './traceStrokes.js'
+import { tr } from '../lib/lang.js'
 import { praiseOf } from './spuren/words.js'
 import { bodyOf, picSpot } from './spuren/alive.js'
 import { VIEW, MINI, INK_W, SPUREN_CSS, GlyphBody, MiniGlyph, Pic } from './spuren/Glyph.jsx'
@@ -508,7 +509,7 @@ export default function TraceGame({ level = 1, onComplete }) {
     }}>
       {done || finale
         ? <span>{shown}</span>
-        : <strong aria-label={`${g} nachfahren`} style={{ color, fontSize: '1.9em', lineHeight: 1 }}>{g}</strong>}
+        : <strong aria-label={tr(`${g} nachfahren`, `Trace ${g}`)} style={{ color, fontSize: '1.9em', lineHeight: 1 }}>{g}</strong>}
     </div>
   )
 
@@ -517,7 +518,7 @@ export default function TraceGame({ level = 1, onComplete }) {
   // Lumi shows the stroke once more
   const showButton = (
     <motion.button whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }}
-      onClick={showMe} disabled={!canTrace} aria-label="Zeig es mir"
+      onClick={showMe} disabled={!canTrace} aria-label={tr('Zeig es mir', 'Show me')}
       style={{
         ...pxButton('parch'), width: 64, height: 64, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
         opacity: canTrace ? 1 : 0.4, visibility: done || finale ? 'hidden' : 'visible',
@@ -555,7 +556,7 @@ export default function TraceGame({ level = 1, onComplete }) {
         <svg ref={svgRef}
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
           width={W} height={H}
-          role="img" aria-label={finale ? 'Alle geschafft' : `${isDigit(g) ? 'Ziffer' : 'Buchstabe'} ${g} zum Nachfahren`}
+          role="img" aria-label={finale ? tr('Alle geschafft', 'All done') : tr(`${isDigit(g) ? 'Ziffer' : 'Buchstabe'} ${g} zum Nachfahren`, `${isDigit(g) ? 'Number' : 'Letter'} ${g} to trace`)}
           style={{ display: 'block', overflow: 'visible', touchAction: 'none', ...pxPanel, boxSizing: 'border-box' }}
         >
           {!finale && (
@@ -844,7 +845,7 @@ function Shelf({ ref, total, items, slot, waves, away }) {
   const pic = Math.round(slot * 0.78)
   const gh = Math.round(slot * (MINI.h / MINI.w))
   return (
-    <div ref={ref} role="img" aria-label={`${items.length} von ${total} geschafft`} style={{
+    <div ref={ref} role="img" aria-label={tr(`${items.length} von ${total} geschafft`, `${items.length} of ${total} done`)} style={{
       position: 'relative', flex: 'none', boxSizing: 'border-box', width: total * slot + (total - 1) * 3 + 28, maxWidth: '100%',
       display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingBottom: 20,
     }}>

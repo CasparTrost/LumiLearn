@@ -58,7 +58,7 @@ export const keyWordOf = L => {
  */
 export const soundLikeKey = (L, word) => {
   if (isHeld(L)) {
-    const k = `laut/${slug(L)}-wie-${slug(word)}`
+    const k = `laut/${slug(L)}-wie-${slug(word)}` // i18n-ok: a key, the same in both languages
     return k in LINES ? k : soundKey(L)
   }
   return keyWordOf(L) === word ? letterKey(L) : `woerter/${slug(word)}`

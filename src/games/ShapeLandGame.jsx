@@ -5,6 +5,7 @@ import { sfx } from '../sfx.js'
 import { lockPreviews, afterNarration, narrate } from '../narrator.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { LINES, line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { Critter, Art, artSrc, useMood, DragArea, Draggable, DropZone, RoundTrail, HintHand, useBursts, useJuice } from '../components/play/index.js'
@@ -57,6 +58,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 // Oval and Raute sit next to Kreis and Quadrat on purpose: telling them
 // apart is the real step of naming shapes by their look. The names label
 // the shapes for screen readers; `eye` is where a face sits in the shape.
+// i18n-ok: the names are keys of the recordings too (slug below), shown is shapeName()
 const SHAPES = {
   circle:    { name: 'Kreis',    many: 'Kreise',    eye: 46, draw: (c) => <circle cx="50" cy="50" r="42" fill={c} /> },
   square:    { name: 'Quadrat',  many: 'Quadrate',  eye: 46, draw: (c) => <rect x="10" y="10" width="80" height="80" rx="6" fill={c} /> },
@@ -67,6 +69,9 @@ const SHAPES = {
   star:      { name: 'Stern',    many: 'Sterne',    eye: 52, draw: (c) => <polygon points="50,5 61,38 96,38 68,59 79,92 50,71 21,92 32,59 4,38 39,38" fill={c} /> },
   heart:     { name: 'Herz',     many: 'Herzen',    eye: 42, draw: (c) => <path d="M50 88 C10 58 10 22 32 18 C42 16 50 26 50 32 C50 26 58 16 68 18 C90 22 90 58 50 88Z" fill={c} /> },
 }
+// i18n-ok: the English side
+const NAMES_EN = { circle: 'Circle', square: 'Square', triangle: 'Triangle', rectangle: 'Rectangle', oval: 'Oval', rhombus: 'Diamond', star: 'Star', heart: 'Heart' }
+const shapeName = type => tr(SHAPES[type].name, NAMES_EN[type])
 // Shape colours, all dark enough to stand out on parchment
 const COLORS = ['#E8503F', '#F2B705', '#3FA34D', '#3D8BE0', '#8E6CF0', '#E0509A']
 
@@ -148,7 +153,7 @@ function Lens({ type, size }) {
 // picture, empty (a dashed outline) until that shape is found and flies in.
 function Collection({ type, need, colors, slot, blinkAt, slotRefs }) {
   return (
-    <div role="img" aria-label={`${colors.length} von ${need}`} style={{
+    <div role="img" aria-label={tr(`${colors.length} von ${need}`, `${colors.length} of ${need}`)} style={{
       display: 'flex', flexWrap: 'wrap', gap: 4, padding: 6, borderRadius: 14, boxSizing: 'border-box',
       background: '#C98A52', border: `3px solid ${INK}`, boxShadow: 'inset 0 4px 0 rgba(255,255,255,0.25), 0 4px 0 rgba(42,27,61,0.3)',
     }}>
@@ -343,10 +348,10 @@ function buildRound(level, idx, used) {
 
 // The task in words, for screen readers on the owl's bubble
 const taskFor = (r) =>
-  r.mode === 'match' ? `Finde alle ${SHAPES[r.answer].many}!`
-  : r.mode === 'object' ? `Welche Form hat ${r.thing.name}?`
-  : r.mode === 'size' ? (r.down ? 'Von groß nach klein!' : 'Von klein nach groß!')
-  : 'Wer kommt als Nächstes?'
+  r.mode === 'match' ? tr(`Finde alle ${SHAPES[r.answer].many}!`, LINES[sayKey(r)])
+  : r.mode === 'object' ? tr(`Welche Form hat ${r.thing.name}?`, `What shape is ${r.thing.name}?`)
+  : r.mode === 'size' ? (r.down ? tr('Von groß nach klein!', 'From big to small!') : tr('Von klein nach groß!', 'From small to big!'))
+  : tr('Wer kommt als Nächstes?', 'Who comes next?')
 
 let flightSeq = 0
 // the blink round: how long each shape winks
@@ -576,7 +581,7 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
   const owlBox = (
     <motion.div ref={owlRef} style={{ flexShrink: 0 }} animate={solved && !reduceMotion() ? { scale: [1, 1.3, 1.1, 1.25, 1], y: [0, -20, 0, -12, 0] } : { scale: 1, y: 0 }} transition={{ duration: 1.2 }}>
       <motion.div animate={owlNo} style={{ transformOrigin: '50% 90%' }}>
-        <Critter art="🦉" size={owlSize} mood={owl} label="Eule"
+        <Critter art="🦉" size={owlSize} mood={owl} label={tr('Eule', 'Owl')}
           accessory={ending ? <span style={{ position: 'absolute', right: -6, bottom: 2, pointerEvents: 'none' }}><Art art="🏆" size={owlSize * 0.42} /></span> : null}
           onTap={() => { sfx.giggle(); setOwl('wow', 700) }} />
       </motion.div>
@@ -653,7 +658,7 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
                 const isWrong = wrong.includes(type)
                 const gone = solved && type === r.answer
                 return (
-                  <Draggable key={type} id={type} data={type} label={SHAPES[type].name} disabled={isWrong || solved}
+                  <Draggable key={type} id={type} data={type} label={shapeName(type)} disabled={isWrong || solved}
                     style={{ visibility: gone ? 'hidden' : 'visible', opacity: isWrong ? 0.4 : 1 }}>
                     <ShakeBox on={shake?.key === type} k={shake?.n}>
                       <div style={{ width: optSize, height: optSize }}>
@@ -678,7 +683,7 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
               const isWrong = wrong.includes(`p${opt.id}`)
               const gone = picked.includes(opt.id)
               return (
-                <Draggable key={opt.id} id={opt.id} data={opt} label={SHAPES[opt.type].name} disabled={isWrong || solved}
+                <Draggable key={opt.id} id={opt.id} data={opt} label={shapeName(opt.type)} disabled={isWrong || solved}
                   style={{ visibility: gone ? 'hidden' : 'visible', opacity: isWrong ? 0.4 : 1 }}>
                   <ShakeBox on={shake?.key === `p${opt.id}`} k={shake?.n}>
                     <div style={{ width: optSize, height: optSize }}>
@@ -823,7 +828,7 @@ function Picture({ r, tall, width, found, shake, solved, blinkId, wink, onTap, a
     const winks = !isFound && (blinkId === p.id || wink?.id === p.id)
     return (
       <motion.g key={`${p.id}-${wobble ? shake.n : 0}-${wink?.id === p.id ? wink.n : 0}`}
-        role="button" aria-label={SHAPES[p.type].name} tabIndex={0}
+        role="button" aria-label={shapeName(p.type)} tabIndex={0}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); onTap(p, { x: b.left + b.width / 2, y: b.top + b.height / 2 }) } }}
         initial={false}
         animate={play ? (p.type === 'circle' ? { rotate: [p.rot, p.rot + 360], scale: [1, 1.2, 1], y: [0, -12, 0] } : { y: [0, -20, 0], scale: [1, 1.15, 1], rotate: [p.rot, p.rot - 10, p.rot + 10, p.rot] })
@@ -860,7 +865,7 @@ function Picture({ r, tall, width, found, shake, solved, blinkId, wink, onTap, a
 
   return (
     <div style={{ position: 'relative', width, flexShrink: 0 }}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Suchbild" onClick={tap}
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={tr('Suchbild', 'Look-and-find picture')} onClick={tap}
         style={{
           width: '100%', height: 'auto', display: 'block', boxSizing: 'border-box', borderRadius: 22, border: `4px solid ${INK}`, boxShadow: '0 6px 0 rgba(42,27,61,0.3)',
           background: scene.sky, touchAction: 'manipulation', overflow: 'hidden', cursor: solved ? 'default' : 'pointer',
@@ -956,7 +961,7 @@ function Photo({ r, room: [cw, ch], big, tap, picked, shake, solved, look, onPic
         {waiting.map(it => (
           <motion.button key={it.id} layoutId={`sz${it.id}`}
             onClick={e => onPick(it, e.currentTarget)}
-            aria-label={`Form ${r.sizes.slice().sort((a, b) => a - b).indexOf(it.size) + 1} von ${r.sizes.length}`}
+            aria-label={`${tr('Form', 'Shape')} ${r.sizes.slice().sort((a, b) => a - b).indexOf(it.size) + 1} ${tr('von', 'of')} ${r.sizes.length}`}
             whileTap={{ scale: 0.92 }}
             style={{ all: 'unset', cursor: 'pointer', minWidth: tap, minHeight: tap, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <ShakeBox on={shake?.key === `s${it.id}`} k={shake?.n}>
@@ -980,13 +985,13 @@ function Parade({ r, size, solved, look, onDrop, gapRef }) {
       background: 'rgba(255,253,247,0.7)', border: `3px solid ${INK}`, boxShadow: '0 4px 0 rgba(42,27,61,0.25)',
     }}>
       {r.seq.map((s, i) => (
-        <motion.div key={`${i}-${look}`} aria-label={SHAPES[s.type].name} style={{ width: size, height: size }}
+        <motion.div key={`${i}-${look}`} aria-label={shapeName(s.type)} style={{ width: size, height: size }}
           animate={reduceMotion() ? {} : solved || look ? { y: [0, -18, 0] } : { y: [0, -5, 0] }}
           transition={solved || look ? { duration: 0.35, delay: i * 0.18 } : { duration: 0.8, repeat: Infinity, delay: i * 0.13 }}>
           <Shape type={s.type} color={s.color} size="100%" face />
         </motion.div>
       ))}
-      <DropZone id="gap" label="Lücke in der Parade" onDrop={onDrop}>
+      <DropZone id="gap" label={tr('Lücke in der Parade', 'Gap in the parade')} onDrop={onDrop}>
         {hover => (
           // the free place: an empty dashed frame, no question mark
           <div ref={gapRef} style={{

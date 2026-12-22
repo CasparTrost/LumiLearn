@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, animate, useAnimationControls, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { sfx } from '../../sfx.js'
 import { usePaused } from '../../lib/pause.js'
+import { tr } from '../../lib/lang.js'
 import { Art } from './Critter.jsx'
 
 /**
@@ -261,7 +262,7 @@ function Hud({ count, size, starRef, reduce }) {
     if (!reduce) star.start({ scale: [1, 1.5, 0.92, 1], rotate: [0, -16, 6, 0], transition: { duration: 0.4 } })
   }, [count, reduce, star, pill])
   return (
-    <motion.div animate={pill} data-juice="hud" role="img" aria-label={`${count} ${count === 1 ? 'Stern' : 'Sterne'}`}
+    <motion.div animate={pill} data-juice="hud" role="img" aria-label={tr(`${count} ${count === 1 ? 'Stern' : 'Sterne'}`, `${count} ${count === 1 ? 'star' : 'stars'}`)}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: size * 0.1, flexShrink: 0, boxSizing: 'border-box',
         padding: `4px ${size * 0.34}px 4px ${size * 0.16}px`, borderRadius: 999,

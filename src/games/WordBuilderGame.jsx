@@ -7,6 +7,7 @@ import { LINES, line } from '../lib/lumiLines.js'
 import { announce, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { voice, KEY } from './woerter/voice.js'
 import Finale from './woerter/Finale.jsx'
 import { Water, Greenery, Pad, HopSpot, Ring, Splash, Drops, Tongue, Duck, DUCK_PECK } from './frosch/Pond.jsx'
@@ -583,11 +584,11 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
           <Greenery L={L} />
 
           {/* The pond: in a hop round every tap on it is one hop */}
-          <button type="button" aria-label={isHop ? 'Hüpfen' : 'Teich'} onClick={() => S.isHop && request('hop')} tabIndex={isHop ? 0 : -1}
+          <button type="button" aria-label={isHop ? tr('Hüpfen', 'Hop') : tr('Teich', 'Pond')} onClick={() => S.isHop && request('hop')} tabIndex={isHop ? 0 : -1}
             style={{ all: 'unset', position: 'absolute', inset: 0, zIndex: 1, cursor: isHop && playing ? 'pointer' : 'default', WebkitTapHighlightColor: 'transparent' }} />
 
           {/* What was reached, on the far shore: one place for each word of the level */}
-          <div role="img" aria-label={`${shelf.length} von ${total} geschafft`} data-shelf={shelf.length}
+          <div role="img" aria-label={tr(`${shelf.length} von ${total} geschafft`, `${shelf.length} of ${total} done`)} data-shelf={shelf.length}
             style={{ position: 'absolute', left: L.shelf.cx - slots.width / 2 - 8, top: L.shelf.cy - slots.size / 2 - 5, width: slots.width + 16, height: slots.size + 10, boxSizing: 'border-box', zIndex: 2,
               background: 'rgba(255,253,247,0.9)', border: '3px solid #2a1b3d', borderRadius: 999, boxShadow: '0 3px 0 rgba(42,27,61,0.3)', pointerEvents: 'none' }}>
             {slots.slots.map((s, i) => (

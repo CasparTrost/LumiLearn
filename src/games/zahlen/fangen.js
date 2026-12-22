@@ -5,17 +5,20 @@
  * (tests/unit/brunoFaengt.test.js).
  */
 
+import { tr } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
+
 // Only fruit that grows on a tree and is one thing in its picture (no
 // cherry pairs, no melon with a slice): every picture counts as one.
 // `look`: fruit of the same look is never the "other kind" of each other.
 export const FRUITS = {
-  apfel:    { art: '🍎', name: 'Apfel',    many: 'Äpfel',     look: 'round' },
-  birne:    { art: '🍐', name: 'Birne',    many: 'Birnen',    look: 'green' },
-  orange:   { art: '🍊', name: 'Orange',   many: 'Orangen',   look: 'round' },
-  zitrone:  { art: '🍋', name: 'Zitrone',  many: 'Zitronen',  look: 'yellow' },
-  pfirsich: { art: '🍑', name: 'Pfirsich', many: 'Pfirsiche', look: 'round' },
-  banane:   { art: '🍌', name: 'Banane',   many: 'Bananen',   look: 'yellow' },
-  kastanie: { art: '🌰', name: 'Kastanie', many: 'Kastanien', look: 'brown' },
+  apfel:    { art: '🍎', name: tr('Apfel', 'apple'),    many: tr('Äpfel', 'apples'),     look: 'round' },
+  birne:    { art: '🍐', name: tr('Birne', 'pear'),    many: tr('Birnen', 'pears'),    look: 'green' },
+  orange:   { art: '🍊', name: tr('Orange', 'orange'),   many: tr('Orangen', 'oranges'),   look: 'round' },
+  zitrone:  { art: '🍋', name: tr('Zitrone', 'lemon'),  many: tr('Zitronen', 'lemons'),  look: 'yellow' },
+  pfirsich: { art: '🍑', name: tr('Pfirsich', 'peach'), many: tr('Pfirsiche', 'peaches'), look: 'round' },
+  banane:   { art: '🍌', name: tr('Banane', 'banana'),   many: tr('Bananen', 'bananas'),   look: 'yellow' },
+  kastanie: { art: '🌰', name: tr('Kastanie', 'chestnut'), many: tr('Kastanien', 'chestnuts'), look: 'brown' },
 }
 
 // Who catches. Bruno opens every level; the others follow in a new order.
@@ -23,16 +26,16 @@ export const FRUITS = {
 // looks: in the levels with two amounts the second kind is the animal's
 // other food. Nobody eats lemons; they only fall as the kind not wanted.
 export const EATERS = [
-  { art: '🐻', label: 'Bruno, der Bär', fruits: ['apfel', 'birne'] },
-  { art: '🐒', label: 'Affe',           fruits: ['banane', 'orange'] },
-  { art: '🐿️', label: 'Eichhörnchen',   fruits: ['kastanie', 'apfel'] },
-  { art: '🦔', label: 'Igel',           fruits: ['birne', 'apfel'] },
-  { art: '🐘', label: 'Elefant',        fruits: ['orange', 'banane'] },
-  { art: '🐷', label: 'Schwein',        fruits: ['pfirsich', 'kastanie'] },
-  { art: '🦛', label: 'Nilpferd',       fruits: ['apfel', 'banane'] },
-  { art: '🐭', label: 'Maus',           fruits: ['kastanie', 'birne'] },
-  { art: '🐰', label: 'Hase',           fruits: ['apfel', 'birne'] },
-  { art: '🐼', label: 'Panda',          fruits: ['apfel', 'banane'] },
+  { art: '🐻', label: tr('Bruno, der Bär', 'Bruno the bear'), fruits: ['apfel', 'birne'] },
+  { art: '🐒', label: named('Affe'),           fruits: ['banane', 'orange'] },
+  { art: '🐿️', label: named('Eichhörnchen'),   fruits: ['kastanie', 'apfel'] },
+  { art: '🦔', label: named('Igel'),           fruits: ['birne', 'apfel'] },
+  { art: '🐘', label: named('Elefant'),        fruits: ['orange', 'banane'] },
+  { art: '🐷', label: named('Schwein'),        fruits: ['pfirsich', 'kastanie'] },
+  { art: '🦛', label: named('Nilpferd'),       fruits: ['apfel', 'banane'] },
+  { art: '🐭', label: named('Maus'),           fruits: ['kastanie', 'birne'] },
+  { art: '🐰', label: named('Hase'),           fruits: ['apfel', 'birne'] },
+  { art: '🐼', label: named('Panda'),          fruits: ['apfel', 'banane'] },
 ]
 
 // Content colours of the numerals 0–10 (the ink outline keeps even the

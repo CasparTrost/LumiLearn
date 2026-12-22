@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Art } from '../../components/play/index.js'
 import { sfx } from '../../sfx.js'
+import { tr } from '../../lib/lang.js'
 import { pxButton } from '../px.js'
 
 /**
@@ -31,7 +32,7 @@ export function Garland({ box, total, found, away, hop, reduce }) {
   const step = box.w / per
   const rowH = box.rowH ?? box.h
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={found.length} aria-label={`${found.length} von ${total} gefunden`}
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={found.length} aria-label={tr(`${found.length} von ${total} gefunden`, `${found.length} of ${total} found`)}
       style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h }}>
       {Array.from({ length: rows }, (_, r) => {
         const n = Math.min(per, total - r * per)
@@ -132,7 +133,7 @@ export function Bunting({ w }) {
 /** The light joker: once a room the whole room lights up for a moment. */
 export function Joker({ used, onClick, x, y, size }) {
   return (
-    <motion.button type="button" onClick={used ? undefined : onClick} aria-label="Licht-Tipp" aria-disabled={used}
+    <motion.button type="button" onClick={used ? undefined : onClick} aria-label={tr('Licht-Tipp', 'Light bulb hint')} aria-disabled={used}
       whileTap={used ? undefined : { scale: 0.88 }}
       style={{
         ...pxButton('gold'), position: 'absolute', left: x, top: y, width: size, height: size, padding: 0, borderRadius: '50%',

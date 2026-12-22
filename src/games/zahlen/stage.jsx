@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { afterNarration } from '../../narrator.js'
 import { usePaused } from '../../lib/pause.js'
+import { tr } from '../../lib/lang.js'
 import { sfx } from '../../sfx.js'
 import { Critter, useBursts } from '../../components/play/index.js'
 
@@ -96,7 +97,7 @@ const round = (size, bg) => ({
  */
 export function DoneButton({ onClick, disabled, size = 84 }) {
   return (
-    <motion.button type="button" onClick={disabled ? undefined : onClick} aria-label="Fertig" aria-disabled={!!disabled}
+    <motion.button type="button" onClick={disabled ? undefined : onClick} aria-label={tr('Fertig', 'Done')} aria-disabled={!!disabled}
       animate={{ opacity: disabled ? 0.45 : 1, scale: disabled ? 0.92 : 1 }}
       whileTap={disabled ? undefined : { scale: 0.85 }}
       style={{ ...round(size, '#5cc45a'), cursor: disabled ? 'default' : 'pointer' }}>

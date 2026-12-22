@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import Confetti from '../../components/Confetti.jsx'
 import { Art } from '../../components/play/index.js'
 import { PxIcon } from '../../components/PixelUI.jsx'
+import { tr } from '../../lib/lang.js'
 import KeepButtons from './KeepButtons.jsx'
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -146,7 +147,7 @@ export default function FinishWall({ picture, png, linesSrc, from, sheet, stamps
         </svg>
       </motion.div>
       <div ref={picRef} style={{ position: 'absolute', left: px, top: py, width: pw, height: ph, transformOrigin: '0 0' }}>
-        <img src={picture} alt="Dein Bild" style={{ width: '100%', height: '100%', display: 'block', background: '#fff' }} />
+        <img src={picture} alt={tr('Dein Bild', 'Your picture')} style={{ width: '100%', height: '100%', display: 'block', background: '#fff' }} />
         {/* the stamps come alive */}
         {party && stamps.map((st, i) => (
           <motion.div key={i} animate={still ? undefined : ALIVE[st.e] ?? { y: [0, -10, 0] }}
@@ -185,7 +186,7 @@ export default function FinishWall({ picture, png, linesSrc, from, sheet, stamps
 
       {/* on: a big green arrow on the floor, once the party is under way */}
       {onDone && (
-        <motion.button type="button" className="px-btn px-btn--green" aria-label="Weiter" onClick={onDone}
+        <motion.button type="button" className="px-btn px-btn--green" aria-label={tr('Weiter', 'Next')} onClick={onDone}
           initial={still ? false : { scale: 0, opacity: 0 }} animate={still ? { opacity: 1 } : { scale: [0, 1.15, 1, 1.08, 1], opacity: 1 }}
           transition={{ delay: 1.6, duration: 0.9 }}
           style={{ position: 'absolute', left: wide ? 16 : 12, bottom: Math.max(10, floor * 0.25), zIndex: 3,

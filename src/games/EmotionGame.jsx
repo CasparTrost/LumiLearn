@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { sfx } from '../sfx.js'
+import { tr } from '../lib/lang.js'
+import { feelingName, named } from '../lib/en/names.js'
 import { lockPreviews, narrate, afterNarration, leaveGame } from '../narrator.js'
 import { feelingWord } from '../lib/words.js'
 import { LINES, line } from '../lib/lumiLines.js'
@@ -138,6 +140,7 @@ export default function EmotionGame({ level = 1, onComplete }) {
   // tap and the deal before, so the next deal puts everyone somewhere new)
   const g = useRef({ now: 0, slots: [], caught: 0, misses: 0, dealMisses: 0, missSeq: 0, streak: 0, clean: 0, faceUntil: 0, faceUp: true,
     lastAt: null, lastAnimal: null, prev: null }).current
+  // i18n-ok: an id, shown and said through feelingName()
   const target = phase === 'finale' ? 'Glücklich' : rounds[roundIdx]
 
   const rootRef = useRef(null)
@@ -224,7 +227,7 @@ export default function EmotionGame({ level = 1, onComplete }) {
     setPhase('finale')
     setFaceUp(true)
     show(Array.from({ length: cfg.windows }, (_, i) => ({
-      // the sign shows "Glücklich" now, so that is what every face shows
+      // the sign shows "Glücklich" now, so that is what every face shows (i18n-ok: an id)
       id: `party-${i}`, animal: animals[i % animals.length], feeling: 'Glücklich', variant: i % 2, state: 'up', wave: true,
     })))
     lightUp(4200)
@@ -392,7 +395,7 @@ function Host({ box, wide, cfg, target, faceUp, pulse, roundIdx, stars, lumi, si
   const lumiSize = wide ? clamp(Math.min(w * 0.6, h - board - meterH - 26), 70, 170) : clamp(Math.min(h * 0.74, w - board - meterW - 22), 64, 130)
 
   const meter = (
-    <div role="img" aria-label={`${stars} von ${need} Sternen`} data-stars={stars}
+    <div role="img" aria-label={tr(`${stars} von ${need} Sternen`, `${stars} of ${need} stars`)} data-stars={stars}
       style={{ width: meterW, height: meterH, padding: 4, display: 'grid', gridTemplateColumns: `repeat(${cols}, ${star + 4}px)`, placeContent: 'center',
         background: '#e3a462', border: `3px solid ${INK}`, borderRadius: 12, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.14), 0 4px 0 rgba(42,27,61,0.3)', flexShrink: 0 }}>
       {Array.from({ length: need }, (_, i) => (
@@ -415,7 +418,7 @@ function Host({ box, wide, cfg, target, faceUp, pulse, roundIdx, stars, lumi, si
 
   const sign = (
     <motion.button type="button" ref={signRef} onClick={onSign} whileTap={{ scale: 0.94 }}
-      aria-label={`${target}. Noch einmal hören`} data-face={faceUp ? 1 : 0}
+      aria-label={tr(`${target}. Noch einmal hören`, `${feelingName(target)}. Hear it again`)} data-face={faceUp ? 1 : 0}
       style={{ all: 'unset', boxSizing: 'border-box', position: 'relative', zIndex: 2, width: board, height: board, flexShrink: 0, cursor: 'pointer', padding: board * 0.05,
         background: '#c98a52', border: `4px solid ${INK}`, borderRadius: board * 0.12,
         boxShadow: 'inset 0 4px 0 rgba(255,255,255,0.3), inset 0 -6px 0 rgba(0,0,0,0.16), 0 6px 0 rgba(42,27,61,0.35)' }}>
@@ -497,7 +500,7 @@ function House({ box, fit: f, cfg, slots, target, phase, lit, helping, hinted, c
           pointerEvents: phase === 'finale' ? undefined : 'none' }}
           animate={catDance.n && !reduce ? { rotate: [0, -12, 12, -12, 12, 0], y: [0, -f.cat * 0.14, 0, -f.cat * 0.14, 0, 0] } : {}}
           transition={{ duration: 0.8, repeat: catDance.long ? 3 : 1 }}>
-          <Critter art="🐱" size={f.cat} label={phase === 'finale' ? 'Katze auf dem Dach' : undefined} shadow={false} />
+          <Critter art="🐱" size={f.cat} label={phase === 'finale' ? tr('Katze auf dem Dach', 'Cat on the roof') : undefined} shadow={false} />
         </motion.div>
         <svg width={roofW} height={f.roofH} viewBox={`0 0 ${roofW} ${f.roofH}`} aria-hidden="true" style={{ display: 'block', overflow: 'visible', position: 'relative', zIndex: 2, marginBottom: -4 }}>
           <defs>
@@ -539,7 +542,7 @@ function Door({ w, h }) {
   const dw = Math.min(w * 0.56, h * 0.5)
   return (
     <div style={{ width: w, height: h, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-      <motion.button type="button" aria-label="Tür" whileTap={{ scale: 0.95 }} onClick={() => sfx.drum()}
+      <motion.button type="button" aria-label={named('Tür')} whileTap={{ scale: 0.95 }} onClick={() => sfx.drum()}
         style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'relative', width: dw, height: Math.max(64, h * 0.82), marginBottom: -7,
           background: '#b3723f', border: `4px solid ${INK}`, borderBottom: 'none', borderRadius: `${dw / 2}px ${dw / 2}px 0 0`, boxShadow: 'inset 0 6px 0 rgba(255,255,255,0.22), inset -6px 0 0 rgba(0,0,0,0.12)' }}>
         <span aria-hidden="true" style={{ position: 'absolute', right: '16%', top: '56%', width: 12, height: 12, borderRadius: '50%', background: '#ffcf4a', border: `3px solid ${INK}` }} />
@@ -569,7 +572,7 @@ function Window({ i, c, w, h, target, phase, lit, helping, hint, onTap, reduce, 
     <div style={{ width: w, height: h, padding: 3, position: 'relative', zIndex: party ? z : undefined }}>
       <motion.button type="button" ref={ref} whileTap={up ? { scale: 0.93 } : undefined}
         onClick={() => onTap(i, ref.current)} disabled={!live} tabIndex={up ? 0 : -1}
-        aria-label={up ? `${CAST[c.animal].name}, ${c.feeling}` : 'Leeres Fenster'}
+        aria-label={up ? `${CAST[c.animal].name}, ${feelingName(c.feeling)}` : tr('Leeres Fenster', 'Empty window')}
         data-window={i} data-feel={up ? slug(c.feeling) : undefined} data-right={right ? 1 : undefined} data-hint={right && hint ? 1 : undefined}
         style={{ all: 'unset', boxSizing: 'border-box', display: 'block', position: 'relative', width: '100%', height: '100%', cursor: up ? 'pointer' : 'default',
           padding: 3, background: '#fffdf7', border: `3px solid ${INK}`, borderRadius: 13,

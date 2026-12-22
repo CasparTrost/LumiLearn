@@ -35,20 +35,22 @@ import DRACHE_POSES from './shapes/drache-poses.js'
 import DRACHE_FIT from './shapes/drache-fit.js'
 import ROBOTER_POSES from './shapes/roboter-poses.js'
 import ROBOTER_FIT from './shapes/roboter-fit.js'
+import { tr } from './lang.js'
+import { named } from './en/names.js'
 
 export const SHAPE_SIZE = 512
 export const CHICK = 'chick'
 
 export const SHAPES = [
   // the chick's anchors are POSES in lib/wardrobe.js
-  { id: CHICK, name: 'Küken' },
+  { id: CHICK, name: named('Küken') },
   // `poses`: anchors and polygons per pose for the clothes (shapes/<id>-poses.js,
   // in the 384 units of lib/wardrobe.js POSES), `fit`: corrections per thing
   // (shapes/<id>-fit.js). Each shape's data lives in its own two files.
-  { id: 'dino', name: 'Dino', poses: DINO_POSES, fit: DINO_FIT },
-  { id: 'einhorn', name: 'Einhorn', poses: EINHORN_POSES, fit: EINHORN_FIT },
-  { id: 'drache', name: 'Drache', poses: DRACHE_POSES, fit: DRACHE_FIT },
-  { id: 'roboter', name: 'Roboter', poses: ROBOTER_POSES, fit: ROBOTER_FIT },
+  { id: 'dino', name: tr('Dino', 'Dino'), poses: DINO_POSES, fit: DINO_FIT },
+  { id: 'einhorn', name: named('Einhorn'), poses: EINHORN_POSES, fit: EINHORN_FIT },
+  { id: 'drache', name: named('Drache'), poses: DRACHE_POSES, fit: DRACHE_FIT },
+  { id: 'roboter', name: named('Roboter'), poses: ROBOTER_POSES, fit: ROBOTER_FIT },
 ]
 export const SHAPE_IDS = SHAPES.map(s => s.id)
 export const SHAPE_BY_ID = Object.fromEntries(SHAPES.map(s => [s.id, s]))

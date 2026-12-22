@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { sfx } from '../../sfx.js'
+import { tr } from '../../lib/lang.js'
 import { Art } from '../../components/play/index.js'
 import { reduceMotion } from './useRounds.js'
 import './angeln.css'
@@ -230,7 +231,7 @@ export function FrogUnit({ u, L, i, color, state, hover, pile, landed, nope, cho
         )
       })}
       {/* the frog: tap it to hear its sound */}
-      <button type="button" aria-label={`Frosch ${L}`} onClick={tapFrog}
+      <button type="button" aria-label={tr(`Frosch ${L}`, `Frog ${L}`)} onClick={tapFrog}
         style={{ all: 'unset', position: 'absolute', left: (u.uw - Math.max(64, u.f)) / 2, top: frogTop - 4, width: Math.max(64, u.f), height: Math.max(64, u.f * 0.86),
           cursor: 'pointer', zIndex: 2, WebkitTapHighlightColor: 'transparent', display: 'flex', justifyContent: 'center' }}>
         <motion.div
@@ -264,11 +265,12 @@ export function FrogUnit({ u, L, i, color, state, hover, pile, landed, nope, cho
       </AnimatePresence>
       {/* Zzz */}
       {react === 'sleepy' && !still && (
+        // i18n-ok: the same in both languages
         <motion.div key={`z${landed}`} aria-hidden="true" initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 1, 0], y: -30 }} transition={{ duration: 2, delay: 0.5 }}
           style={{ position: 'absolute', top: 0, right: 0, zIndex: 4, pointerEvents: 'none', fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, color: '#2f7fd8' }}>Zzz</motion.div>
       )}
       {/* the bucket: the catch goes in here */}
-      <button type="button" ref={bucketRef} aria-label={`Eimer ${L}`} data-bucket={L} onClick={() => onBucket(L)}
+      <button type="button" ref={bucketRef} aria-label={tr(`Eimer ${L}`, `Bucket ${L}`)} data-bucket={L} onClick={() => onBucket(L)}
         style={{ all: 'unset', position: 'absolute', left: (u.uw - u.bw) / 2, top: bucketTop, width: u.bw, height: u.bh, cursor: 'pointer', zIndex: 1, WebkitTapHighlightColor: 'transparent' }}>
         <motion.div animate={hover && !still ? { scale: 1.08 } : { scale: 1 }} transition={spring} style={{ width: '100%', height: '100%' }}>
           <svg viewBox="0 0 100 78" width={u.bw} height={u.bh} style={{ display: 'block', overflow: 'visible', opacity: dim ? 0.55 : 1 }} aria-hidden="true">

@@ -171,7 +171,7 @@ export function planLevel(level, rng = Math.random) {
   })
   if (cfg.rubbish) {
     const ti = targets.length
-    targets.push({ key: 'muell', kind: 'bin', label: 'Müll', tint: TINT.grey, sign: [], signScale: 1, need: cfg.rubbish, look: 0 })
+    targets.push({ key: 'muell', kind: 'bin', label: tr('Müll', 'Trash'), tint: TINT.grey, sign: [], signScale: 1, need: cfg.rubbish, look: 0 })
     shuffle(RUBBISH, rng).slice(0, cfg.rubbish).forEach(([art, name]) => things.push({ art, name, to: ti, rubbish: true, size: 1 }))
   }
   // Mixed, but the first two things are for two different monsters and are

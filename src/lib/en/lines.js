@@ -160,8 +160,8 @@ const SENTENCES = {
   'detektiv/geburtstag': "It's the bunny's birthday today.", 'detektiv/busch': 'Something is rustling in the bush next to the fox.',
   'detektiv/wie-fuehlt': 'How does the animal feel?', 'detektiv/was-tut-gut': 'What would help now?',
   'detektiv/hilfe-arm': 'Give a hug.', 'detektiv/hilfe-teilen': 'Share.', 'detektiv/hilfe-bauen': 'Build it again together.', 'detektiv/hilfe-licht': 'Turn on the light.',
-  'detektiv/hilfe-spielen': 'Play together.', 'detektiv/hilfe-mitfreuen': 'Be happy together.', 'detektiv/hilfe-klatschen': 'Clap.', 'detektiv/hilfe-zudecken': 'Tuck in.',
-  'detektiv/hilfe-nachschauen': 'Go and look together.', 'detektiv/hilfe-aufwischen': 'Wipe it up together.', 'detektiv/hilfe-auslachen': 'Laugh at him.',
+  'detektiv/hilfe-spielen': 'Play together.', 'detektiv/hilfe-mitfreuen': 'Be happy together.', 'detektiv/hilfe-klatschen': 'Clap.', 'detektiv/hilfe-zudecken': 'Tuck them in.',
+  'detektiv/hilfe-nachschauen': 'Go and look together.', 'detektiv/hilfe-aufwischen': 'Wipe it up together.', 'detektiv/hilfe-auslachen': 'Laugh at them.',
   'detektiv/hilfe-weggehen': 'Walk away.', 'detektiv/hilfe-schimpfen': 'Yell.',
   // sorting
   'fliessband/schilder': 'Look at the signs!', 'fliessband/tonne': 'Trash goes in the trash can!', 'fliessband/korb': 'Into the right basket!',
@@ -191,6 +191,16 @@ const SENTENCES = {
   'wippe/gerade': 'Make both sides weigh the same!', 'wippe/tauschen': 'The heavy one belongs further up. Swap the two!',
   'lumistag/stell-die-uhr': 'Set the clock like the one on the card.', 'lumistag/haken': 'Set the clock. Then press the check mark.', 'lumistag/welche-zeit': 'What time is it? Tap the time.',
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`lumistag/uhr-${i + 1}`, `${cap(NUMBERS[i + 1])} o'clock.`])),
+  // syllable hop, letter forest, memory match (their sentences share the folder of the words)
+  'woerter/frosch-huepfen': 'One hop for every syllable!', 'woerter/frosch-bauen': 'Tap the syllables in order.', 'woerter/frosch-allein': 'Now you hop the syllables on your own.',
+  'woerter/zauberkessel': 'Tolubi wants to do magic! Tap the letters, and they fly into the pot.',
+  'woerter/buchstabenwald-fallen': 'The letters are falling from the trees! Tap them before they reach the ground.',
+  'woerter/rabe-duell': "Oh no, the raven took it! Tap the letters, and he'll drop it.",
+  'woerter/tierparty': 'Find two cards that match!', 'woerter/memo-gegen-lumi': "Let's play against each other! Remember the cards. I'll keep my eyes closed.",
+  'woerter/memo-ich-bin-dran': "Now it's my turn!", 'woerter/memo-du-bist-dran': "It's your turn!",
+  'woerter/memo-zauberblick': 'The magic card! Look quickly!', 'woerter/memo-zauberblick-lumi': 'Oh, the magic card! Now I get to look.',
+  'woerter/memo-du-gewinnst': 'You have more pairs. You won!', 'woerter/memo-lumi-gewinnt': 'Yay, this time I have more! You played really well.',
+  'woerter/memo-gleich-viele': 'The same number! We both won!',
   // art studio
   'atelier/los': 'Pick a color and start painting!', 'atelier/eimer': 'The paint bucket. Tap a space.', 'atelier/regenbogen': 'The rainbow brush! It paints in every color.',
   'atelier/glitzer': 'Glitter! It sparkles.', 'atelier/an-der-wand': 'Your picture is on the wall now!', 'atelier/wegwischen': 'Wipe it all away?',

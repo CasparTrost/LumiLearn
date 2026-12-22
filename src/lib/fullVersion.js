@@ -38,6 +38,7 @@
  * that purchase's code whether the paywall is on or not.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
+import { tr } from './lang.js'
 
 /**
  * A device can turn the paywall on for itself (the smoke test does, against
@@ -148,6 +149,7 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
     return { ok: true, fullVersion: { key: TEST_CODE, instanceId: null, activatedAt: new Date(now).toISOString(), lastCheck: now, lastTry: now, test: true } }
   }
   if (!online) return { ok: false, reason: 'offline' }
+  // i18n-ok: the device's name on the licence server, never shown
   const { status, data } = await post('activate', { license_key: key, instance_name: 'Tolubi (Web)' }, { fetchImpl, config })
   if (!status) return { ok: false, reason: 'network' }
   if (status === 429 || status >= 500 || !data) return { ok: false, reason: 'server' }
@@ -315,23 +317,33 @@ export async function completeCheckout(sessionId, { fetchImpl, now = Date.now(),
 }
 
 /** What the parents read when they come back from the checkout. Every failure says where the code is. */
-export const CHECKOUT_DONE_TEXT = 'Danke! Alle Spiele sind jetzt auf diesem Gerät offen. Den Code für weitere Geräte bekommst du per E-Mail.'
-const BY_MAIL = ' Der Code kommt auch per E-Mail: im Elternbereich unter „Vollversion“ bei „Code eingeben“ eintragen.'
+export const CHECKOUT_DONE_TEXT = tr('Danke! Alle Spiele sind jetzt auf diesem Gerät offen. Den Code für weitere Geräte bekommst du per E-Mail.',
+  'Thank you! All games are now open on this device. You will get the code for other devices by email.')
+const BY_MAIL = tr(' Der Code kommt auch per E-Mail: im Elternbereich unter „Vollversion“ bei „Code eingeben“ eintragen.',
+  ' The code also comes by email. In the parent area, tap “See the full version” and enter the code there.')
 export const CHECKOUT_FAIL_TEXT = {
-  pending: 'Die Zahlung ist bei uns noch nicht angekommen. Das kann einen Moment dauern, bei manchen Zahlungsarten auch ein paar Tage.' + BY_MAIL,
-  limit: 'Der Code ist schon auf zu vielen Geräten aktiv und konnte hier nicht freigeschaltet werden.' + BY_MAIL,
-  offline: 'Das Gerät ist gerade ohne Internet, deshalb konnte es nicht gleich freigeschaltet werden.' + BY_MAIL,
-  other: 'Das Freischalten hat gerade nicht von selbst geklappt.' + BY_MAIL,
+  pending: tr('Die Zahlung ist bei uns noch nicht angekommen. Das kann einen Moment dauern, bei manchen Zahlungsarten auch ein paar Tage.',
+    'We have not received the payment yet. This can take a moment, or a few days with some payment methods.') + BY_MAIL,
+  limit: tr('Der Code ist schon auf zu vielen Geräten aktiv und konnte hier nicht freigeschaltet werden.',
+    'The code is already active on too many devices, so it did not work here.') + BY_MAIL,
+  offline: tr('Das Gerät ist gerade ohne Internet, deshalb konnte es nicht gleich freigeschaltet werden.',
+    'This device is offline right now, so the games could not be unlocked right away.') + BY_MAIL,
+  other: tr('Das Freischalten hat gerade nicht von selbst geklappt.', 'The games could not be unlocked automatically this time.') + BY_MAIL,
 }
 export const checkoutFailText = reason => CHECKOUT_FAIL_TEXT[reason] ?? CHECKOUT_FAIL_TEXT.other
 
 /** What the parent area says when a code was not taken. */
 export const REASON_TEXT = {
-  empty: 'Bitte den Code aus der Kauf-E-Mail eingeben.',
-  offline: 'Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
-  network: 'Der Code konnte gerade nicht geprüft werden (keine Verbindung). Bitte später noch einmal versuchen.',
-  server: 'Der Code konnte gerade nicht geprüft werden. Bitte in ein paar Minuten noch einmal versuchen.',
-  invalid: 'Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
-  limit: 'Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
-  product: 'Dieser Code gehört nicht zur Tolubi-Vollversion.',
+  empty: tr('Bitte den Code aus der Kauf-E-Mail eingeben.', 'Please enter the code from your purchase.'),
+  offline: tr('Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
+    'To unlock the games, this device needs the internet once. After that, everything works without it.'),
+  network: tr('Der Code konnte gerade nicht geprüft werden (keine Verbindung). Bitte später noch einmal versuchen.',
+    'The code could not be checked right now (no connection). Please try again later.'),
+  server: tr('Der Code konnte gerade nicht geprüft werden. Bitte in ein paar Minuten noch einmal versuchen.',
+    'The code could not be checked right now. Please try again in a few minutes.'),
+  invalid: tr('Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
+    'This code is not valid. Please check that it is complete and has no typos.'),
+  limit: tr('Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
+    'This code is already active on too many devices. Choose “Remove code from this device” on an old device, then it will work here.'),
+  product: tr('Dieser Code gehört nicht zur Tolubi-Vollversion.', 'This code is not for the full version of Tolubi.'),
 }

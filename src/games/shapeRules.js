@@ -4,6 +4,8 @@
 // The standard: a tap a child could defend to a teacher is never a miss,
 // and a thing that is asked as a circle looks like a circle as it is drawn.
 
+import { tr } from '../lib/lang.js'
+
 export const SHAPE_IDS = ['circle', 'square', 'triangle', 'rectangle', 'oval', 'rhombus', 'star', 'heart']
 
 // A square is a rectangle, and a rhombus (four equal sides) too; a circle
@@ -31,27 +33,27 @@ export const defensible = (tapped, asked) => tapped === asked || (ALSO[tapped]?.
 // circle's outline is as high as wide and a rectangle's is not.
 export const OBJECTS = {
   circle: [
-    ['🕐', 'die Uhr',            [4, 4, 92, 92]],
-    ['🍪', 'der Keks',           [4, 5, 92, 90]],
-    ['🌕', 'der Vollmond',       [4, 4, 92, 92]],
-    ['⚽', 'der Ball',           [4, 4, 92, 91]],
+    ['🕐', tr('die Uhr', 'the clock'),            [4, 4, 92, 92]],
+    ['🍪', tr('der Keks', 'the cookie'),           [4, 5, 92, 90]],
+    ['🌕', tr('der Vollmond', 'the full moon'),       [4, 4, 92, 92]],
+    ['⚽', tr('der Ball', 'the ball'),           [4, 4, 92, 91]],
   ],
   square: [
-    ['🪟', 'das Fenster',        [7, 3, 86, 87]],
+    ['🪟', tr('das Fenster', 'the window'),        [7, 3, 86, 87]],
   ],
   triangle: [
-    ['🍕', 'das Pizzastück',     [[6, 92], [44, 6], [97, 47]]],
-    ['⚠️', 'das Warnschild',     [[50, 8], [97, 91], [3, 91]]],
-    ['📐', 'das Zeichendreieck', [[4, 3], [96, 96], [4, 96]]],
+    ['🍕', tr('das Pizzastück', 'the slice of pizza'),     [[6, 92], [44, 6], [97, 47]]],
+    ['⚠️', tr('das Warnschild', 'the warning sign'),     [[50, 8], [97, 91], [3, 91]]],
+    ['📐', tr('das Zeichendreieck', 'the triangle ruler'), [[4, 3], [96, 96], [4, 96]]],
   ],
   rectangle: [
-    ['🚪', 'die Tür',            [21, 4, 58, 92]],
-    ['📱', 'das Handy',          [25, 4, 49, 92]],
-    ['💌', 'der Brief',          [3, 18, 93, 64]],
+    ['🚪', tr('die Tür', 'the door'),            [21, 4, 58, 92]],
+    ['📱', tr('das Handy', 'the phone'),          [25, 4, 49, 92]],
+    ['💌', tr('der Brief', 'the envelope'),          [3, 18, 93, 64]],
   ],
   oval: [
-    ['🥚', 'das Ei',             [13, 4, 73, 92]],
-    ['🪞', 'der Spiegel',        [21, 4, 58, 72]],
+    ['🥚', tr('das Ei', 'the egg'),             [13, 4, 73, 92]],
+    ['🪞', tr('der Spiegel', 'the mirror'),        [21, 4, 58, 72]],
   ],
 }
 

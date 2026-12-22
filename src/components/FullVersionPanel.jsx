@@ -5,6 +5,7 @@ import { WORLDS, MODULES } from '../modules.js'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
 import { hasFullVersion, isFree, activate, deactivate, paywallOn, checkoutUrlWithConsent, REASON_TEXT, TEST_CODE } from '../lib/fullVersion.js'
 import { openLegal } from './LegalView.jsx'
+import { EN, tr } from '../lib/lang.js'
 
 /**
  * "Vollversion" in the parent area (only there: behind the parent gate).
@@ -18,6 +19,10 @@ import { openLegal } from './LegalView.jsx'
  * it costs in all, the terms (public/agb.html, with the
  * Widerrufsbelehrung), the button, and where the binding order is placed
  * (on Stripe's page, not here).
+ *
+ * The English app sells nothing here (lib/fullVersionConfig.js priceEn): no
+ * consent box and no Stripe, only where the full version is sold (the
+ * Android app) and the field for its code.
  */
 
 // Ausdrückliche Zustimmung zum Beginn vor Ablauf der Widerrufsfrist und
@@ -25,6 +30,7 @@ import { openLegal } from './LegalView.jsx'
 // Inhalten: § 356 Abs. 6 Nr. 2 Buchst. b und c BGB (Zählung seit 19.06.2026).
 // Der Wortlaut ist Fassung 1 („wz1“ in lib/fullVersion.js, CONSENT_VERSION):
 // wer ihn ändert, zählt dort weiter.
+// i18n-ok: only the German app sells here, the English one never shows this
 export const WAIVER_TEXT =
   'Ich stimme ausdrücklich zu, dass ihr vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags beginnt ' +
   '(sofortige Freischaltung). Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung mein ' +
@@ -38,7 +44,7 @@ const INPUT = {
 }
 const longDate = iso => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('de-DE', { day:'numeric', month:'long', year:'numeric' })
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(tr('de-DE', 'en-US'), { day:'numeric', month:'long', year:'numeric' })
 }
 
 const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
@@ -59,18 +65,19 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
     if (!r.ok) { setError(REASON_TEXT[r.reason] ?? REASON_TEXT.invalid); return }
     dispatch({ type: 'FULL_VERSION_SET', payload: r.fullVersion })
     setCode('')
-    onToast?.('Vollversion freigeschaltet')
+    onToast?.(tr('Vollversion freigeschaltet', 'Full version unlocked'))
   }
 
   const remove = () => onConfirm?.({
-    title: 'Code auf diesem Gerät entfernen?',
-    text: 'Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
-    yesLabel: 'Entfernen',
+    title: tr('Code auf diesem Gerät entfernen?', 'Remove code from this device?'),
+    text: tr('Danach sind auf diesem Gerät wieder nur die fünf freien Spiele offen. Spielstände, Sterne und Tolubis Sachen bleiben. Mit dem Code aus der Kauf-E-Mail lässt sich die Vollversion hier oder auf einem anderen Gerät wieder freischalten.',
+      'After that, only the five free games are open on this device. Progress, stars, and Tolubi’s things stay. With the code from your purchase you can unlock the full version again, here or on another device.'),
+    yesLabel: tr('Entfernen', 'Remove'),
     onYes: async () => {
       // frees this device's activation (best effort: offline it goes here all the same)
       await deactivate(fv).catch(() => false)
       dispatch({ type: 'FULL_VERSION_REMOVE' })
-      onToast?.('Code entfernt')
+      onToast?.(tr('Code entfernt', 'Code removed'))
     },
   })
 
@@ -83,7 +90,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
   return (
     <div ref={ref} id="vollversion" data-full-version={full ? 'on' : 'off'} className="px-panel" style={{ padding:'16px 14px', marginBottom:14, scrollMarginTop:16 }}>
-      <div style={H2}>⭐ {full ? 'Vollversion' : `Alle ${MODULES.length} Spiele freischalten`}</div>
+      <div style={H2}>⭐ {full ? tr('Vollversion', 'Full version') : tr(`Alle ${MODULES.length} Spiele freischalten`, `Unlock all ${MODULES.length} games`)}</div>
 
       {full ? (
         <>
@@ -92,34 +99,52 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               <PxIcon name="check" size={14} color="var(--px-ink)" />
             </span>
             <span style={{ fontFamily:'var(--font-heading)', fontSize:17, fontWeight:700, color:'var(--px-ink)' }}>
-              Vollversion aktiv seit {longDate(fv.activatedAt)}{fv.test ? ' (Test-Code)' : ''}
+              {tr('Vollversion aktiv seit', 'Full version active since')} {longDate(fv.activatedAt)}{fv.test ? tr(' (Test-Code)', ' (test code)') : ''}
             </span>
           </div>
           <div style={{ ...SMALL, marginBottom:10 }}>
-            Alle {MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet.
-            Auf einem neuen Gerät hier den Code aus der Kauf-E-Mail eingeben. Eine Sicherung enthält den Code nicht.
+            {tr(`Alle ${MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet. ` +
+              'Auf einem neuen Gerät hier den Code aus der Kauf-E-Mail eingeben. Eine Sicherung enthält den Code nicht.',
+              `All ${MODULES.length} games are open for every child on this device, even without the internet. ` +
+              'On a new device, enter the code from your purchase here. A backup does not contain the code.')}
           </div>
-          <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>Code auf diesem Gerät entfernen</button>
+          <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>{tr('Code auf diesem Gerät entfernen', 'Remove code from this device')}</button>
         </>
       ) : (
         <>
           {fv?.revokedAt && (
             <div role="status" style={{ ...SMALL, color:'var(--px-ink)', padding:'8px 10px', borderRadius:8, border:'2px solid var(--px-ink)', background:'#ffe3c2', marginBottom:10 }}>
-              Der Code der Vollversion gilt nicht mehr (zum Beispiel nach einer Erstattung). Die fünf freien Spiele bleiben offen.
+              {tr('Der Code der Vollversion gilt nicht mehr (zum Beispiel nach einer Erstattung). Die fünf freien Spiele bleiben offen.',
+                'The code for the full version is no longer valid (for example after a refund). The five free games stay open.')}
             </div>
           )}
           <div style={{ ...SMALL, marginBottom:10 }}>
-            Fünf Spiele sind frei, eins aus jeder Welt. Die Vollversion öffnet alle {MODULES.length} Spiele für alle Kinder auf diesem Gerät.
-            Spielstände, Sterne und Tolubis Sachen bleiben dabei, wie sie sind.
+            {tr(`Fünf Spiele sind frei, eins aus jeder Welt. Die Vollversion öffnet alle ${MODULES.length} Spiele für alle Kinder auf diesem Gerät. ` +
+              'Spielstände, Sterne und Tolubis Sachen bleiben dabei, wie sie sind.',
+              `Five games are free, one from each world. The full version opens all ${MODULES.length} games for every child on the device. ` +
+              'Progress, stars, and Tolubi’s things stay as they are.')}
           </div>
 
           {/* the price, plainly */}
           <div style={{ display:'flex', alignItems:'baseline', flexWrap:'wrap', gap:'4px 12px', padding:'10px 12px', borderRadius:10, border:'3px solid var(--px-ink)', background:'var(--px-parch-light)', marginBottom:12 }}>
-            <span style={{ fontFamily:'var(--font-heading)', fontSize:26, fontWeight:700, color:'var(--px-ink)' }}>{FULL_VERSION_CONFIG.price} einmalig</span>
-            <span style={{ ...SMALL, color:'var(--px-ink)' }}>inkl. MwSt., kein Abo</span>
+            <span style={{ fontFamily:'var(--font-heading)', fontSize:26, fontWeight:700, color:'var(--px-ink)' }}>{tr(`${FULL_VERSION_CONFIG.price} einmalig`, FULL_VERSION_CONFIG.priceEn)}</span>
+            <span style={{ ...SMALL, color:'var(--px-ink)' }}>{tr('inkl. MwSt., kein Abo', 'one-time purchase, no subscription')}</span>
           </div>
 
-          {shopOpen ? (
+          {EN ? (
+            // not sold on the web in English: the Android app, whose code opens the games here too
+            <div data-play-shop style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:14 }}>
+              <div style={{ ...SMALL, color:'var(--px-ink)' }}>
+                The full version is a one-time purchase in the Tolubi app for Android. After the purchase, the app shows you a code
+                in its parent area. Enter it below to open all games on this device too.
+              </div>
+              <a className="px-btn px-btn--gold px-btn--md" href={FULL_VERSION_CONFIG.playStoreUrlEn} target="_blank" rel="noopener noreferrer"
+                style={{ alignSelf:'flex-start', textDecoration:'none' }}>
+                Get it on Google Play
+              </a>
+              <div style={SMALL}>Google Play may show the price in your own currency.</div>
+            </div>
+          ) : shopOpen ? (
             <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:14 }}>
               <label style={{ display:'flex', gap:10, alignItems:'flex-start', cursor:'pointer' }}>
                 <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
@@ -154,8 +179,8 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
           {/* what it holds: every game, by world; the free ones marked */}
           <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:12 }}>
             <div style={{ ...SMALL, display:'flex', flexWrap:'wrap', gap:'2px 14px' }}>
-              <span><PxIcon name="check" size={11} color="var(--px-ink)" /> schon frei</span>
-              <span><PxIcon name="lock" size={11} color="var(--px-ink)" /> mit der Vollversion</span>
+              <span><PxIcon name="check" size={11} color="var(--px-ink)" /> {tr('schon frei', 'free')}</span>
+              <span><PxIcon name="lock" size={11} color="var(--px-ink)" /> {tr('mit der Vollversion', 'with the full version')}</span>
             </div>
             {WORLDS.map(w => (
               <div key={w.id}>
@@ -177,20 +202,21 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
 
           {/* the code from the order mail */}
           <form onSubmit={e => { e.preventDefault(); unlock() }} style={{ display:'flex', flexDirection:'column', gap:6 }}>
-            <label htmlFor="fv-code" style={{ fontFamily:'var(--font-heading)', fontSize:16, fontWeight:700, color:'var(--px-ink)' }}>Code eingeben</label>
+            <label htmlFor="fv-code" style={{ fontFamily:'var(--font-heading)', fontSize:16, fontWeight:700, color:'var(--px-ink)' }}>{tr('Code eingeben', 'Enter code')}</label>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
               <input id="fv-code" type="text" value={code} onChange={e => { setCode(e.target.value); setError('') }}
                 autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
-                placeholder="Code aus der Kauf-E-Mail" aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
+                placeholder={tr('Code aus der Kauf-E-Mail', 'Code from your purchase')} aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
                 style={{ ...INPUT, flex:'1 1 220px', minWidth:0, fontSize:15, letterSpacing:0.5 }} />
               <button type="submit" className="px-btn px-btn--green px-btn--sm" disabled={busy || !code.trim()} style={{ flex:'0 0 auto' }}>
-                {busy ? 'Wird geprüft …' : 'Freischalten'}
+                {busy ? tr('Wird geprüft …', 'Checking…') : tr('Freischalten', 'Unlock')}
               </button>
             </div>
             {error && <div id="fv-error" role="alert" style={{ ...SMALL, color:'#a02c1f' }}>⚠️ {error}</div>}
             <div style={SMALL}>
-              Zum Freischalten braucht das Gerät einmal Internet; danach geht alles auch offline.
-              {TEST_CODE ? ` Entwicklung: Test-Code ${TEST_CODE}.` : ''}
+              {tr('Zum Freischalten braucht das Gerät einmal Internet; danach geht alles auch offline.',
+                'To unlock the games, this device needs the internet once. After that, everything works offline too.')}
+              {TEST_CODE ? tr(` Entwicklung: Test-Code ${TEST_CODE}.`, ` Development: test code ${TEST_CODE}.`) : ''}
             </div>
           </form>
         </>

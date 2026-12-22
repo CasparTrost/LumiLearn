@@ -8,11 +8,13 @@
  * trying things out always shows something.
  */
 
+// i18n-ok: the colours are ids here; shown and said they go through colorName()
 export const PAINTS = ['rot', 'gelb', 'blau', 'weiß', 'schwarz']
 export const MAX_SQUIRTS = 3
 
 // id → { hex, word } — `word` is what Lumi says (lib/words.js colorWord);
 // colours without a recording are simply not spoken.
+// i18n-ok: ids
 export const COLORS = {
   rot:        { hex: '#f0443a', word: 'rot' },
   gelb:       { hex: '#ffd428', word: 'gelb' },
@@ -46,6 +48,7 @@ export const COLORS = {
 // Paints of a set, always in the order of PAINTS, joined with "+"
 const keyOf = paints => PAINTS.filter(p => paints.includes(p)).join('+')
 
+// i18n-ok: ids
 const MIXES = {
   'rot': 'rot', 'gelb': 'gelb', 'blau': 'blau', 'weiß': 'weiß', 'schwarz': 'schwarz',
   'rot+gelb': 'orange', 'gelb+blau': 'grün', 'rot+blau': 'lila',
@@ -85,11 +88,12 @@ export function isDark(hex) {
 // a colour from the pool; line: the next monster waits in view with its
 // wish, so a child can plan ahead.
 const FIRST3 = ['rot', 'gelb', 'blau']
-const TWO = ['orange', 'grün', 'lila']
-const LIGHT = ['pink', 'hellblau', 'hellgrün']
+const TWO = ['orange', 'grün', 'lila']   // i18n-ok: ids
+const LIGHT = ['pink', 'hellblau', 'hellgrün']   // i18n-ok: ids
 const DARK = ['grau', 'braun', 'dunkelrot', 'dunkelblau']
-const THREE = ['hellgrün', 'braun', 'helllila', 'dunkelgrün']
+const THREE = ['hellgrün', 'braun', 'helllila', 'dunkelgrün']   // i18n-ok: ids
 
+// i18n-ok: ids
 export const LEVELS = [
   { taps: FIRST3, must: FIRST3, pool: FIRST3, n: 5 },
   { taps: PAINTS, must: PAINTS, pool: PAINTS, n: 5 },

@@ -7,11 +7,12 @@ import { LINES, line } from '../lib/lumiLines.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { useMusic } from '../components/MusicControls.jsx'
 import { RoundTrail, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import { pxCard } from './px.js'
 import {
-  EMPTY, instOf, nameOf, countOf, artOf, slotsOf, wantedAt, slotAt, seated, membersOf,
+  EMPTY, instOf, nameOf, groupName, countOf, artOf, slotsOf, wantedAt, slotAt, seated, membersOf,
   bpmOf, cheerBpm, timeline, tryFrom, finaleTune, FINALE_BPM, REST,
 } from './tierband/band.js'
 import { useBand, useVisible, useLater, useSize } from './tierband/useBand.js'
@@ -578,7 +579,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
 
           {/* the stage: the rail with its lamp, the row on its stools */}
           {phase !== 'finale' && (
-            <motion.div key={idx} role="list" aria-label="Die Band"
+            <motion.div key={idx} role="list" aria-label={tr('Die Band', 'The band')}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 18 }}
               animate={{ opacity: phase === 'leave' ? 0 : 1, y: 0 }}
               transition={{ duration: phase === 'leave' ? 0.5 : 0.35, delay: phase === 'leave' ? 0.25 : 0 }}
@@ -634,7 +635,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
                   ? (
                     <div key={i} role="listitem" style={box}>
                       {/* the stool that waits takes the tap and the drop; its hit box is bigger than it looks */}
-                      <button type="button" onClick={tapStool} aria-label="Freier Hocker" data-stool="want" data-want={wanted}
+                      <button type="button" onClick={tapStool} aria-label={tr('Freier Hocker', 'Open stool')} data-stool="want" data-want={wanted}
                         style={{
                           all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'absolute', left: '50%', bottom: -FLOOR, width: Math.max(72, p.w + 8), marginLeft: -Math.max(72, p.w + 8) / 2,
                           height: L.body + L.stool + L.lamp * 0.5 + FLOOR, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: FLOOR,
@@ -644,7 +645,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
                       </button>
                     </div>
                   )
-                  : <div key={i} role="listitem" aria-label={token ? (grow ? `${countOf(q, token)} ${nameOf(q.sym)}` : nameOf(token)) : 'Leerer Hocker'} style={box}>{content}</div>
+                  : <div key={i} role="listitem" aria-label={token ? (grow ? groupName(q.sym, countOf(q, token)) : nameOf(token)) : tr('Leerer Hocker', 'Empty stool')} style={box}>{content}</div>
               })}
             </motion.div>
           )}
@@ -663,7 +664,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
                 transition={{ duration: 0.3, delay: phase === 'enter' ? 0.15 + ci * 0.06 : 0 }}
                 style={{ position: 'absolute', left: c.x, top: c.y, width: c.w, height: c.h }}>
                 <button type="button" ref={el => { cardEls.current[token] = el }}
-                  aria-label={grow ? `${countOf(q, token)} ${nameOf(q.sym)}` : nameOf(token)} aria-pressed={isPicked} disabled={off}
+                  aria-label={grow ? groupName(q.sym, countOf(q, token)) : nameOf(token)} aria-pressed={isPicked} disabled={off}
                   data-card={token} data-right={token === wanted ? 1 : undefined}
                   onPointerDown={e => cardDown(e, token)} onPointerMove={cardMove} onPointerUp={cardUp} onPointerCancel={cardCancel}
                   onClick={e => { if (e.detail === 0) tapCard(token) }}
@@ -700,7 +701,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
 
           {/* the finale: the whole big band plays together */}
           {phase === 'finale' && band2 && (
-            <div role="img" aria-label="Die große Band spielt" style={{ position: 'absolute', left: PAD * 2, right: PAD * 2, top: L.topH + PAD, bottom: PAD * 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div role="img" aria-label={tr('Die große Band spielt', 'The whole band is playing')} style={{ position: 'absolute', left: PAD * 2, right: PAD * 2, top: L.topH + PAD, bottom: PAD * 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 {Array.from({ length: Math.ceil(crowd.length / band2.cols) }, (_, r) => crowd.slice(r * band2.cols, (r + 1) * band2.cols)).map((line, r) => (
                   <div key={r} style={{ position: 'relative', display: 'flex', justifyContent: 'center', height: band2.size, padding: `0 ${band2.size * 0.12}px` }}>
@@ -721,7 +722,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
 
           {/* the app's music is off, so the band is silent: a tap brings the sound back */}
           {muted && phase !== 'finale' && (
-            <button type="button" className="tb-sound" onClick={() => music.setEnabled(true)} aria-label="Musik einschalten"
+            <button type="button" className="tb-sound" onClick={() => music.setEnabled(true)} aria-label={tr('Musik einschalten', 'Turn on the music')}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'absolute', left: L.sound.x, top: L.sound.y, width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <span style={{ width: 52, height: 52, borderRadius: '50%', background: '#fffdf7', border: `3px solid ${INK}`, boxShadow: '0 4px 0 rgba(42,27,61,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">

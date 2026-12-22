@@ -23,7 +23,7 @@ export const wordVoice = w => {
 export const voiced = w => !!wordVoice(w)
 
 // ── The rhyme ──────────────────────────────────────────────────────────────
-const VOWELS = 'aeiouäöüy'
+const VOWELS = 'aeiouäöüy' // i18n-ok: a rule, not a text
 // vowel groups of a word: [start, end) of each run of vowels ("ie", "au", "ei")
 function vowelGroups(w) {
   const low = w.toLowerCase(), out = []

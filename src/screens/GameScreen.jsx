@@ -14,6 +14,7 @@ import { PauseContext } from '../lib/pause.js'
 import { result } from '../lib/score.js'
 import { MODULE_BY_ID } from '../modules.js'
 import { line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 import Scene from '../components/play/Scene.jsx'
 
 const LOADERS = {
@@ -73,7 +74,7 @@ function GameLoadingFallback() {
     }}>
       <PixelLumi size={96} />
       <div style={{ fontFamily:'var(--font-heading)', fontSize:20, fontWeight:700, color:'var(--px-ink)' }}>
-        Spiel wird geladen …
+        {tr('Spiel wird geladen …', 'Loading the game…')}
       </div>
     </div>
   )
@@ -159,7 +160,7 @@ export default function GameScreen() {
         <button
           className="px-btn px-btn--wood px-btn--icon"
           onClick={() => setAskQuit(true)}
-          aria-label="Spiel verlassen"
+          aria-label={tr('Spiel verlassen', 'Leave the game')}
           style={{ flexShrink: 0 }}
         >
           <PxIcon name="back" size={20} color="#fff" />
@@ -172,8 +173,8 @@ export default function GameScreen() {
         <LumiBuddy size={44} />
         {hasLevels(moduleId) && (
           <span className="px-chip" style={{ fontFamily: 'var(--font-heading)', fontSize: 17, flexShrink: 0 }}
-            aria-label={`Level ${level} von ${maxLevel}`}>
-            <span className="hud-hide-sm">Level&nbsp;</span>{level}/{maxLevel}
+            aria-label={tr(`Level ${level} von ${maxLevel}`, `Level ${level} of ${maxLevel}`)}>
+            <span className="hud-hide-sm">{tr('Level', 'Level')}&nbsp;</span>{level}/{maxLevel}
           </span>
         )}
         <MusicButton />
@@ -212,10 +213,10 @@ export default function GameScreen() {
           instead of ending the round at once */}
       {askQuit && (
         <ConfirmDialog kid
-          title="Wirklich aufhören?"
+          title={tr('Wirklich aufhören?', 'Do you want to stop?')}
           say={SAY_QUIT}
-          noLabel="Weiterspielen"
-          yesLabel="Aufhören"
+          noLabel={tr('Weiterspielen', 'Keep playing')}
+          yesLabel={tr('Aufhören', 'Stop')}
           onNo={() => { stopNarration(); setAskQuit(false) }}
           onYes={quit}
         />

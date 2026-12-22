@@ -9,6 +9,7 @@
 // them, `options` is the tray the child lays them from, `answer` is null.
 
 import { BAND } from './tierband/band.js'
+import { tr } from '../lib/lang.js'
 
 export function generateQuestions(moduleId, level, count = 10) {
   if (moduleId !== 'patterns') return []
@@ -141,7 +142,7 @@ function patternsQ(level, type) {
     const opts = [syms.find(s => s.e === answer), ...wrongOptions(answer, syms)]
     return {
       kind:    'gap',
-      prompt:  'Welches Bild fehlt in der Lücke?',
+      prompt:  tr('Welches Bild fehlt in der Lücke?', 'Which picture is missing?'),
       tokens:  row.map((e, i) => (i === gapAt ? '❓' : e)),
       gapAt,
       options: shuffle(opts.map(s => s.e)),
@@ -162,7 +163,7 @@ function patternsQ(level, type) {
   const opts   = [syms.find(s => s.e === answer), ...wrongOptions(answer, syms)]
   return {
     kind:    'next',
-    prompt:  'Was kommt als Nächstes?',
+    prompt:  tr('Was kommt als Nächstes?', 'What comes next?'),
     tokens:  [...row, '❓'],
     gapAt:   row.length,
     options: shuffle(opts.map(s => s.e)),
@@ -184,7 +185,7 @@ function growQ(level) {
   const wrong = shuffle([next - 1, next + 1, next - 2].filter(n => n >= 1)).slice(0, 3)
   return {
     kind:    'grow',
-    prompt:  'Was kommt als Nächstes?',
+    prompt:  tr('Was kommt als Nächstes?', 'What comes next?'),
     tokens:  [...steps.map(group), '❓'],
     gapAt:   steps.length,
     options: shuffle([next, ...wrong].map(group)),
@@ -218,7 +219,7 @@ function buildQ(level) {
   const tray  = [...syms, ...strangers(syms, 1)]
   return {
     kind:    'build',
-    prompt:  'Leg die Reihe weiter!',
+    prompt:  tr('Leg die Reihe weiter!', 'Keep the row going!'),
     tokens:  [...row.slice(0, shown), ...Array(slots).fill('❓')],
     gapAt:   shown,
     fill:    row.slice(shown),
