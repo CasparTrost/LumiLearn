@@ -51,7 +51,7 @@ async function newPage([w, h], seed, { paywall = false } = {}) {
   if (paywall) await ctx.addInitScript(() => localStorage.setItem('lumilearn_paywall', '1'))
   if (seed) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lumilearn_save', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(seed))
   const page = await ctx.newPage()
-  page.paywall = paywall
+  page.paywall = paywall || FULL_VERSION_CONFIG.paywall   // on in the config since the launch
   page.errors = []
   page.on('pageerror', e => page.errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()) })
@@ -1005,7 +1005,8 @@ async function passGate(page) {
 // 8b. The app as it ships, without the paywall: all 24 games play from the
 // home screen, none locked, no price; the parent area has no "Vollversion",
 // nothing about buying and no Stripe, and nothing asks the licence server
-for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
+// (only while the config has the paywall off: a device cannot turn it off)
+for (const [size, dim] of FULL_VERSION_CONFIG.paywall ? [] : [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
   const where = `no paywall (${size})`
   const page = await newPage(dim, freeSave())
   const asked = []
@@ -1028,14 +1029,16 @@ for (const [size, dim] of [['phone', [390, 844]], ['tablet', SIZES.tablet]]) {
     // the parent area
     await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
     await passGate(page)
-    // the parent area is in tabs: every one of them is read
-    let text = ''
-    const tabs = await page.getByRole('tab').allInnerTexts()
-    if (tabs.length !== 4) problems.push(`${where}: the parent area has ${tabs.length} tabs, expected 4 (no "Vollversion")`)
-    for (let i = 0; i < tabs.length; i++) {
-      await page.getByRole('tab').nth(i).click(); await page.waitForTimeout(400)
-      await check(page, `${where} parent area, tab ${i + 1}`)
+    // the overview and every page behind it are read
+    let text = await page.evaluate(() => document.body.innerText)
+    const rows = await page.locator('[data-area="home"] [data-page]').evaluateAll(b => b.map(x => x.dataset.page))
+    if (rows.length !== 9 || rows.includes('full')) problems.push(`${where}: the parent area's rows: ${rows.join()} (expected 9, no "Vollversion")`)
+    await check(page, `${where} parent area`)
+    for (const id of rows) {
+      await page.locator(`[data-page="${id}"]`).click(); await page.waitForTimeout(300)
+      await check(page, `${where} parent area, ${id}`)
       text += await page.evaluate(() => document.body.innerText)
+      await page.getByRole('button', { name: 'Zurück zur Übersicht' }).click(); await page.waitForTimeout(200)
     }
     const m = text.match(/Vollversion|Stripe|Lizenzserver|€|kaufen|Freischalten|Code der/i)
     if (m) problems.push(`${where}: the parent area says "${m[0]}"`)
@@ -1133,7 +1136,7 @@ for (const [size, dim] of [['phone', SIZES.phone], ['tablet', SIZES.tablet]]) {
     await page.goto(URL); await page.waitForTimeout(1500)
     // from a locked game's ⚙️ straight to "Vollversion"
     await page.getByRole('button', { name: /^Tolubi-Labyrinth\. Noch zu$/ }).click(); await page.waitForTimeout(800)
-    await page.locator('[data-locked-game] button[aria-label="Elternbereich"]').click(); await page.waitForTimeout(800)
+    await page.locator('[data-locked-parents]').click(); await page.waitForTimeout(800)
     await passGate(page)
     const panel = page.locator('#vollversion')
     const text = await panel.innerText()
@@ -1248,14 +1251,14 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
     await page.goto(URL); await page.waitForTimeout(1500)
     await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
     await passGate(page)
-    await page.getByRole('tab', { name: 'Daten & Recht' }).click(); await page.waitForTimeout(400)
+    await page.locator('[data-page="legal"]').click(); await page.waitForTimeout(400)
     await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
     const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
     if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
     await page.locator('[data-legal]').locator('a[href="datenschutz.html"]').click(); await page.waitForTimeout(1000)
     if (await shown() !== 'datenschutz.html:Datenschutzerklärung') problems.push(`${where}: the link to the Datenschutz left the view (${await shown()}, ${page.url()})`)
     await check(page, `${where}, Datenschutz`)
-    await page.getByRole('button', { name: /Zurück/ }).first().click(); await page.waitForTimeout(900)
+    await page.getByRole('button', { name: '← Zurück', exact: true }).first().click(); await page.waitForTimeout(900)
     if (await shown()) problems.push(`${where}: still open after "Zurück"`)
     if (!(await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Datenschutzerklärung').isVisible())) problems.push(`${where}: "Zurück" did not lead back into the parent area`)
     if (await page.getByText(/Wie viel ist/).count()) problems.push(`${where}: the gate again after "Zurück"`)
@@ -1264,47 +1267,51 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
   await page.context().close()
 }
 
-// 11b. The parent area in tabs, on a phone upright and sideways and on a
-// tablet: every tab by tap and by the arrow keys, its part shown under the
-// tabs, the tabs staying in view while the part scrolls, nothing off screen,
-// and a game's start level two taps into "Spiele" (its world, then "Level").
+// 11b. The parent area's overview and pages, on a phone upright and sideways
+// and on a tablet: the full version offered on the overview, every page by
+// its row, back by the arrow (the focus on the row again) and by the back
+// button of the browser (Android's), nothing off screen, and a game's start
+// level behind its name.
 for (const [label, dim] of [['phone', [390, 844]], ['phone sideways', [844, 390]], ['tablet', SIZES.tablet]]) {
-  const where = `parent area tabs (${label})`
+  const where = `parent area (${label})`
   const page = await newPage(dim, freeSave(), PAYWALL)
+  const area = () => page.evaluate(() => document.querySelector('[data-area]')?.dataset.area ?? null)
   try {
     await page.goto(URL); await page.waitForTimeout(1500)
     await page.getByRole('button', { name: 'Elternbereich', exact: true }).click(); await page.waitForTimeout(800)
     await passGate(page)
-    const tabs = page.getByRole('tab')
-    const names = await tabs.evaluateAll(t => t.map(b => b.getAttribute('aria-label')))
-    if (names.join() !== 'Kinder,Spiele,Einstellungen,Vollversion,Daten & Recht') problems.push(`${where}: tabs ${names.join()}`)
-    for (let i = 0; i < names.length; i++) {
-      await tabs.nth(i).click(); await page.waitForTimeout(400)
-      const r = await page.evaluate(() => {
-        const sel = [...document.querySelectorAll('[role=tab]')].filter(t => t.getAttribute('aria-selected') === 'true')
-        const panel = document.querySelector('[role=tabpanel]')
-        const small = [...document.querySelectorAll('[role=tab], .pa-fold-summary, .pa-switch')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 44).length
-        return { sel: sel.map(t => t.getAttribute('aria-label')), panel: panel?.getAttribute('aria-labelledby'), small }
-      })
-      if (r.sel.join() !== names[i] || r.panel !== `pa-tab-${['kids', 'games', 'settings', 'full', 'data'][i]}`) problems.push(`${where}: tab ${names[i]}: ${JSON.stringify(r)}`)
-      if (r.small) problems.push(`${where}: tab ${names[i]}: ${r.small} controls lower than 44 px`)
-      await check(page, `${where}, ${names[i]}`)
+    if (!(await page.locator('[data-buy-card]').getByText('9,99 € einmalig').count())) problems.push(`${where}: the overview does not offer the full version`)
+    if (label === 'phone' && !(await page.locator('[data-buy-card] button').isVisible())) problems.push(`${where}: no way to the full version`)
+    await check(page, `${where}, overview`)
+    const rows = await page.locator('[data-area="home"] [data-page]').evaluateAll(b => b.map(x => x.dataset.page))
+    if (rows.length !== 10) problems.push(`${where}: rows ${rows.join()}`)
+    for (const id of rows) {
+      await page.locator(`[data-page="${id}"]`).click(); await page.waitForTimeout(300)
+      if (await area() !== id) problems.push(`${where}: the row ${id} opened ${await area()}`)
+      const small = await page.evaluate(() => [...document.querySelectorAll('.pa-shell button:not(.pa-link), .pa-fold-summary, .pa-item')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 44).map(e => e.textContent.trim().slice(0, 30)))
+      if (small.length) problems.push(`${where}, ${id}: lower than 44 px: ${small.join(', ')}`)
+      await check(page, `${where}, ${id}`)
+      await page.getByRole('button', { name: 'Zurück zur Übersicht' }).click(); await page.waitForTimeout(250)
+      const focus = await page.evaluate(() => document.activeElement?.dataset.page)
+      if (await area() !== 'home' || focus !== id) problems.push(`${where}: back from ${id}: ${await area()}, focus on ${focus}`)
     }
-    // the arrow keys move between the tabs, round at the end
-    await tabs.first().click(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(300)
-    const last = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
-    if (last !== 'Daten & Recht') problems.push(`${where}: ArrowLeft on the first tab went to ${last}`)
-    // scrolled to the bottom of a long part, the tabs are still in view
-    await tabs.first().click(); await page.waitForTimeout(300)
-    await page.evaluate(() => { const b = document.querySelector('[data-parent-scroll]'); b.scrollTop = b.scrollHeight })
-    const top = await page.evaluate(() => document.querySelector('[role=tablist]').getBoundingClientRect().top)
-    if (top < 0 || top > dim[1] - 40) problems.push(`${where}: the tabs scrolled away (${top})`)
-    // a start level: "Spiele", the world, "Level"
-    await page.getByRole('tab', { name: 'Spiele' }).click(); await page.waitForTimeout(300)
+    // a start level: "Spiele auswählen", the world, the game
+    await page.locator('[data-page="games"]').click(); await page.waitForTimeout(300)
     await page.locator('[data-world="zahlen"] > summary').click(); await page.waitForTimeout(300)
     await page.locator('[data-game-details="number-intro"]').click(); await page.waitForTimeout(300)
-    if (!(await page.getByLabel('Zahlen entdecken: Start-Level').isVisible())) problems.push(`${where}: the start level is not two taps into "Spiele"`)
+    if (!(await page.getByLabel('Zahlen entdecken: Start-Level').isVisible())) problems.push(`${where}: no start level behind the game's name`)
     await check(page, `${where}, a game's level`)
+    // the back button: a legal page closed, then the overview, then the child's home screen
+    await page.goBack(); await page.waitForTimeout(400)
+    if (await area() !== 'home') problems.push(`${where}: the back button left a page for ${await area()}`)
+    await page.locator('[data-page="legal"]').click(); await page.waitForTimeout(300)
+    await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(900)
+    await page.goBack(); await page.waitForTimeout(500)
+    if (await area() !== 'legal' || await page.locator('[data-legal]').count()) problems.push(`${where}: the back button on the Impressum led to ${await area()}`)
+    await page.goBack(); await page.waitForTimeout(400)
+    if (await area() !== 'home') problems.push(`${where}: the back button left "Rechtliches" for ${await area()}`)
+    await page.goBack(); await page.waitForTimeout(600)
+    if (await area() !== null || !(await page.getByRole('button', { name: 'Elternbereich', exact: true }).count())) problems.push(`${where}: the back button did not close the parent area (${page.url()})`)
   } catch (e) { problems.push(`${where}: ${String(e).split('\n')[0]}`) }
   problems.push(...page.errors.map(e => `${where}: ${e}`))
   await page.context().close()

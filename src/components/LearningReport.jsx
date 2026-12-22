@@ -1,13 +1,12 @@
-import { useState } from 'react'
 import { MODULES, WORLDS } from '../modules.js'
 import { mastery, daysBetween } from '../lib/learning.js'
 import { todayStr } from '../AppContext.jsx'
 
 // Parent area: what a child can already do, and what comes back for review
 // when — read from the same data that plans the daily journey
-// (lib/learning.js). Plus, folded away, why the app works the way it does.
+// (lib/learning.js). Games not played yet share one line per world. And, on
+// a page of its own (LearningWhy), why the app works the way it does.
 
-const H2 = { fontFamily: 'var(--font-heading)', fontSize: 19, fontWeight: 700, color: 'var(--px-ink)', margin: '0 0 10px' }
 const SMALL = { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)' }
 const LEVELS = ['Noch nicht gespielt', 'Angefangen', 'Wird sicher', 'Sicher']
 
@@ -48,63 +47,79 @@ export const TIPS = [
   'Tolubis Ideen für einen Tag genügen. 15 bis 20 Minuten sind für Kinder dieses Alters eine gute Menge.',
 ]
 
-export default function LearningReport({ profile }) {
-  const [why, setWhy] = useState(false)
+function Fold({ summary, children, ...rest }) {
+  return (
+    <details className="pa-fold pa-world" {...rest}>
+      <summary className="pa-fold-summary">{summary}<span className="pa-chevron" aria-hidden="true">›</span></summary>
+      <div className="pa-fold-body">{children}</div>
+    </details>
+  )
+}
+
+export default function LearningReport({ profile, stars = 0, mastered = 0 }) {
   const today = todayStr()
   const progress = profile?.progress ?? {}
   const journeys = (profile?.stickers ?? []).length
   const due = MODULES.filter(m => progress[m.id]?.skill?.due && progress[m.id].skill.due <= today)
 
   return (
-    <div className="px-panel" style={{ padding: '16px 14px', marginBottom: 14 }}>
-      <div style={H2}>Lernbericht: {profile?.name}</div>
-      <div style={{ ...SMALL, marginBottom: 10 }}>
-        ⭐ {journeys} {journeys === 1 ? 'Tag' : 'Tage'} mit allen Ideen geschafft
-        {due.length > 0 && <> · 🔁 Heute zum Wiederholen: {due.map(m => m.title).join(', ')}</>}
+    <>
+      <div className="px-panel pa-card">
+        <div className="pa-stats" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
+          <div className="pa-stat"><span className="pa-stat-value">{stars}</span><span className="pa-stat-label">Sterne</span></div>
+          <div className="pa-stat"><span className="pa-stat-value">{mastered} von {MODULES.length}</span><span className="pa-stat-label">gemeistert</span></div>
+          <div className="pa-stat"><span className="pa-stat-value">{journeys}</span><span className="pa-stat-label">{journeys === 1 ? 'Tag' : 'Tage'} mit allen Ideen</span></div>
+        </div>
+        {due.length > 0 && <div className="pa-note">Heute zum Wiederholen: <strong>{due.map(m => m.title).join(', ')}</strong></div>}
       </div>
-      {WORLDS.map(w => {
-        const mods = MODULES.filter(m => m.world === w.id)
-        return (
-          <div key={w.id} style={{ marginBottom: 10 }}>
-            <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 16, marginBottom: 4 }}>{w.emoji} {w.label}</div>
-            <div style={{ display: 'grid', gap: 4 }}>
-              {mods.map(m => {
+      <div className="pa-list">
+        {WORLDS.map(w => {
+          const mods = MODULES.filter(m => m.world === w.id)
+          const played = mods.filter(m => mastery(progress[m.id]) > 0)
+          const fresh = mods.filter(m => !played.includes(m))
+          return (
+            <Fold key={w.id} data-report-world={w.id}
+              summary={<>
+                <span className="pa-item-icon" aria-hidden="true">{w.emoji}</span>
+                <span className="pa-item-label">{w.label}</span>
+                <span className="pa-item-value">{played.length} von {mods.length} gespielt</span>
+              </>}>
+              {played.map(m => {
                 const p = progress[m.id]
                 const lv = mastery(p)
                 const rev = reviewText(p, today)
                 return (
-                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, ...SMALL, color: 'var(--px-ink)' }}>
-                    <span style={{ flex: 1, minWidth: 0 }}>{m.title}</span>
-                    <span aria-label={LEVELS[lv]} title={LEVELS[lv]} style={{ display: 'flex', gap: 2 }}>
-                      {[1, 2, 3].map(i => <span key={i} className={`px-pip${i <= lv ? (lv === 3 ? ' px-pip--gold' : ' px-pip--done') : ''}`} style={{ width: 14, height: 10 }} />)}
+                  <div key={m.id} className="pa-skill">
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span className="pa-game-title">{m.title}</span>
+                      <span className="pa-game-sub">Level {p?.currentLevel ?? 1}{rev ? ` · ${rev}` : ''}</span>
                     </span>
-                    <span style={{ width: 150, textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>
-                      {lv ? `Level ${p?.currentLevel ?? 1}${rev ? ` · ${rev}` : ''}` : LEVELS[0]}
-                    </span>
+                    <span className="pa-pill" data-level={lv}>{LEVELS[lv]}</span>
                   </div>
                 )
               })}
-            </div>
-          </div>
-        )
-      })}
-      <button className="px-btn px-btn--parch px-btn--sm" onClick={() => setWhy(v => !v)} aria-expanded={why}>
-        {why ? '▾' : '▸'} So lernt dein Kind mit Tolubi
-      </button>
-      {why && (
-        <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
-          {PRINCIPLES.map(([title, text]) => (
-            <div key={title}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 16 }}>{title}</div>
-              <div style={SMALL}>{text}</div>
-            </div>
-          ))}
-          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--px-ink)', fontSize: 16, marginTop: 4 }}>Was du tun kannst</div>
-          <ul style={{ ...SMALL, margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
-            {TIPS.map(t => <li key={t}>{t}</li>)}
-          </ul>
-        </div>
-      )}
+              {fresh.length > 0 && <p style={{ ...SMALL, margin: '6px 0 0' }}>{LEVELS[0]}: {fresh.map(m => m.title).join(', ')}</p>}
+            </Fold>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+export function LearningWhy() {
+  return (
+    <div className="pa-list">
+      <Fold open summary={<span className="pa-item-label">Was du tun kannst</span>}>
+        <ul style={{ ...SMALL, margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>
+          {TIPS.map(t => <li key={t}>{t}</li>)}
+        </ul>
+      </Fold>
+      {PRINCIPLES.map(([title, text]) => (
+        <Fold key={title} summary={<span className="pa-item-label">{title}</span>}>
+          <p style={{ ...SMALL, margin: 0 }}>{text}</p>
+        </Fold>
+      ))}
     </div>
   )
 }
