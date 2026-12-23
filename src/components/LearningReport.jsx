@@ -40,7 +40,7 @@ export const PRINCIPLES = [
       'Tolubi praises what your child has done (“Good thinking!”, “You didn’t give up.”), never how smart your child is. Praise for the effort helps children keep going after mistakes. Praise for being smart makes them cautious (Mueller & Dweck 1998; Gunderson et al. 2013).')],
   [tr('Tolubi als Begleiter', 'Tolubi as a companion'),
     tr('Tolubi reagiert in jedem Spiel auf jede Antwort. Kinder lernen mehr von Figuren, zu denen sie eine Beziehung aufbauen (Calvert et al. 2014). Dein Kind sucht sich aus, wie Tolubi aussieht; mit den Sternen kommen weitere Figuren und Sachen für Tolubis Kleiderschrank dazu. Diese Belohnungen kosten nichts und gehen nie verloren.',
-      'Tolubi reacts to every answer in every game. Children learn more from characters they have a bond with (Calvert et al. 2014). Your child chooses what Tolubi looks like, and stars bring more characters and things for Tolubi’s wardrobe. These rewards cost nothing and are never lost.')],
+      'Tolubi reacts to every answer in every game. Children learn more from characters they have a bond with (Calvert et al. 2014). Your child chooses what Tolubi looks like, and stars bring more characters and things for Tolubi’s closet. These rewards cost nothing and are never lost.')],
   [tr('Bewegung zwischendurch', 'Movement in between'),
     tr('Kurze Bewegungspausen verbessern danach die Aufmerksamkeit (Mahar et al. 2006). Die Atemübung am Ende beruhigt wieder.',
       'Short movement breaks improve attention afterward (Mahar et al. 2006). The breathing exercise at the end helps your child calm down again.')],

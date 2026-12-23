@@ -33,7 +33,7 @@ export const TWO_OPEN = parse([
   'TI-GER 🐯 tie-gur', 'SPI-DER 🕷️ spy-dur', 'ZE-BRA 🦓 zee-bruh', 'RO-BOT 🤖 roe-bot', 'LI-ON 🦁 lie-un', 'KI-WI 🥝 kee-wee',
   'LLA-MA 🦙 lah-muh', 'EA-GLE 🦅 ee-gull', 'TUR-TLE 🐢 tur-tull', 'DO-NUT 🍩 doe-nut', 'SNOW-MAN ⛄ snow-man',
   'RAIN-BOW 🌈 rain-bow', 'TA-BLE :px-tisch: tay-bull', 'MON-KEY 🐒 mun-key', 'DON-KEY 🫏 don-key', 'TUR-KEY 🦃 tur-key', 'COOK-IE 🍪 cook-ee',
-  'FLOW-ER 🌸 flow-ur', 'TU-LIP 🌷 too-lip', 'HON-EY 🍯 hun-ee',
+  'FLOW-ER 🌸 flau-ur', 'TU-LIP 🌷 too-lip', 'HON-EY 🍯 hun-ee',
 ])
 export const TWO_CLOSED = parse([
   'RAB-BIT 🐰 rab-bit', 'PEN-GUIN 🐧 pen-gwin', 'PAN-DA 🐼 pan-duh', 'DOL-PHIN 🐬 doll-fin', 'CAR-ROT 🥕 care-rut', 'PAR-ROT 🦜 pair-rut',
@@ -50,7 +50,7 @@ export const THREE = parse([
   'VI-O-LIN 🎻 vie-uh-lin', 'COC-O-NUT 🥥 coe-kuh-nut', 'GO-RIL-LA 🦍 guh-rill-uh',
 ])
 export const THREE_LONG = parse([
-  'HAM-BUR-GER 🍔 ham-bur-gur', 'BROC-CO-LI 🥦 brock-uh-lee', 'SUN-FLOW-ER 🌻 sun-flow-ur', 'VOL-LEY-BALL 🏐 vol-ee-ball', 'JEL-LY-FISH 🪼 jell-ee-fish',
+  'HAM-BUR-GER 🍔 ham-bur-gur', 'BROC-CO-LI 🥦 brock-uh-lee', 'SUN-FLOW-ER 🌻 sun-flau-ur', 'VOL-LEY-BALL 🏐 vol-ee-ball', 'JEL-LY-FISH 🪼 jell-ee-fish',
   'SPI-DER-WEB 🕸️ spy-dur-web', 'VOL-CA-NO 🌋 vol-kay-noe', 'BLUE-BER-RY 🫐 blue-bear-ee', 'SPA-GHET-TI 🍝 spuh-get-ee', 'TED-DY_BEAR 🧸 ted-ee-bear',
   'SUN-GLASS-ES 🕶️ sun-glass-iz', 'SAN-TA_CLAUS 🎅 san-tuh-claws', 'MI-CRO-PHONE 🎤 my-kruh-fone', 'BAS-KET-BALL 🏀 bas-ket-ball', 'AM-BU-LANCE 🚑 am-byuh-lunss',
   'FER-RIS_WHEEL 🎡 fair-iss-wheel',

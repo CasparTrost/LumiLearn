@@ -57,15 +57,18 @@ describe('recordings', () => {
     expect(missing).toEqual([])
   })
   // Only recordings the app plays are shipped: Lumi's sentences
-  // (src/lib/lumiLines.js, public/audio/lumi/<key>.mp3) and the animal
+  // (src/lib/lumiLines.js, public/audio/lumi/<key>.mp3; in English
+  // src/lib/en/lines.js, public/audio/lumi/en/<key>.mp3) and the animal
   // sounds (src/lib/animalSounds.js, public/audio/tiere). The older
   // narrator recordings (abc-abenteuer, allgemein, gefuehlswelt,
   // zahlen-entdecken) were silenced by narrator.js and are gone.
   it('every recording in public/audio is one the app plays', async () => {
     const { LINES } = await import('../../src/lib/lumiLines.js')
+    const { LINES_EN, FILE_EN } = await import('../../src/lib/en/lines.js')
     const animals = readFileSync(join(ROOT, 'src/lib/animalSounds.js'), 'utf8')
     const playable = new Set([
       ...Object.keys(LINES).map(k => `audio/lumi/${k}.mp3`),
+      ...Object.keys(LINES_EN).map(k => `audio/lumi/en/${FILE_EN(k)}.mp3`),
       ...[...animals.matchAll(/: '([a-z]+)'/g)].map(m => `audio/tiere/${m[1]}.mp3`),
     ])
     const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p] })

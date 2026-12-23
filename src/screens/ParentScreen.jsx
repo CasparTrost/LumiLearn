@@ -292,7 +292,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const resetModule = (id) => setConfirm({
     title: tr(`${moduleTitle(id)} zurücksetzen?`, `Reset ${moduleTitle(id)}?`),
     text: tr(`Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Tolubis Sachen im Kleiderschrank und Tolubis Figuren bleiben.`,
-      `All of ${name}’s stars and levels in this game will be deleted. The things in Tolubi’s wardrobe and Tolubi’s characters stay.`),
+      `All of ${name}’s stars and levels in this game will be deleted. The things in Tolubi’s closet and Tolubi’s characters stay.`),
     yesLabel: tr('Zurücksetzen', 'Reset'),
     onYes: () => { dispatch({ type: 'RESET_MODULE', payload: { id, profileId: view.id } }); showToast(tr(`${moduleTitle(id)} zurückgesetzt`, `${moduleTitle(id)} has been reset`)) },
   })
@@ -334,7 +334,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const resetProfile = () => setConfirm({
     title: tr(`${name} komplett zurücksetzen?`, `Reset everything for ${name}?`),
     text: tr(`Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
-      `All of ${name}’s progress, stars, streak, stickers, the things in Tolubi’s wardrobe, Tolubi’s characters, and all pictures in Art Studio (the wall and the coloring pages made from photos) will be deleted. After that, ${name} chooses a Tolubi again. Other children are not affected.`),
+      `All of ${name}’s progress, stars, streak, stickers, the things in Tolubi’s closet, Tolubi’s characters, and all pictures in Art Studio (the wall and the coloring pages made from photos) will be deleted. After that, ${name} chooses a Tolubi again. Other children are not affected.`),
     yesLabel: tr('Zurücksetzen', 'Reset'),
     onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(tr(`${name} zurückgesetzt`, `${name}’s profile has been reset`)) },
   })

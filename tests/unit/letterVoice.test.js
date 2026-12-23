@@ -47,7 +47,7 @@ describe('letter sounds: never "Bö" or "Lö wie Löwe!"', () => {
   it('no game file names a schwa sound key itself', () => {
     const bad = []
     for (const f of files('src')) {
-      if (f.endsWith('lumiLines.js')) continue
+      if (f.endsWith('lumiLines.js') || f.endsWith(join('en', 'lines.js'))) continue
       const text = readFileSync(f, 'utf8')
       // a written key ('laute/l', "laut/l-wie-loewe") …
       for (const m of text.matchAll(/['"`](laute?\/[a-z]+(?:-wie-[a-z-]+)?)['"`]/g)) if (isSchwaKey(m[1])) bad.push(`${f}: ${m[1]}`)

@@ -201,6 +201,10 @@ const SENTENCES = {
   'woerter/memo-zauberblick': 'The magic card! Look quickly!', 'woerter/memo-zauberblick-lumi': 'Oh, the magic card! Now I get to look.',
   'woerter/memo-du-gewinnst': 'You have more pairs. You won!', 'woerter/memo-lumi-gewinnt': 'Yay, this time I have more! You played really well.',
   'woerter/memo-gleich-viele': 'The same number! We both won!',
+  // sticker album, a game that is still locked
+  'album/erklaerung': "Your sticker album! Every time you play all of Tolubi's ideas, you get a new sticker.",
+  'album/leer': "Your sticker album is still empty. Play all of Tolubi's ideas, and you get a surprise sticker!",
+  'menue/spiel-schlaeft': "This game is still asleep. Come on, let's play another one!",
   // art studio
   'atelier/los': 'Pick a color and start painting!', 'atelier/eimer': 'The paint bucket. Tap a space.', 'atelier/regenbogen': 'The rainbow brush! It paints in every color.',
   'atelier/glitzer': 'Glitter! It sparkles.', 'atelier/an-der-wand': 'Your picture is on the wall now!', 'atelier/wegwischen': 'Wipe it all away?',

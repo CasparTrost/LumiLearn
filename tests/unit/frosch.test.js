@@ -126,9 +126,9 @@ describe('Frosch-Hüpfer: levels', () => {
   it('no wrong syllable is one letter away from a right one ("GER" beside "GE")', () => {
     const snd = s => String(LINES[KEY.syllable(s)] ?? s).toLowerCase().replace(/[^a-zäöüß]/g, '')
     for (const pool of Object.values(POOLS)) for (const w of pool) for (let seed = 1; seed <= 12; seed++) {
-      for (const d of decoys(w, 3, seeded(seed))) for (const o of w.syllables) {
-        const a = snd(d), b = snd(o)
-        expect(a === b || ((a.startsWith(b) || b.startsWith(a)) && Math.abs(a.length - b.length) <= 1), `${d} beside ${o} in ${w.word}`).toBe(false)
+      for (const d of decoys(w, 3, seeded(seed))) for (const o of w.say) {
+        const a = snd(d.say), b = snd(o)
+        expect(a === b || ((a.startsWith(b) || b.startsWith(a)) && Math.abs(a.length - b.length) <= 1), `${d.text} beside ${o} in ${w.word}`).toBe(false)
       }
     }
   })

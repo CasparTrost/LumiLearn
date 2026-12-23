@@ -18,7 +18,7 @@
  *   3. German where the app was already in use before English existed,
  *   4. the language of the device: German for German, else English.
  */
-export const LANG_KEY = 'tolubi_lang'
+export const LANG_KEY = 'lumi_lang'
 export const LANGUAGES = ['de', 'en']
 const OLD_SAVE = 'lumilearn_save'
 

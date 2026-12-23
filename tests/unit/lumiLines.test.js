@@ -17,8 +17,9 @@ describe("Lumi's recorded sentences", () => {
       if (RECORD_LATER.test(key) && !existsSync(join(ROOT, 'public', line(key).src))) continue
       expect(existsSync(join(ROOT, 'public', line(key).src)), key).toBe(true)
     }
+    // (the English recordings lie under en/: tests/unit/en/lines.test.js)
     const files = list(join(ROOT, 'public', 'audio', 'lumi'))
-      .map(p => p.split(join('audio', 'lumi') + '/')[1].replace(/\.mp3$/, ''))
+      .map(p => p.replaceAll('\\', '/').split('audio/lumi/')[1].replace(/\.mp3$/, '')).filter(k => !k.startsWith('en/'))
     expect(files.filter(k => !(k in LINES))).toEqual([])
   })
 
