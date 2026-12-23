@@ -295,7 +295,7 @@ function Features({ feeling, variant = 0, fur }) {
 
 const line = { stroke: INK, strokeWidth: 3.5, strokeLinejoin: 'round' }
 const both = draw => <>{draw()}<g transform="translate(100 0) scale(-1 1)">{draw()}</g></>
-const HEADS = {
+export const HEADS = {
   round:  <ellipse cx="50" cy="54" rx="46" ry="44" />,
   wide:   <ellipse cx="50" cy="56" rx="48" ry="42" />,
   tall:   <ellipse cx="50" cy="54" rx="43" ry="45" />,

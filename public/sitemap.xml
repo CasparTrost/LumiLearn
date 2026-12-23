@@ -16,4 +16,54 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/lern-app-fuer-kinder.html" />
     <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/learning-app-for-kids.html" />
   </url>
+  <url>
+    <loc>https://tolubi.com/druckvorlagen.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/druckvorlagen.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/printables.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/en/printables.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/druckvorlagen.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/printables.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/buchstaben-nachspuren.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/buchstaben-nachspuren.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/letter-tracing-worksheets.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/en/letter-tracing-worksheets.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/buchstaben-nachspuren.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/letter-tracing-worksheets.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/gefuehlskarten.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/gefuehlskarten.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/feelings-cards.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/en/feelings-cards.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/gefuehlskarten.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/feelings-cards.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/ausmalbilder.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/ausmalbilder.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/coloring-pages.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/en/coloring-pages.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/ausmalbilder.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/coloring-pages.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/vorschule-checkliste.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/vorschule-checkliste.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/preschool-checklist.html" />
+  </url>
+  <url>
+    <loc>https://tolubi.com/en/preschool-checklist.html</loc>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tolubi.com/vorschule-checkliste.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://tolubi.com/en/preschool-checklist.html" />
+  </url>
 </urlset>

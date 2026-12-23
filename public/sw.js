@@ -130,6 +130,11 @@ self.addEventListener('fetch', event => {
     // app's page, the network first; saved under their own name, never as index.html (the app
     // would start offline as the Impressum)
     event.respondWith(page(req, url.pathname))
+  } else if (req.mode === 'navigate' && url.pathname !== INDEX && /\.\w+$/.test(url.pathname)) {
+    // any other file opened on its own (the printable sheets, their pages, a
+    // picture): straight from the network. Saved below it would become the
+    // app's page, and the app would start offline as a PDF
+    return
   } else if (req.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {
     event.respondWith(page(req, INDEX))
   } else if (EXTRA.includes(url.pathname)) {

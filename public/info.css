@@ -21,3 +21,12 @@
 .spiele li { display: flex; gap: 10px; align-items: flex-start; margin: 0; line-height: 1.35; }
 .spiele img { flex: none; width: 44px; height: 44px; }
 @media (min-width: 640px) { .spiele { grid-template-columns: 1fr 1fr; } .bilder img { width: 220px; } }
+/* the pages with the printable sheets (scripts/print/pages.mjs) */
+.blaetter img { width: 240px; border-radius: 6px; background: #fff; }
+.klein { font-size: 15px; font-weight: 500; }
+.idee { margin-top: 4px; }
+.vorlagen { display: grid; gap: 0 14px; }
+.vorlage { display: flex; gap: 14px; align-items: center; color: var(--ink); text-decoration: none; line-height: 1.4; }
+.vorlage img { flex: none; width: 84px; height: auto; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
+.vorlage strong { font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; font-size: 19px; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+@media (min-width: 640px) { .vorlagen { grid-template-columns: 1fr 1fr; } .blaetter img { width: 280px; } }
