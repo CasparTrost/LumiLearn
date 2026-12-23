@@ -17,6 +17,7 @@ import Gate, { useSideways } from '../components/ParentGate.jsx'
 import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
 import { albumDeleteProfile } from '../lib/album.js'
 import { wipeDevice } from '../lib/deviceData.js'
+import { useDayStreak } from '../lib/dayStreak.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
 import { openLegal } from '../components/LegalView.jsx'
@@ -302,6 +303,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const hiddenCount = MODULES.filter(m => hiddenGames.includes(m.id)).length
   const shownCount = MODULES.length - hiddenCount
   const full = hasFullVersion(state.fullVersion)
+  const streakShown = useDayStreak()
   const setGameShown = (id, shown) => {
     dispatch({ type: 'SET_GAME_HIDDEN', payload: { id, hidden: !shown, profileId: view.id } })
     showToast(shown ? tr(`${moduleTitle(id)} wird wieder gezeigt`, `${moduleTitle(id)} is shown again`)
@@ -439,8 +441,8 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
               <div className="pa-stats">
                 <Stat value={tr(`${o.today} Min.`, `${o.today} min`)} label={tr('heute', 'today')} />
                 <Stat value={tr(`${o.week} Min.`, `${o.week} min`)} label={tr('letzte 7 Tage', 'last 7 days')} />
-                <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? tr('Tag', 'day') : tr('Tage', 'days')}` : '–'}
-                  label={o.streak ? tr('in Folge', 'in a row') : tr('keine Serie', 'no streak')} />
+                {streakShown && <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? tr('Tag', 'day') : tr('Tage', 'days')}` : '–'}
+                  label={o.streak ? tr('in Folge', 'in a row') : tr('keine Serie', 'no streak')} />}
               </div>
               {o.struggling.length > 0 && (
                 <div className="pa-note">

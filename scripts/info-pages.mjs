@@ -147,7 +147,7 @@ export const TEXT = {
     print: 'Printables', printText: 'For time away from the screen we made tracing sheets, feelings cards, coloring pages, and a kindergarten readiness checklist. They are free.', printLink: ['printables.html', 'See the printables'],
     price: 'How much is Tolubi?',
     priceText: ['Five games are free for good, one from each area. The full version with all 24 games is a one-time purchase of €9.99. There is no subscription.',
-      'You buy it in the parent area of the Android app. Google Play shows the price in your currency. The code you get there also opens all the games in the browser, on up to three devices in total.'],
+      'You buy it in the parent area of the Android app. Google Play shows the price in your currency. The code you get there also opens all the games in the browser, on up to three devices in total. In the United States, there is no code, and the full version works in the Android app only.'],
     faq: 'Questions parents ask',
     faqList: [
       ['What age is Tolubi for?', 'For children from about 4 to 8, so from preschool to the first years of school. You enter your child’s age at the first start, and Tolubi suggests games that fit.'],

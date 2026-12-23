@@ -26,6 +26,7 @@ import { prefetchGame, isGameLoaded, ensureGame } from './GameScreen.jsx'
 import { line, gameLine } from '../lib/lumiLines.js'
 import { startStop, pendingMove } from '../lib/journeyNav.js'
 import { isLocked } from '../lib/fullVersion.js'
+import { useDayStreak } from '../lib/dayStreak.js'
 import LockedGame, { LockBadge } from '../components/LockedGame.jsx'
 
 // Rarely opened (only via the settings gear) and pulls in its own sizeable
@@ -378,6 +379,7 @@ export default function HomeScreen() {
   const t = useT()
   const { state, dispatch } = useApp()
   const { profile: activeProfile, progress, streak, dailyMission, lastPlayed } = useProfile()
+  const streakShown = useDayStreak() && streak.count >= 2
   const profile = activeProfile ?? { name: tr('Kind', 'Child'), avatar: '😊' }
   // false, true, or 'fullversion' (opened from a locked game: the parent
   // area goes to its "Vollversion" part)
@@ -550,7 +552,7 @@ export default function HomeScreen() {
               <div className="px-chip" aria-label={starsText} style={SMALL_CHIP}>
                 <PxStar size={16} /> {totalStarsCount}
               </div>
-              {streak.count >= 2 && (
+              {streakShown && (
                 <div className="px-chip" aria-label={tr(`${streak.count} Tage in Folge`, `${streak.count} days in a row`)} style={SMALL_CHIP}>
                   <span className="px-chip-icon" style={{ width:16, height:16, fontSize:14, lineHeight:'16px', textAlign:'center' }}>🔥</span> {streak.count}
                 </div>
@@ -561,8 +563,8 @@ export default function HomeScreen() {
         <div className="px-chip hud-hide-sm" title={tr('Gesammelte Sterne', 'Stars collected')} aria-label={starsText} style={{ flexShrink:0 }}>
           <PxStar size={22} /> {totalStarsCount}
         </div>
-        {/* the streak from day two on, on every device */}
-        {streak.count >= 2 && (
+        {/* the streak from day two on (not in the USA: lib/dayStreak.js) */}
+        {streakShown && (
           <div className="px-chip hud-hide-sm" title={tr('Tage in Folge gespielt', 'Days played in a row')} aria-label={tr(`${streak.count} Tage in Folge`, `${streak.count} days in a row`)} style={{ flexShrink:0 }}>
             <span className="px-chip-icon" style={{ fontSize:18, lineHeight:'22px', textAlign:'center' }}>🔥</span> {streak.count}
           </div>
