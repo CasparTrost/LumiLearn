@@ -6,7 +6,7 @@
  * scripts/print/pdf.mjs. tests/unit/printPages.test.js checks that the
  * written files are up to date and that every link and picture exists.
  */
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { PRINT, PDFS } from './words.mjs'
@@ -325,6 +325,38 @@ ${cards}
 `
 }
 
+/**
+ * Short addresses to type, as printed on pictures: tolubi.com/druckvorlagen.
+ * Each is a folder with a page that leads on (the server shows the app for
+ * any other address it does not know). public/sw.js has the same list.
+ */
+export const SHORT = {
+  druckvorlagen: ['de', '../druckvorlagen.html', 'Zu den Druckvorlagen'],
+  printables: ['en', '../en/printables.html', 'To the printables'],
+  'en/printables': ['en', '../printables.html', 'To the printables'],
+  en: ['en', '../?lang=en', 'Start Tolubi in English'],
+}
+export const shortPage = path => {
+  const [lang, to, words] = SHORT[path], full = new URL(to, `${SITE}${path}/`).href
+  return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tolubi</title>
+  <link rel="canonical" href="${full}" />
+  <meta http-equiv="refresh" content="0; url=${to}" />
+</head>
+<body><p><a href="${to}">${words}</a></p></body>
+</html>
+`
+}
+
 const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url))
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1])
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const kind of Object.keys(PAGES)) for (const lang of ['de', 'en']) writeFileSync(join(PUBLIC, PAGES[kind][lang]), html(kind, lang))
+  for (const path of Object.keys(SHORT)) {
+    mkdirSync(join(PUBLIC, path), { recursive: true })
+    writeFileSync(join(PUBLIC, path, 'index.html'), shortPage(path))
+  }
+}

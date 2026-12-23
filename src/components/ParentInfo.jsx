@@ -3,9 +3,12 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { PxIcon } from './PixelUI.jsx'
 import { tr } from '../lib/lang.js'
 
-// More for parents on a page of its own (scripts/info-pages.mjs). Only in the
+// More for parents on pages of their own (scripts/info-pages.mjs, print/pages.mjs). Only in the
 // browser: in the Android app nothing leads out of the app without the gate.
-const MORE = globalThis.Capacitor?.isNativePlatform?.() ? null : `${import.meta.env?.BASE_URL ?? './'}${tr('lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html')}`
+const MORE = globalThis.Capacitor?.isNativePlatform?.() ? [] : [
+  [tr('lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html'), tr('Mehr über Tolubi', 'More about Tolubi')],
+  [tr('druckvorlagen.html', 'en/printables.html'), tr('Zum Ausdrucken', 'Printables')],
+].map(([file, words]) => [`${import.meta.env?.BASE_URL ?? './'}${file}`, words])
 
 /**
  * "Für Eltern" on the welcome screen: what Tolubi is, in five short lines,
@@ -43,8 +46,9 @@ export default function ParentInfo({ onClose }) {
           fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 16, lineHeight: 1.35, color: 'var(--px-ink)' }}>
           {PARENT_INFO.map(s => <li key={s}>{s}</li>)}
         </ul>
-        {MORE && <a href={MORE} target="_blank" rel="noopener" style={{ alignSelf: 'center', padding: '6px 8px', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 16, color: 'var(--px-ink)' }}>
-          {tr('Mehr über Tolubi', 'More about Tolubi')}</a>}
+        {MORE.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0 14px' }}>
+          {MORE.map(([href, words]) => <a key={href} href={href} target="_blank" rel="noopener" style={{ padding: '6px 8px', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 16, color: 'var(--px-ink)' }}>{words}</a>)}
+        </div>}
         <button className="px-btn px-btn--green px-btn--md" onClick={onClose} autoFocus style={{ alignSelf: 'center', gap: 8 }}>
           <PxIcon name="back" size={20} /> {tr('Verstanden', 'Got it')}
         </button>

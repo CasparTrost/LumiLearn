@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { html, PAGES, TEXT } from '../../scripts/print/pages.mjs'
+import { html, PAGES, TEXT, SHORT, shortPage } from '../../scripts/print/pages.mjs'
 import { PRINT, PDFS } from '../../scripts/print/words.mjs'
 import { LETTERS } from '../../src/games/traceStrokes.js'
 import { FREE_GAMES } from '../../src/lib/fullVersion.js'
@@ -31,6 +31,13 @@ describe('the pages with the printable sheets', () => {
       expect(read('sitemap.xml')).toContain(`<loc>https://tolubi.com/${files[lang]}</loc>`)
     })
   }
+  it('the short addresses lead to a page that exists', () => {
+    for (const [path, [, to]] of Object.entries(SHORT)) {
+      expect(read(`${path}/index.html`)).toBe(shortPage(path))
+      const target = new URL(to, `https://tolubi.com/${path}/`).pathname.slice(1) || '../index.html'
+      expect(existsSync(join(PUBLIC, target)), target).toBe(true)
+    }
+  })
   it('every letter has its word, the sheets are there and small enough for a phone', () => {
     for (const lang of ['de', 'en']) {
       expect(Object.keys(PRINT[lang].words)).toEqual(LETTERS)
