@@ -26,6 +26,8 @@ import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 const URL = process.env.URL ?? 'http://localhost:4173/LumiLearn/'
 const SIZES = { phone: [360, 740], tablet: [1024, 768], desktop: [1440, 900] }
 const save = { version: 2, language: 'de', activeProfileId: 'p1', settings: { parentPin: '1234', pinIsDefault: true },
+  // the full version: 19 of the 24 games are locked without it (section 9 takes it out again, freeSave)
+  fullVersion: { key: 'K', instanceId: 'i', activatedAt: '2026-12-01T10:00:00Z', lastCheck: Date.now(), lastTry: Date.now() },
   profiles: { p1: { id: 'p1', name: 'Mia', age: 7, avatar: '🦊', progress: {}, streak: { count: 0, lastDate: null },
     dailyMission: { date: null, missions: [], completedIds: [] }, lastPlayed: null,
     // Lumi chosen (the chick): the free first choice would open by itself
@@ -46,7 +48,7 @@ const problems = []
 
 // paywall: this device turns the paywall on (the free and the full version's runs)
 async function newPage([w, h], seed, { paywall = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000 })
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, locale: 'de-DE' })
   await ctx.addInitScript(mute)
   if (paywall) await ctx.addInitScript(() => localStorage.setItem('lumilearn_paywall', '1'))
   if (seed) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lumilearn_save', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(seed))
@@ -56,6 +58,14 @@ async function newPage([w, h], seed, { paywall = false } = {}) {
   page.on('pageerror', e => page.errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()) })
   return page
+}
+
+// the parent gate's question
+async function answerGate(page) {
+  const q = await page.getByText(/Wie viel ist/).textContent()
+  const [, a, b] = q.match(/(\d+) × (\d+)/)
+  for (const d of String(+a * +b)) await page.keyboard.press(d)
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
 }
 
 async function check(page, where) {
@@ -903,7 +913,9 @@ async function playBruno(page) {
       await check(page, `${where}, home`)
       // a second child from the child picker
       await page.getByRole('button', { name: 'Profil wechseln' }).click(); await page.waitForTimeout(800)
-      await page.getByRole('button', { name: /Neues Kind|Kind hinzufügen|➕/ }).first().click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /Neues Kind|Kind hinzufügen|➕/ }).first().click(); await page.waitForTimeout(600)
+      // a new child is the grown-ups' to add: the parent gate first
+      await answerGate(page); await page.waitForTimeout(1500)
       if (!(await page.locator('[data-shape-start]').count())) problems.push(`${where}: a second child does not start with the ring`)
       await page.locator('[data-confirm]').click({ force: true }); await page.waitForTimeout(2000)
       await page.getByRole('button', { name: '6', exact: true }).click()
@@ -996,10 +1008,7 @@ async function childSeesNoPrice(page, where) {
   if (m) problems.push(`${where}: the child's screen says "${m[0]}"`)
 }
 async function passGate(page) {
-  const q = await page.getByText(/Wie viel ist/).textContent()
-  const [, a, b] = q.match(/(\d+) × (\d+)/)
-  for (const d of String(+a * +b)) await page.keyboard.press(d)
-  await page.getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(400)
+  await answerGate(page); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Später' }).click(); await page.waitForTimeout(900)
 }
 // 8b. The app as it ships, without the paywall: all 24 games play from the
@@ -1255,7 +1264,7 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
     await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
     const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
     if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
-    await page.locator('[data-legal]').locator('a[href="datenschutz.html"]').click(); await page.waitForTimeout(1000)
+    await page.locator('[data-legal]').locator('a[href$="/datenschutz.html"]').click(); await page.waitForTimeout(1000)
     if (await shown() !== 'datenschutz.html:Datenschutzerklärung') problems.push(`${where}: the link to the Datenschutz left the view (${await shown()}, ${page.url()})`)
     await check(page, `${where}, Datenschutz`)
     await page.getByRole('button', { name: '← Zurück', exact: true }).first().click(); await page.waitForTimeout(900)

@@ -5,6 +5,7 @@ import { afterNarration, onNarrationChange } from '../narrator.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { Art, Wish, RoundTrail, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import { Cauldron, WitchLumi, Puff, Alive, Hill, useFliers } from './kessel/Cauldron.jsx'
 import { ForestBack, Leaf, FallingLeaf, Raven, LostFeather, Hedgehog } from './kessel/Forest.jsx'
@@ -153,7 +154,7 @@ function Keyboard({ word, hint, onKey, pictures = false, room, height }) {
       <motion.button key={k} data-key={k} type="button"
         whileTap={{ scale: 0.82, y: 5 }}
         onClick={e => onKey(k, e.currentTarget)}
-        aria-label={pic ? `${k} wie ${ANLAUT[k][0]}` : k}
+        aria-label={pic ? tr(`${k} wie ${ANLAUT[k][0]}`, `${k} is for ${ANLAUT[k][0].toLowerCase()}`) : k}
         animate={hinted ? { scale: [1, 1.12, 1], boxShadow: [KEY_RING[0], KEY_RING[1], KEY_RING[0]] } : { scale: 1 }}
         transition={hinted ? { duration: 1.1, repeat: Infinity } : { duration: 0.2 }}
         style={{
@@ -410,7 +411,7 @@ function TopRow({ total, done, children, hud }) {
 
 function Hearts({ lives }) {
   return (
-    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }} aria-label={`${lives} Herzen`}>
+    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }} aria-label={tr(`${lives} Herzen`, `${lives} ${lives === 1 ? 'heart' : 'hearts'}`)}>
       {Array.from({ length: 3 }, (_, i) => (
         <motion.div key={i} animate={i < lives ? { scale: 1, opacity: 1 } : { scale: [1, 1.4, 0.7], opacity: 0.25 }} transition={{ duration: 0.5 }}>
           <Art art="❤️" size={30} style={{ filter: i < lives ? undefined : 'grayscale(1)' }} />

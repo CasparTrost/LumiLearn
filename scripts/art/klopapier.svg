@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- The source of public/sprites/emoji/custom/klopapier.webp ("toilet paper").
+       Render: scripts/art/render-svg.mjs -->
+  <g stroke="#2a1b3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- the roll -->
+    <path d="M22 72 C22 40 60 20 106 20 C152 20 190 40 190 72 L190 170 C190 202 152 222 106 222 C60 222 22 202 22 170 Z" fill="#ffffff"/>
+    <ellipse cx="106" cy="72" rx="84" ry="50" fill="#f4f7fb"/>
+    <ellipse cx="106" cy="72" rx="30" ry="17" fill="#c99a62"/>
+    <ellipse cx="106" cy="75" rx="19" ry="9" fill="#6b4a2b"/>
+    <!-- the loose sheet, hanging down on the right -->
+    <path d="M190 72 C190 60 200 54 212 58 C224 62 228 72 228 86 L228 226 L216 218 L204 228 L190 218 Z" fill="#ffffff"/>
+  </g>
+  <g stroke="#c4cfdc" stroke-width="4" fill="none" stroke-linecap="round">
+    <ellipse cx="106" cy="72" rx="66" ry="38"/><ellipse cx="106" cy="72" rx="48" ry="27"/>
+    <path d="M196 116 L222 116" stroke-dasharray="1 8"/><path d="M196 168 L222 168" stroke-dasharray="1 8"/>
+  </g>
+  <path d="M176 118 L176 176 C172 190 156 200 138 206" stroke="#d3dde8" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <!-- a little pressed pattern: hearts -->
+  <g fill="#bfe0f5">
+    <path d="M62 148 C54 140 50 134 54 129 C58 125 62 129 62 132 C62 129 66 125 70 129 C74 134 70 140 62 148 Z"/>
+    <path d="M110 164 C102 156 98 150 102 145 C106 141 110 145 110 148 C110 145 114 141 118 145 C122 150 118 156 110 164 Z"/>
+    <path d="M74 194 C66 186 62 180 66 175 C70 171 74 175 74 178 C74 175 78 171 82 175 C86 180 82 186 74 194 Z"/>
+    <path d="M150 146 C142 138 138 132 142 127 C146 123 150 127 150 130 C150 127 154 123 158 127 C162 132 158 138 150 146 Z"/>
+  </g>
+</svg>

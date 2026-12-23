@@ -10,6 +10,8 @@
  * whether seven is morning or evening without asking the child.
  */
 
+import { EN, tr } from '../../lib/lang.js'
+
 export const HOUR = 60
 export const HALF_DAY = 720
 export const DAY = 1440
@@ -52,13 +54,13 @@ export const checksOnRelease = level => handsFor(level) === 'hour'
  * Lumi does it in the window (the room of the house or outside).
  */
 export const MOMENTS = [
-  { id: 'fruehstueck', label: 'Frühstück',  art: '🥐',            from: 7 * 60,       to: 8 * 60,       where: 'room' },
-  { id: 'kindergarten', label: 'Kindergarten', art: '🏫',            from: 8 * 60,       to: 9 * 60 + 30,  where: 'school' },
-  { id: 'mittagessen', label: 'Mittagessen',  art: '🍝',            from: 11 * 60 + 30, to: 13 * 60,      where: 'room' },
-  { id: 'spielplatz', label: 'Spielplatz',   art: ':px-schaukel:', from: 14 * 60 + 30, to: 16 * 60 + 30, where: 'garden' },
-  { id: 'abendessen', label: 'Abendessen',   art: '🍲',            from: 17 * 60 + 30, to: 18 * 60 + 30, where: 'room' },
-  { id: 'baden', label: 'Baden',        art: '🛁',            from: 18 * 60 + 45, to: 19 * 60 + 30, where: 'room' },
-  { id: 'schlafen', label: 'Schlafen',     art: '🛏️',            from: 19 * 60 + 30, to: 20 * 60 + 30, where: 'room' },
+  { id: 'fruehstueck', label: tr('Frühstück', 'Breakfast'),  art: '🥐',            from: 7 * 60,       to: 8 * 60,       where: 'room' },
+  { id: 'kindergarten', label: tr('Kindergarten', 'Preschool'), art: '🏫',            from: 8 * 60,       to: 9 * 60 + 30,  where: 'school' },
+  { id: 'mittagessen', label: tr('Mittagessen', 'Lunch'),  art: '🍝',            from: 11 * 60 + 30, to: 13 * 60,      where: 'room' },
+  { id: 'spielplatz', label: tr('Spielplatz', 'Playground'),   art: ':px-schaukel:', from: 14 * 60 + 30, to: 16 * 60 + 30, where: 'garden' },
+  { id: 'abendessen', label: tr('Abendessen', 'Dinner'),   art: '🍲',            from: 17 * 60 + 30, to: 18 * 60 + 30, where: 'room' },
+  { id: 'baden', label: tr('Baden', 'Bath time'),        art: '🛁',            from: 18 * 60 + 45, to: 19 * 60 + 30, where: 'room' },
+  { id: 'schlafen', label: tr('Schlafen', 'Bedtime'),     art: '🛏️',            from: 19 * 60 + 30, to: 20 * 60 + 30, where: 'room' },
 ]
 export const MOMENT = Object.fromEntries(MOMENTS.map(m => [m.id, m]))
 
@@ -150,20 +152,24 @@ export const callsFor = time => (minuteOf(time) === 0 ? hourOf(time) : 1)
 /** "7:05", "12:30" — the time on a 12-hour digital display. */
 export const digital = time => `${hourOf(time)}:${String(minuteOf(time)).padStart(2, '0')}`
 
-/** "sieben Uhr", "halb acht", "Viertel nach sieben", "fünf nach halb acht" — for screen readers. */
-const WORD = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
-const MIN_WORD = { 5: 'fünf', 10: 'zehn', 20: 'zwanzig' }
+/**
+ * "sieben Uhr", "halb acht", "Viertel nach sieben", "fünf nach halb acht" — for screen readers.
+ * In English every time counts from the full hour: "halb acht" is "half past seven", "fünf vor
+ * halb acht" is "twenty-five past seven".
+ */
+const WORD = EN ? ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'] : ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
+const MIN_WORD = EN ? { 5: 'five', 10: 'ten', 20: 'twenty' } : { 5: 'fünf', 10: 'zehn', 20: 'zwanzig' }
 export function spoken(time) {
   const h = hourOf(time), m = minuteOf(time)
   const cur = WORD[h], nxt = WORD[h % 12 + 1]
-  if (m === 0) return `${h === 1 ? 'ein' : cur} Uhr`
-  if (m === 15) return `Viertel nach ${cur}`
-  if (m === 30) return `halb ${nxt}`
-  if (m === 45) return `Viertel vor ${nxt}`
-  if (m === 25) return `fünf vor halb ${nxt}`
-  if (m === 35) return `fünf nach halb ${nxt}`
-  if (m < 30) return `${MIN_WORD[m]} nach ${cur}`
-  return `${MIN_WORD[60 - m]} vor ${nxt}`
+  if (m === 0) return tr(`${h === 1 ? 'ein' : cur} Uhr`, `${cur} o'clock`)
+  if (m === 15) return tr(`Viertel nach ${cur}`, `quarter past ${cur}`)
+  if (m === 30) return tr(`halb ${nxt}`, `half past ${cur}`)
+  if (m === 45) return tr(`Viertel vor ${nxt}`, `quarter to ${nxt}`)
+  if (m === 25) return tr(`fünf vor halb ${nxt}`, `twenty-five past ${cur}`)
+  if (m === 35) return tr(`fünf nach halb ${nxt}`, `twenty-five to ${nxt}`)
+  if (m < 30) return tr(`${MIN_WORD[m]} nach ${cur}`, `${MIN_WORD[m]} past ${cur}`)
+  return tr(`${MIN_WORD[60 - m]} vor ${nxt}`, `${MIN_WORD[60 - m]} to ${nxt}`)
 }
 
 /**

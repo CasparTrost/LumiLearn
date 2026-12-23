@@ -1,5 +1,7 @@
 import { LINES } from '../../lib/lumiLines.js'
 import { KEY, slug } from '../woerter/voice.js'
+import { EN } from '../../lib/lang.js'
+import { SPELLING, SPELLING_ROWS, SPELLING_KEYS, SPELLING_MOVES } from '../../lib/en/spelling.js'
 
 // Buchstabenwald: the words Lumi conjures and the pictures on the keys.
 
@@ -18,7 +20,7 @@ import { KEY, slug } from '../woerter/voice.js'
 // BRÜCKE (a city at night), PFANNE (a fried egg), KREBS (a Krabbe), KÄFER (a
 // Marienkäfer), KLAVIER (a row of keys), MUSCHEL (a Schneckenhaus) and GANS
 // (looks like the ENTE).
-export const WORDS = {
+export const WORDS = EN ? SPELLING : {
   // 3 letters
   OMA:'👵', OPA:'👴', EIS:'🍦', ZUG:'🚂', BUS:'🚌', HUT:'🎩', FEE:'🧚', OHR:'👂',
   KUH:'🐄', HAI:'🦈', BÄR:'🐻', TOR:'🥅', WAL:'🐋', TÜR:'🚪', UFO:'🛸',
@@ -76,12 +78,12 @@ export function pickWords([min, max], n, not = []) {
   return shuffle(Object.keys(WORDS).filter(w => w.length >= min && w.length <= max && !not.includes(w))).slice(0, n)
 }
 
-export const ROWS = [
+export const ROWS = EN ? SPELLING_ROWS : [
   ['Q','W','E','R','T','Z','U','I','O','P','Ü'],
   ['A','S','D','F','G','H','J','K','L','Ö'],
   ['Y','X','C','V','B','N','M','Ä'],
 ]
-export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'.split('')
+export const ALPHABET = (EN ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ').split('')
 
 // Anlauttabelle for levels 1–3: every key shows a word that starts with its
 // sound, the key with the dog is the H of "Hund". The words are those of
@@ -94,7 +96,7 @@ export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'.split('')
 // word, the Ölkanne a watering can, "überrascht" a face next to the O).
 // No picture here is the picture of a word that starts with another letter
 // (tests/unit/kessel.test.js).
-export const ANLAUT = {
+export const ANLAUT = EN ? SPELLING_KEYS : {
   A:['Affe','🐒'],   B:['Bär','🐻'],     C:['Clown','🤡'],  D:['Dino','🦕'],    E:['Ente','🦆'],
   F:['Fisch','🐟'],  G:['Giraffe','🦒'], H:['Hund','🐕'],   I:['Igel','🦔'],    J:['Jacke',':px-jacke:'],
   K:['Katze','🐱'],  L:['Löwe','🦁'],    M:['Maus','🐭'],   N:['Nase','👃'],    O:['Oma','👵'],
@@ -107,7 +109,7 @@ export const ANLAUT = {
 // forest floor. Animals hop, unless they fly, swim or crawl; things that
 // stand (a house, a tree, a tent) grow out of the ground; round things
 // spin; the rest bounces in place.
-export const MOVE_OF = Object.fromEntries([
+const MOVES = EN ? SPELLING_MOVES : [
   ['drive', 'ZUG BUS AUTO TAXI TRAKTOR FAHRRAD ROLLER'],
   ['fly',   'VOGEL ADLER EULE BIENE RAKETE FLUGZEUG BALLON FEE DRACHE PAPAGEI FEDER WOLKE SCHWAN ZAUBERER UFO GEIST'],
   ['swim',  'FISCH HAI DELFIN KRAKE ROBBE ENTE BOOT WAL QUALLE SCHIFF'],
@@ -115,5 +117,6 @@ export const MOVE_OF = Object.fromEntries([
   ['spin',  'BALL STERN SONNE KRONE RING TELLER PIZZA KEKS MOND BREZEL WAFFEL DIAMANT ORANGE'],
   ['grow',  'HAUS BAUM ZELT KIRCHE PALME KAKTUS BLUME ROSE TULPE PILZ FENSTER SPIEGEL BETT SOFA TOR NEST TÜR STUHL TISCH LEITER VULKAN'],
   ['hop',   'OMA OPA KUH BÄR HUND WOLF IGEL HAHN HASE MAUS AFFE ESEL LÖWE LAMA DINO KATZE KAMEL PFERD TIGER SCHAF ZEBRA PANDA KOALA KÜKEN ZIEGE ELEFANT PINGUIN KÄNGURU HAMSTER SCHWEIN FROSCH ROBOTER EINHORN TEDDY FUCHS CLOWN'],
-].flatMap(([move, words]) => words.split(' ').map(w => [w, move])))
+]
+export const MOVE_OF = Object.fromEntries(MOVES.flatMap(([move, words]) => words.split(' ').map(w => [w, move])))
 export const moveOf = word => MOVE_OF[word] ?? 'bounce'

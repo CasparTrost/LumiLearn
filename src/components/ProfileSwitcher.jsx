@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { useProfile } from '../hooks/useProfile.js'
 import { useT } from '../i18n.js'
+import { tr } from '../lib/lang.js'
 import { PxIcon } from './PixelUI.jsx'
 import { narrate } from '../narrator.js'
 import { hearable } from '../lib/hearable.js'
@@ -69,7 +70,7 @@ export default function ProfileSwitcher({ onClose }) {
         ref={trapRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Profil wechseln"
+        aria-label={tr('Profil wechseln', 'Switch profile')}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
@@ -96,9 +97,9 @@ export default function ProfileSwitcher({ onClose }) {
               color: 'var(--px-ink)',
               fontWeight: 700,
             }}>
-              Wer spielt?
+              {tr('Wer spielt?', 'Who’s playing?')}
             </div>
-            <button className="px-btn px-btn--parch px-btn--icon" onClick={onClose} aria-label="Schließen">
+            <button className="px-btn px-btn--parch px-btn--icon" onClick={onClose} aria-label={tr('Schließen', 'Close')}>
               <PxIcon name="close" size={20} color="var(--px-ink)" />
             </button>
           </div>
@@ -137,11 +138,11 @@ export default function ProfileSwitcher({ onClose }) {
                     </span>
                     {p.age ? (
                       <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 16, fontWeight: 600, color: 'var(--text-secondary)', marginTop: 2 }}>
-                        {p.age} Jahre
+                        {tr(`${p.age} Jahre`, `${p.age} years old`)}
                       </span>
                     ) : null}
                   </span>
-                  {isActive && <PxIcon name="check" size={22} color="var(--px-ink)" title="Spielt gerade" />}
+                  {isActive && <PxIcon name="check" size={22} color="var(--px-ink)" title={tr('Spielt gerade', 'Playing now')} />}
                 </button>
               )
             })}
@@ -154,7 +155,7 @@ export default function ProfileSwitcher({ onClose }) {
       </motion.div>
     </AnimatePresence>
     {gated && (
-      <GateDialog label={gated === 'add' ? 'Neues Kind anlegen' : 'Kind wechseln'}
+      <GateDialog label={gated === 'add' ? tr('Neues Kind anlegen', 'Add a new child') : tr('Kind wechseln', 'Switch to another child')}
         onUnlock={unlocked} onCancel={() => setGated(null)} />
     )}
     </>,

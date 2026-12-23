@@ -10,6 +10,7 @@ import { sfx } from '../sfx.js'
 import { startStop } from '../lib/journeyNav.js'
 import { nextStopIndex } from '../lib/learning.js'
 import { line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 import { STICKER_BY_EMOJI } from '../lib/stickers.js'
 import { Art } from '../components/play/index.js'
 
@@ -158,11 +159,11 @@ export default function MoveBreakScreen() {
   return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'linear-gradient(180deg, #bfe9ff 0%, #e6f8d8 70%, #c7ec9f 100%)', overflow: 'hidden' }}>
       <HudBar>
-        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label="Zur Startseite" style={{ flexShrink: 0 }}><PxIcon name="back" size={20} color="#fff" /></button>
-        <span className="px-title" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'clamp(18px,3vw,28px)' }}>Bewegungspause</span>
+        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label={tr('Zur Startseite', 'To the home screen')} style={{ flexShrink: 0 }}><PxIcon name="back" size={20} color="#fff" /></button>
+        <span className="px-title" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'clamp(18px,3vw,28px)' }}>{tr('Bewegungspause', 'Movement break')}</span>
         {/* a narrow phone: the skip arrows alone (the word did not fit beside the title) */}
-        {!finished && <button className="px-btn px-btn--parch px-btn--sm" onClick={skip} aria-label="Überspringen" title="Überspringen"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}><PxIcon name="skip" size={16} />{!narrow && ' Überspringen'}</button>}
+        {!finished && <button className="px-btn px-btn--parch px-btn--sm" onClick={skip} aria-label={tr('Überspringen', 'Skip')} title={tr('Überspringen', 'Skip')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}><PxIcon name="skip" size={16} />{!narrow && tr(' Überspringen', ' Skip')}</button>}
       </HudBar>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 8 : 18, padding: sideways ? '8px 16px' : 16, textAlign: 'center' }}>
         {finished && <Confetti count={40} yFrom="-5vh" yTo="110vh" />}
@@ -171,16 +172,16 @@ export default function MoveBreakScreen() {
             <motion.div key="done" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ display: 'flex', ...row, alignItems: 'center' }}>
               <Figure pic="clap" beat={700} box={box} swing={sideways ? 22 : 60} room={sideways} />
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-              <div className="px-title" style={{ fontSize: 'clamp(26px,5vw,40px)' }}>Super gemacht!</div>
+              <div className="px-title" style={{ fontSize: 'clamp(26px,5vw,40px)' }}>{tr('Super gemacht!', 'Great job!')}</div>
               {sticker && STICKER_BY_EMOJI[sticker] && (
                 <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 12 }}
-                  aria-label={`Neuer Sticker: ${STICKER_BY_EMOJI[sticker].name}`}
+                  aria-label={tr(`Neuer Sticker: ${STICKER_BY_EMOJI[sticker].name}`, `New sticker: ${STICKER_BY_EMOJI[sticker].name}`)}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 14, background: '#fff3c4', border: '3px solid var(--px-ink)' }}>
                   <img src={journeyArt('chest-open.png')} alt="" style={{ width: 56, height: 56, imageRendering: 'pixelated' }} />
                   <Art art={sticker} size={56} />
                 </motion.div>
               )}
-              <button className="px-btn px-btn--green px-btn--lg" onClick={goOn}><PxIcon name="play" size={22} /> Weiter spielen</button>
+              <button className="px-btn px-btn--green px-btn--lg" onClick={goOn}><PxIcon name="play" size={22} /> {tr('Weiter spielen', 'Keep playing')}</button>
               </div>
             </motion.div>
           ) : m && (

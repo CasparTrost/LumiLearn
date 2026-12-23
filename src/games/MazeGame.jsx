@@ -11,6 +11,8 @@ import './maze/maze.css'
 import { afterNarration } from '../narrator.js'
 import { sayRight } from '../lib/feedback.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
+import { named } from '../lib/en/names.js'
 import { PxIcon } from '../components/PixelUI.jsx'
 import { Art, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import LumiFigure, { useOutfit } from '../components/LumiFigure.jsx'
@@ -376,7 +378,7 @@ function PotionPic({ cellSize, type }) {
   return (
     <img
       src={spr('potion.png')}
-      alt="Trank"
+      alt={tr('Trank', 'Potion')}
       className="mz-coin"
       draggable={false}
       style={{
@@ -742,7 +744,7 @@ function ChestOpening({ size, chestRef }) {
     return () => clearTimeout(t)
   }, [])
   return (
-    <motion.div ref={chestRef} aria-label="Schatztruhe" role="img" initial={{ scale: 0, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ delay: 0.3, type: 'spring', stiffness: 260, damping: 14 }}
+    <motion.div ref={chestRef} aria-label={tr('Schatztruhe', 'Treasure chest')} role="img" initial={{ scale: 0, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ delay: 0.3, type: 'spring', stiffness: 260, damping: 14 }}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
       <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         <AnimatePresence>
@@ -1216,7 +1218,7 @@ export default function MazeGame({ level = 1, onComplete }) {
     <AnimatePresence>
       {preview && (
         // Look at the map: the eyes, and a bar running out
-        <motion.div key="preview" aria-label="Merk dir den Weg!"
+        <motion.div key="preview" aria-label={tr('Merk dir den Weg!', 'Remember the way!')}
           initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
           style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(42,27,61,0.8)', padding: '3px 14px', borderRadius: 20 }}>
           <Art art="👀" size={28} />
@@ -1227,7 +1229,7 @@ export default function MazeGame({ level = 1, onComplete }) {
         </motion.div>
       )}
       {!preview && st.dangerLevel > 0 && !big && !st.won && !st.dead && (
-        <motion.div key="danger" aria-label="Der Drache ist nah!"
+        <motion.div key="danger" aria-label={tr('Der Drache ist nah!', 'The dragon is close!')}
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0, scale: st.dangerLevel >= 1 ? [1, 1.12, 1] : 1 }}
           exit={{ opacity: 0, y: -8 }}
@@ -1244,7 +1246,7 @@ export default function MazeGame({ level = 1, onComplete }) {
     </AnimatePresence>
   )
   const coinPill = (
-    <div aria-label={`${landed.length} von ${coinList.length} Münzen`} style={{
+    <div aria-label={tr(`${landed.length} von ${coinList.length} Münzen`, `${landed.length} of ${coinList.length} coins`)} style={{
       display: 'flex', alignItems: 'center', gap: 3, padding: '3px 8px', borderRadius: 16,
       background: 'rgba(255,253,247,0.92)', border: '3px solid var(--px-ink)', boxShadow: '0 3px 0 rgba(0,0,0,0.3)',
     }}>
@@ -1268,7 +1270,7 @@ export default function MazeGame({ level = 1, onComplete }) {
   )
 
   const hearts = (
-    <div aria-label={`${st.lives} Herzen`} style={{ display: 'flex', gap: 2 }}>
+    <div aria-label={tr(`${st.lives} Herzen`, `${st.lives} ${st.lives === 1 ? 'heart' : 'hearts'}`)} style={{ display: 'flex', gap: 2 }}>
       {[0, 1, 2].map(i => (
         <motion.span
           key={i}
@@ -1281,7 +1283,7 @@ export default function MazeGame({ level = 1, onComplete }) {
     </div>
   )
   const potionPill = (
-    <div aria-label={`${st.coll.length} von ${mazeRef.current.potions.length} Tränken`} style={{
+    <div aria-label={tr(`${st.coll.length} von ${mazeRef.current.potions.length} Tränken`, `${st.coll.length} of ${mazeRef.current.potions.length} potions`)} style={{
       display: 'flex', gap: hudS * 0.15, alignItems: 'center', padding: '4px 10px', borderRadius: 16,
       background: 'rgba(255,253,247,0.92)', border: '3px solid var(--px-ink)', boxShadow: '0 3px 0 rgba(0,0,0,0.3)',
     }}>
@@ -1468,7 +1470,7 @@ export default function MazeGame({ level = 1, onComplete }) {
 
             {/* The coins on their side paths: they glint, and shine through the fog */}
             {coinList.map(c => !coins.includes(c.id) && (
-              <div key={`coin${c.id}`} ref={el => { coinRefs.current[c.id] = el }} role="img" aria-label="Münze"
+              <div key={`coin${c.id}`} ref={el => { coinRefs.current[c.id] = el }} role="img" aria-label={named('Münze')}
                 style={{ position: 'absolute', left: c.x * cellSize, top: c.y * cellSize, width: cellSize, height: cellSize, zIndex: 17,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
                 <motion.div animate={{ y: [0, -cellSize * 0.08, 0], scaleX: [1, 0.55, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: c.id * 0.4 }}
@@ -1624,6 +1626,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                   }}
                 >
                   <div className={st.moving ? 'mz-waddle' : undefined} style={{ width: lumiSize, height: lumiSize, transformOrigin: '50% 100%' }}>
+                    {/* i18n-ok: a name, the same in both languages */}
                     <LumiFigure size={lumiSize} alt="Tolubi" style={{ display: 'block' }} />
                   </div>
                 </div>
@@ -1648,7 +1651,7 @@ export default function MazeGame({ level = 1, onComplete }) {
                     small, sweating — and hops aside if Lumi walks into it */}
                 <motion.div
                   key={`${scare}-${dragonTap?.k ?? 0}`}
-                  role="button" aria-label="Drache" tabIndex={-1}
+                  role="button" aria-label={named('Drache')} tabIndex={-1}
                   onPointerDown={tapDragon}
                   animate={scare && Date.now() - scare < 800 ? { y: [0, -cellSize * 0.8, 0], x: [0, cellSize * 0.3, 0], rotate: [0, 20, 0] }
                     : dragonTap && Date.now() - dragonTap.k < 900 ? { rotate: [0, -10, 10, -8, 8, 0] } : {}}
@@ -1712,7 +1715,7 @@ export default function MazeGame({ level = 1, onComplete }) {
             {/* The goal, for a moment at the start: potions → gate (mind the dragon) */}
             <AnimatePresence>
               {intro && !showOverlay && (
-                <motion.div key="intro" aria-label="Sammle die Tränke, dann zum Tor"
+                <motion.div key="intro" aria-label={tr('Sammle die Tränke, dann zum Tor', 'Collect the potions, then go to the gate')}
                   initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.2 }}
                   style={{ position: 'absolute', inset: 0, zIndex: 46, pointerEvents: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                   {/* as big as the board allows: it used to run off a phone's edge */}
@@ -1824,14 +1827,14 @@ export default function MazeGame({ level = 1, onComplete }) {
                     <Art art="💔" size={72} />
                   )}
                   <div style={{
-                    fontFamily: 'Fredoka, var(--font-heading), sans-serif',
+                    fontFamily: 'Fredoka, var(--font-heading), sans-serif', // i18n-ok: a font
                     fontSize:   26,
                     fontWeight: 700,
                     color:      'white',
                   }}>
                     {showOverlay === 'won'
-                      ? (bonus === 'perfect' ? 'Labyrinth-Profi!' : 'Labyrinth gemeistert!')
-                      : 'Oje, keine Herzen mehr!'}
+                      ? (bonus === 'perfect' ? tr('Labyrinth-Profi!', 'Maze champion!') : tr('Labyrinth gemeistert!', 'You solved the maze!'))
+                      : tr('Oje, keine Herzen mehr!', 'Uh-oh, no hearts left!')}
                   </div>
                   {showOverlay === 'won' && bonus && (
                     <motion.div
@@ -1845,12 +1848,12 @@ export default function MazeGame({ level = 1, onComplete }) {
                         borderRadius: 10,
                         boxShadow:    '0 4px 0 var(--px-ink)',
                         padding:      '4px 16px',
-                        fontFamily:   'Fredoka, var(--font-heading), sans-serif',
+                        fontFamily:   'Fredoka, var(--font-heading), sans-serif', // i18n-ok: a font
                         fontSize:     17,
                         fontWeight:   700,
                       }}
                     >
-                      {bonus === 'perfect' ? 'Kurzer Weg, kein Treffer!' : 'Ganz kurzer Weg!'}
+                      {bonus === 'perfect' ? tr('Kurzer Weg, kein Treffer!', 'Short path, no hits!') : tr('Ganz kurzer Weg!', 'What a short path!')}
                     </motion.div>
                   )}
                 </motion.div>
@@ -1879,12 +1882,12 @@ export default function MazeGame({ level = 1, onComplete }) {
         )}
         <div>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
-          <span ref={dpadRefs.up}><DPadButton dir="up" label="Nach oben" size={padSize} onPress={rep => pad(0, -1, rep)} /></span>
+          <span ref={dpadRefs.up}><DPadButton dir="up" label={tr('Nach oben', 'Up')} size={padSize} onPress={rep => pad(0, -1, rep)} /></span>
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-          <span ref={dpadRefs.left}><DPadButton dir="left" label="Nach links" size={padSize} onPress={rep => pad(-1, 0, rep)} /></span>
-          <span ref={dpadRefs.down}><DPadButton dir="down" label="Nach unten" size={padSize} onPress={rep => pad(0, 1, rep)} /></span>
-          <span ref={dpadRefs.right}><DPadButton dir="right" label="Nach rechts" size={padSize} onPress={rep => pad(1, 0, rep)} /></span>
+          <span ref={dpadRefs.left}><DPadButton dir="left" label={tr('Nach links', 'Left')} size={padSize} onPress={rep => pad(-1, 0, rep)} /></span>
+          <span ref={dpadRefs.down}><DPadButton dir="down" label={tr('Nach unten', 'Down')} size={padSize} onPress={rep => pad(0, 1, rep)} /></span>
+          <span ref={dpadRefs.right}><DPadButton dir="right" label={tr('Nach rechts', 'Right')} size={padSize} onPress={rep => pad(1, 0, rep)} /></span>
         </div>
         </div>
       </div>

@@ -225,6 +225,7 @@ function Marks({ feel, n, still }) {
       {n >= 2 && <path d="M108 58 q-5 8 0 11 q5 -3 0 -11" />}
     </g>
   )
+  // i18n-ok: snoring is written Zzz in English, too
   if (feel === 'tired' || feel === 'asleep') return (
     <motion.text x="88" y="24" fontFamily="var(--font-heading)" fontWeight="700" fontSize={feel === 'asleep' ? 24 : 15 + n * 3} fill={blue} stroke="#fff" strokeWidth="0.6"
       {...loop({ opacity: [0.3, 1, 0.3], y: [0, -6, 0] }, { duration: 2.2 })}>Zzz</motion.text>

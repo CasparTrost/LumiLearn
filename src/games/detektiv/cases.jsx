@@ -497,6 +497,7 @@ function BuschScene() {
 const MEAN = ['laugh', 'leave', 'scold']
 const happy = () => ({ feel: 'happy', strength: 2 })
 
+// i18n-ok: feelings are ids, shown and said through feelingName() (lib/en/names.js)
 export const CASES = [
   { id: 'eis', tier: 1, kind: 'hase', feeling: 'Traurig', face: 'sad', Scene: EisScene, ms: 2700,
     notWith: ['Wütend', 'Überrascht'],

@@ -7,6 +7,7 @@ import { LINES, line } from '../lib/lumiLines.js'
 import { announce, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { voice, KEY } from './woerter/voice.js'
 import Finale from './woerter/Finale.jsx'
 import { Water, Greenery, Pad, HopSpot, Ring, Splash, Drops, Tongue, Duck, DUCK_PECK } from './frosch/Pond.jsx'
@@ -231,7 +232,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     const quick = g.queue.length > 0
     const ms = quick ? Math.round(HOP_MS * 0.7) : HOP_MS
     const settle = quick ? SETTLE_MS / 2 : SETTLE_MS
-    if (S.cfg.speak || g.help) later(ms * 0.4, () => voice([KEY.syllable(S.round.syllables[k - 1])]))
+    if (S.cfg.speak || g.help) later(ms * 0.4, () => voice([KEY.syllable(S.round.say[k - 1])]))
     jump({ spot: k }, { h: S.spots.lift, ms, onLand: () => {
       g.hops = k
       g.lock = g.t + settle
@@ -300,7 +301,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
       bumpPad(`h${k}`)
       addFx('ring', S.spots.at(k), S.spots.pad.w * 1.25)
       sfx.note(k - 1, 0.1)
-      voice([KEY.syllable(S.round.syllables[k - 1])])
+      voice([KEY.syllable(S.round.say[k - 1])])
       later(640, () => step(k + 1))
     }
     later(150, () => step(1))
@@ -311,7 +312,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     const { round, cells: C, L: lay } = S
     const p = round.pads.find(x => x.id === id)
     if (!p) return
-    if (g.done.has(id)) { voice([KEY.syllable(p.text)]); return }
+    if (g.done.has(id)) { voice([KEY.syllable(p.say)]); return }
     // By what it says, not which pad it is: either PA pad fits either place of PA-PA-GEI
     if (p.text === round.syllables[g.next]) {
       const k = ++g.next
@@ -320,7 +321,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
       setHops(k)
       setHelp(g.misses >= 2)
       setPadFx(f => ({ ...f, [id]: { ...f[id], done: true } }))
-      voice([KEY.syllable(p.text)])
+      voice([KEY.syllable(p.say)])
       const to = padMiddle(id), far = Math.hypot(to.x - fx.get(), to.y - fy.get())
       jump({ pad: id }, { h: clamp(far * (lay.wide ? 0.34 : 0.2), lay.frog * 0.4, lay.frog * 1.2), ms: clamp(250 + far * 0.45, 320, 540), onLand: () => {
         g.lock = g.t + SETTLE_MS
@@ -339,7 +340,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     }
     // Not this one (yet): it says what it is, dips under and comes up again.
     // Finding out what a pad says is free; tapping it wrongly again is a miss.
-    voice([KEY.syllable(p.text)])
+    voice([KEY.syllable(p.say)])
     setPadFx(f => ({ ...f, [id]: { ...f[id], dip: (f[id]?.dip ?? 0) + 1 } }))
     g.wrongRow += 1
     if (g.heard.has(id)) {
@@ -372,7 +373,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     if (k > S.n) { later(100, done); return }
     bumpPad(`h${k}`)
     sfx.note(k - 1, 0.08)
-    voice([KEY.syllable(S.round.syllables[k - 1])])
+    voice([KEY.syllable(S.round.say[k - 1])])
     later(580, () => recap(k + 1, done))
   }
   // The thing joins the others on the far shore
@@ -583,11 +584,11 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
           <Greenery L={L} />
 
           {/* The pond: in a hop round every tap on it is one hop */}
-          <button type="button" aria-label={isHop ? 'Hüpfen' : 'Teich'} onClick={() => S.isHop && request('hop')} tabIndex={isHop ? 0 : -1}
+          <button type="button" aria-label={isHop ? tr('Hüpfen', 'Hop') : tr('Teich', 'Pond')} onClick={() => S.isHop && request('hop')} tabIndex={isHop ? 0 : -1}
             style={{ all: 'unset', position: 'absolute', inset: 0, zIndex: 1, cursor: isHop && playing ? 'pointer' : 'default', WebkitTapHighlightColor: 'transparent' }} />
 
           {/* What was reached, on the far shore: one place for each word of the level */}
-          <div role="img" aria-label={`${shelf.length} von ${total} geschafft`} data-shelf={shelf.length}
+          <div role="img" aria-label={tr(`${shelf.length} von ${total} geschafft`, `${shelf.length} of ${total} done`)} data-shelf={shelf.length}
             style={{ position: 'absolute', left: L.shelf.cx - slots.width / 2 - 8, top: L.shelf.cy - slots.size / 2 - 5, width: slots.width + 16, height: slots.size + 10, boxSizing: 'border-box', zIndex: 2,
               background: 'rgba(255,253,247,0.9)', border: '3px solid #2a1b3d', borderRadius: 999, boxShadow: '0 3px 0 rgba(42,27,61,0.3)', pointerEvents: 'none' }}>
             {slots.slots.map((s, i) => (

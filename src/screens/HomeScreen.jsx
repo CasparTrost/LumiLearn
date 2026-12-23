@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from 
 import { motion } from 'framer-motion'
 import { useApp, MAX_LEVELS, hasLevels, todayMs, profileWardrobeStars } from '../AppContext.jsx'
 import { useT } from '../i18n.js'
+import { tr } from '../lib/lang.js'
 import { PxStar, PxIcon, HudBar } from '../components/PixelUI.jsx'
 import TileArt from '../components/TileArt.jsx'
 import ProfileSwitcher from '../components/ProfileSwitcher.jsx'
@@ -114,7 +115,9 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
         onPointerEnter={locked ? undefined : () => prefetchGame(mod.id)}
         onFocus={locked ? undefined : () => prefetchGame(mod.id)}
         {...(locked ? {} : hearable(mod.say, { src: gameLine(mod.id)?.src }))}
-        aria-label={locked ? `${mod.title}. Noch zu` : hasLevels(mod.id) ? `${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen` : `${mod.title}. Spielen`}
+        aria-label={locked ? tr(`${mod.title}. Noch zu`, `${mod.title}. Not open yet`)
+          : hasLevels(mod.id) ? tr(`${mod.title}, Level ${curLevel} von ${maxLvl}, ${bestTotal} Sterne. Spielen`, `${mod.title}, level ${curLevel} of ${maxLvl}, ${bestTotal} ${bestTotal === 1 ? 'star' : 'stars'}. Play`)
+          : tr(`${mod.title}. Spielen`, `${mod.title}. Play`)}
         style={{ all:'unset', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:8, width:'100%' }}>
         <div style={{ position:'relative', width:'min(84px, 100%)', aspectRatio:'1', flexShrink:0 }}>
           <div style={{
@@ -137,7 +140,7 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
       {/* another level, once there is more than one to choose from */}
       {canPick && (
         <button className="px-btn px-btn--parch" onClick={() => onLevels(mod)}
-          aria-label={`${mod.title}: Level wählen`}
+          aria-label={tr(`${mod.title}: Level wählen`, `${mod.title}: pick a level`)}
           style={{ height:38, minWidth:56, padding:'0 8px', fontSize:15, gap:3, marginTop:'auto' }}>
           <PxStar size={14} /> {curLevel}
         </button>
@@ -151,7 +154,7 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
 function WardrobeButton({ fresh, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-wardrobe-new={fresh ? '1' : undefined}
-      aria-label={fresh ? 'Tolubis Kleiderschrank, etwas Neues' : 'Tolubis Kleiderschrank'} title="Tolubis Kleiderschrank"
+      aria-label={fresh ? tr('Tolubis Kleiderschrank, etwas Neues', "Tolubi's closet, something new") : tr('Tolubis Kleiderschrank', "Tolubi's closet")} title={tr('Tolubis Kleiderschrank', 'Tolubi’s closet')}
       animate={fresh ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={fresh ? { duration: 2.6, repeat: Infinity } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 48 : 56, height: small ? 48 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -172,7 +175,7 @@ function WardrobeButton({ fresh, onClick, small }) {
 function ShapesButton({ owed, onClick, small }) {
   return (
     <motion.button className="px-btn px-btn--parch px-btn--icon" onClick={onClick} data-shapes-owed={owed ? '1' : undefined}
-      aria-label={owed ? 'Tolubi verwandeln, eine neue Figur wartet' : 'Tolubi verwandeln'} title="Tolubi verwandeln"
+      aria-label={owed ? tr('Tolubi verwandeln, eine neue Figur wartet', 'Change Tolubi, a new character is waiting') : tr('Tolubi verwandeln', 'Change Tolubi')} title={tr('Tolubi verwandeln', 'Change Tolubi')}
       animate={owed ? { rotate: [0, 0, 0, 0, -8, 8, -5, 0] } : { rotate: 0 }}
       transition={owed ? { duration: 2.6, repeat: Infinity, delay: 1.3 } : { duration: 0.2 }}
       style={{ flexShrink:0, width: small ? 48 : 56, height: small ? 48 : 56, padding:0, position:'relative', overflow:'visible' }}>
@@ -235,7 +238,7 @@ function WorldRow({ world, mods, progress, onPlay, onLevels, offset, locked }) {
       boxShadow:'0 5px 0 rgba(42,27,61,0.3)', padding:'12px clamp(8px,1.4vw,14px) 14px',
     }}>
       <button className="px-ribbon" onClick={() => narrate([line(`menue/welt-${world.id}`)])}
-        aria-label={`${world.label}-Welt vorlesen`}
+        aria-label={tr(`${world.label}-Welt vorlesen`, `Read aloud: ${world.label}`)}
         style={{ fontSize:18, padding:'4px 16px 6px', marginBottom:12, cursor:'pointer', border:'none' }}>
         {world.emoji} {world.label}
       </button>
@@ -266,6 +269,7 @@ function LumiIdea({ idea, move, plan, tileLevel, onPlay, onMove, onAlbum, sticke
     }}>
       <div style={{ paddingTop: narrow ? 62 : 90, paddingLeft: narrow ? 4 : 0, flexShrink: 0, display:'flex', alignItems:'flex-end' }}>
         <div style={{ position:'relative', zIndex:1 }}>
+          {/* i18n-ok: the name is the same in both languages */}
           <Critter art="lumi" size={narrow ? 92 : 170} mood={allDone ? 'dance' : 'idle'} talks label="Tolubi"
             wish={idea ? <TileArt mod={idea.mod} size={narrow ? 40 : 60} bare />
               : move ? <img src={journeyArt('move.png')} alt="" style={{ width: narrow ? 40 : 60, height: narrow ? 40 : 60, imageRendering:'pixelated' }} />
@@ -281,39 +285,39 @@ function LumiIdea({ idea, move, plan, tileLevel, onPlay, onMove, onAlbum, sticke
             <div style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize: narrow ? 18 : 'clamp(20px,3vw,28px)', color:'var(--px-ink)', lineHeight:1.1 }}>
               {idea.mod.title}
               <div style={{ fontSize: narrow ? 14 : 16, fontWeight:600, lineHeight:1.2, marginTop:3, opacity:0.72 }}>
-                Level {idea.stop.level}{warmup ? ' zum Aufwärmen' : ''}
+                {warmup ? tr(`Level ${idea.stop.level} zum Aufwärmen`, `Level ${idea.stop.level} to warm up`) : `Level ${idea.stop.level}`}
               </div>
             </div>
           </div>
           <button className="px-btn px-btn--green px-btn--lg" onClick={onPlay}
-            aria-label={`Tolubis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`} style={{ width:'100%' }}>
-            <PxIcon name="play" size={22} /> Spielen!
+            aria-label={tr(`Tolubis Idee: ${idea.mod.title}, Level ${idea.stop.level}${warmup ? ' zum Aufwärmen' : ''}, spielen`, `Tolubi's idea: ${idea.mod.title}, level ${idea.stop.level}${warmup ? ' to warm up' : ''}, play`)} style={{ width:'100%' }}>
+            <PxIcon name="play" size={22} /> {tr('Spielen!', 'Play!')}
           </button>
         </>) : move ? (<>
           {/* the games are played, the break is left: after it the chest opens */}
           <div style={{ display:'flex', alignItems:'center', gap:12 }}>
             <img src={journeyArt('move.png')} alt="" style={{ width: narrow ? 44 : 72, height: narrow ? 44 : 72, imageRendering:'pixelated' }} />
             <div style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize: narrow ? 18 : 'clamp(20px,3vw,28px)', color:'var(--px-ink)', lineHeight:1.1 }}>
-              Bewegungspause
+              {tr('Bewegungspause', 'Movement break')}
               <div style={{ fontSize: narrow ? 14 : 16, fontWeight:600, lineHeight:1.2, marginTop:3, opacity:0.72 }}>
-                Danach geht die Schatzkiste auf
+                {tr('Danach geht die Schatzkiste auf', 'Then the treasure chest opens')}
               </div>
             </div>
           </div>
           <button className="px-btn px-btn--green px-btn--lg" onClick={onMove}
-            aria-label="Tolubis Idee: Bewegungspause, danach geht die Schatzkiste auf" style={{ width:'100%' }}>
-            <PxIcon name="play" size={22} /> Los geht's!
+            aria-label={tr('Tolubis Idee: Bewegungspause, danach geht die Schatzkiste auf', "Tolubi's idea: movement break, then the treasure chest opens")} style={{ width:'100%' }}>
+            <PxIcon name="play" size={22} /> {tr("Los geht's!", 'Let’s go!')}
           </button>
         </>) : (<>
           <div style={{ fontFamily:'var(--font-heading)', fontWeight:700, fontSize:'clamp(20px,3vw,26px)', color:'var(--px-ink)', textAlign:'center' }}>
-            Alle Ideen geschafft!
+            {tr('Alle Ideen geschafft!', 'All ideas done!')}
           </div>
           <button className="px-btn px-btn--gold px-btn--md" onClick={onAlbum} style={{ width:'100%' }}>
-            <img src={journeyArt('album.png')} alt="" style={{ width:28, height:28, imageRendering:'pixelated' }} /> Mein Album
+            <img src={journeyArt('album.png')} alt="" style={{ width:28, height:28, imageRendering:'pixelated' }} /> {tr('Mein Album', 'My album')}
           </button>
         </>)}
         {/* how many of today's ideas are played: a sticker waits at the end */}
-        <div role="img" aria-label={`${plan.done} von ${plan.total} Ideen gespielt, ${stickers} Sticker`}
+        <div role="img" aria-label={tr(`${plan.done} von ${plan.total} Ideen gespielt, ${stickers} Sticker`, `${plan.done} of ${plan.total} ideas played, ${stickers} ${stickers === 1 ? 'sticker' : 'stickers'}`)}
           style={{ display:'flex', alignItems:'center', gap:6, minHeight:44 }}>
           {Array.from({ length: plan.total }, (_, i) => (
             <span key={i} className={`px-pip${i < plan.done ? ' px-pip--gold' : ''}`} style={{ width:16, height:16 }} />
@@ -352,8 +356,10 @@ function FitName({ name }) {
 // A child set up without typing a name is 'Kind' ('Kind 2' for a second
 // one, ProfileScreen.jsx nextKidName). Shouted in the bar ('Kind!') it read
 // like a telling-off: the bar leaves such a name out (the figure on the
-// switch button already shows whose profile it is).
-const isDefaultName = name => /^Kind( \d+)?$/.test((name ?? '').trim())
+// switch button already shows whose profile it is). In the English app it is
+// 'Child'. Both count in both languages: a saved name stays as it is when the
+// language is changed.
+const isDefaultName = name => /^(Kind|Child)( \d+)?$/.test((name ?? '').trim())
 
 // A phone in portrait: Lumi and the idea stack, a little smaller
 function useNarrow(q = '(max-width: 600px)') {
@@ -372,7 +378,7 @@ export default function HomeScreen() {
   const t = useT()
   const { state, dispatch } = useApp()
   const { profile: activeProfile, progress, streak, dailyMission, lastPlayed } = useProfile()
-  const profile = activeProfile ?? { name: 'Kind', avatar: '😊' }
+  const profile = activeProfile ?? { name: tr('Kind', 'Child'), avatar: '😊' }
   // false, true, or 'fullversion' (opened from a locked game: the parent
   // area goes to its "Vollversion" part)
   const [showParent, setShowParent] = useState(false)
@@ -415,6 +421,8 @@ export default function HomeScreen() {
 
   const totalStarsCount = Object.values(progress)
     .reduce((sum, p) => sum + Object.values(p?.levelStars ?? {}).reduce((a, b) => a + (b ?? 0), 0), 0)
+
+  const starsText = tr(`${totalStarsCount} Sterne`, `${totalStarsCount} ${totalStarsCount === 1 ? 'star' : 'stars'}`)
 
   // Daily time limit (parent area)
   const limitMin = state.settings?.dailyLimitMin ?? 0
@@ -523,8 +531,8 @@ export default function HomeScreen() {
           className="px-btn px-btn--parch"
           onClick={() => setShowSwitcher(true)}
           style={{ width: narrow ? 48 : 56, height: narrow ? 48 : 56, padding:0, lineHeight:1, flexShrink:0, overflow:'hidden' }}
-          title="Profil wechseln"
-          aria-label="Profil wechseln"
+          title={tr('Profil wechseln', 'Switch profile')}
+          aria-label={tr('Profil wechseln', 'Switch profile')}
         >{/* the child's picture: its own Lumi, in its shape and clothes */}
           <ChildLumi profile={activeProfile} size={narrow ? 36 : 46} /></button>
         <div style={{ minWidth:0, flex:1 }}>
@@ -539,23 +547,23 @@ export default function HomeScreen() {
               sit under it, a little smaller. */}
           <div className="hud-only-sm">
             <div style={{ display:'flex', flexWrap:'wrap', gap:4, marginTop:4 }}>
-              <div className="px-chip" aria-label={`${totalStarsCount} Sterne`} style={SMALL_CHIP}>
+              <div className="px-chip" aria-label={starsText} style={SMALL_CHIP}>
                 <PxStar size={16} /> {totalStarsCount}
               </div>
               {streak.count >= 2 && (
-                <div className="px-chip" aria-label={`${streak.count} Tage in Folge`} style={SMALL_CHIP}>
+                <div className="px-chip" aria-label={tr(`${streak.count} Tage in Folge`, `${streak.count} days in a row`)} style={SMALL_CHIP}>
                   <span className="px-chip-icon" style={{ width:16, height:16, fontSize:14, lineHeight:'16px', textAlign:'center' }}>🔥</span> {streak.count}
                 </div>
               )}
             </div>
           </div>
         </div>
-        <div className="px-chip hud-hide-sm" title="Gesammelte Sterne" aria-label={`${totalStarsCount} Sterne`} style={{ flexShrink:0 }}>
+        <div className="px-chip hud-hide-sm" title={tr('Gesammelte Sterne', 'Stars collected')} aria-label={starsText} style={{ flexShrink:0 }}>
           <PxStar size={22} /> {totalStarsCount}
         </div>
         {/* the streak from day two on, on every device */}
         {streak.count >= 2 && (
-          <div className="px-chip hud-hide-sm" title="Tage in Folge gespielt" aria-label={`${streak.count} Tage in Folge`} style={{ flexShrink:0 }}>
+          <div className="px-chip hud-hide-sm" title={tr('Tage in Folge gespielt', 'Days played in a row')} aria-label={tr(`${streak.count} Tage in Folge`, `${streak.count} days in a row`)} style={{ flexShrink:0 }}>
             <span className="px-chip-icon" style={{ fontSize:18, lineHeight:'22px', textAlign:'center' }}>🔥</span> {streak.count}
           </div>
         )}
@@ -563,7 +571,7 @@ export default function HomeScreen() {
             shapes either (they kept a child busy past the parents' limit) */}
         {!timeUp && (<>
         <button className="px-btn px-btn--parch px-btn--icon" onClick={openAlbum}
-          aria-label={`Mein Album, ${stickers} Sticker`} title="Mein Album" style={{ flexShrink:0, width: narrow ? 48 : 56, height: narrow ? 48 : 56, padding:0 }}>
+          aria-label={tr(`Mein Album, ${stickers} Sticker`, `My album, ${stickers} ${stickers === 1 ? 'sticker' : 'stickers'}`)} title={tr('Mein Album', 'My album')} style={{ flexShrink:0, width: narrow ? 48 : 56, height: narrow ? 48 : 56, padding:0 }}>
           <img src={journeyArt('album.png')} alt="" style={{ width: narrow ? 30 : 36, height: narrow ? 30 : 36, imageRendering:'pixelated' }} />
         </button>
         <WardrobeButton fresh={newWear > 0} onClick={openWardrobe} small={narrow} />
@@ -573,8 +581,8 @@ export default function HomeScreen() {
         <button
           className="px-btn px-btn--wood px-btn--icon"
           onClick={() => setShowParent(true)}
-          title="Elternbereich"
-          aria-label="Elternbereich"
+          title={tr('Elternbereich', 'Parent area')}
+          aria-label={tr('Elternbereich', 'Parent area')}
           style={{ fontSize:24, flexShrink:0 }}
         >
           ⚙️
@@ -583,7 +591,7 @@ export default function HomeScreen() {
 
       {state._saveFailed && (
         <div role="status" className="px-panel" style={{ margin:'10px auto 0', padding:'6px 12px', maxWidth:620, fontSize:15, fontWeight:700, color:'var(--px-ink)', background:'#ffe3c2' }}>
-          ⚠️ Der Spielstand kann gerade nicht gespeichert werden. Eltern: bitte im Elternbereich nachsehen.
+          {tr('⚠️ Der Spielstand kann gerade nicht gespeichert werden. Eltern: bitte im Elternbereich nachsehen.', '⚠️ Progress can’t be saved right now. Parents: please check the parent area.')}
         </div>
       )}
 
@@ -595,14 +603,14 @@ export default function HomeScreen() {
             <LumiCharacter mood="sleepy" size={flat ? 104 : 120} />
             <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap: flat ? 8 : 14 }}>
               <div style={{ fontFamily:'var(--font-heading)', fontSize: flat ? 24 : 28, fontWeight:700, color:'var(--px-ink)' }}>
-                Für heute ist Schluss!
+                {tr('Für heute ist Schluss!', 'That’s all for today!')}
               </div>
               <div style={{ fontSize: flat ? 16 : 17, fontWeight:600, color:'var(--text-secondary)', lineHeight:1.4 }}>
-                Tolubi ruht sich jetzt aus. Morgen spielen wir weiter!
+                {tr('Tolubi ruht sich jetzt aus. Morgen spielen wir weiter!', 'Tolubi is taking a rest now. We’ll play again tomorrow!')}
               </div>
               <button className="px-btn px-btn--gold px-btn--md"
                 onClick={() => narrate([line('menue/spielzeit-vorbei')])}>
-                🔊 Nochmal hören
+                {tr('🔊 Nochmal hören', '🔊 Hear it again')}
               </button>
             </div>
           </div>
@@ -625,14 +633,14 @@ export default function HomeScreen() {
 
       {offline && (
         <div className="px-backdrop" onClick={() => setOffline(false)}>
-          <div ref={offlineRef} className="px-panel" role="alertdialog" aria-modal="true" aria-label="Keine Internetverbindung" onClick={e => e.stopPropagation()}
+          <div ref={offlineRef} className="px-panel" role="alertdialog" aria-modal="true" aria-label={tr('Keine Internetverbindung', 'No internet connection')} onClick={e => e.stopPropagation()}
             style={{ maxWidth:400, width:'100%', padding:'22px 18px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:12 }}>
             <LumiCharacter mood="thinking" size={96} />
-            <div style={{ fontFamily:'var(--font-heading)', fontSize:24, fontWeight:700, color:'var(--px-ink)' }}>Keine Internetverbindung</div>
+            <div style={{ fontFamily:'var(--font-heading)', fontSize:24, fontWeight:700, color:'var(--px-ink)' }}>{tr('Keine Internetverbindung', 'No internet connection')}</div>
             <div style={{ fontSize:17, fontWeight:600, color:'var(--text-secondary)' }}>
-              Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!
+              {tr('Tolubi braucht Internet, um dieses Spiel zu holen. Tolubi wartet auf dich!', 'Tolubi needs the internet to get this game. Tolubi is waiting for you!')}
             </div>
-            <button className="px-btn px-btn--green px-btn--md" onClick={() => setOffline(false)}>Alles klar</button>
+            <button className="px-btn px-btn--green px-btn--md" onClick={() => setOffline(false)}>{tr('Alles klar', 'Got it')}</button>
           </div>
         </div>
       )}

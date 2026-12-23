@@ -10,6 +10,7 @@ import { SLOTS, WARDROBE, ITEM_BY_ID, isUnlocked, cleanOutfit, wearToggle, tileP
 import { narrate, stopNarration } from '../narrator.js'
 import { sfx } from '../sfx.js'
 import { LINES, line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 
 /**
  * Lumis Kleiderschrank (lib/wardrobe.js): the stars a child collected
@@ -32,7 +33,10 @@ import { LINES, line } from '../lib/lumiLines.js'
  */
 const rec = key => (LINES[key] ? line(key) : null)
 const REACTIONS = ['schrank/anziehen-1', 'schrank/anziehen-2', 'schrank/anziehen-3', 'schrank/anziehen-4']
-const SHELF_LABEL = { head: 'Für den Kopf', face: 'Fürs Gesicht', neck: 'Für den Hals', back: 'Für den Rücken', hold: 'Zum Festhalten', outfit: 'Zum Anziehen', shoes: 'Für die Füße' }
+const SHELF_LABEL = {
+  head: tr('Für den Kopf', 'For the head'), face: tr('Fürs Gesicht', 'For the face'), neck: tr('Für den Hals', 'For the neck'), back: tr('Für den Rücken', 'For the back'),
+  hold: tr('Zum Festhalten', 'Something to hold'), outfit: tr('Zum Anziehen', 'Something to wear'), shoes: tr('Für die Füße', 'For the feet'),
+}
 // the tabs: all seven in one line above the shelf where each is at least
 // TAB_ONE_LINE wide there, else a line of four and one of three (on the
 // other side of the shelf)
@@ -378,7 +382,7 @@ export default function WardrobeScreen() {
   const tabLine = i => {
     const edge = edges[i], side = sideTabs
     return (
-      <div role="tablist" aria-label={i === 0 ? 'Wo Tolubi es trägt' : 'Wo Tolubi es noch trägt'} aria-orientation={side ? 'vertical' : 'horizontal'} data-tabline={i} style={{
+      <div role="tablist" aria-label={i === 0 ? tr('Wo Tolubi es trägt', 'Where Tolubi wears it') : tr('Wo Tolubi es noch trägt', 'Where else Tolubi wears it')} aria-orientation={side ? 'vertical' : 'horizontal'} data-tabline={i} style={{
         display: 'flex', flexDirection: side ? 'column' : 'row', gap: tabGap, justifyContent: 'center',
         alignItems: { top: 'flex-end', bottom: 'flex-start', left: 'flex-end', right: 'flex-start' }[edge],
         [side ? 'paddingBlock' : 'paddingInline']: 6, flexShrink: 0, position: 'relative', zIndex: 2, alignSelf: 'center',
@@ -396,11 +400,11 @@ export default function WardrobeScreen() {
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
       <HudBar style={{ position: 'relative', zIndex: 10, minHeight: hud }}>
-        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label="Zur Startseite"><PxIcon name="back" size={20} color="#fff" /></button>
+        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label={tr('Zur Startseite', 'To the home screen')}><PxIcon name="back" size={20} color="#fff" /></button>
         <img src={asset('sprites/emoji/custom/kleiderschrank.webp')} alt="" style={{ width: 44, height: 44, flexShrink: 0 }} />
-        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tolubis Kleiderschrank</span>
+        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('Tolubis Kleiderschrank', 'Tolubi’s closet')}</span>
         <span className="hud-only-sm" style={{ flex: 1 }} />
-        <span className="px-chip" aria-label={`${stars} Sterne`} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
+        <span className="px-chip" aria-label={tr(`${stars} Sterne`, `${stars} ${stars === 1 ? 'star' : 'stars'}`)} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
           <PxStar size={22} /> {stars}
         </span>
         <MusicButton />
@@ -418,6 +422,7 @@ export default function WardrobeScreen() {
             {/* the rug */}
             <div aria-hidden="true" style={{ position: 'absolute', bottom: 0, left: '6%', width: '88%', height: lumi * 0.16, borderRadius: '50%', background: 'radial-gradient(ellipse, #ff9fb8 0%, #f2789a 55%, #d95f82 100%)', border: '3px solid var(--px-ink)' }} />
             <div ref={lumiRef} style={{ position: 'relative', marginBottom: lumi * 0.05 }}>
+              {/* i18n-ok: the name is the same in both languages */}
               <Critter art="lumi" size={lumi} mood={mood} label="Tolubi" shadow={false} />
               {/* a tapped present: the stars still missing, in a bubble beside Lumi's head */}
               {wish && (
@@ -434,7 +439,7 @@ export default function WardrobeScreen() {
           </div>
           {/* everything off at once: a plain Lumi */}
           {anyWorn && (
-            <motion.button type="button" className="px-btn px-btn--parch" onClick={undress} aria-label="Alles ausziehen" data-undress
+            <motion.button type="button" className="px-btn px-btn--parch" onClick={undress} aria-label={tr('Alles ausziehen', 'Take everything off')} data-undress
               initial={{ scale: 0 }} animate={{ scale: 1 }} whileTap={{ scale: 0.9 }}
               style={{ position: 'absolute', left: 10, top: 10, width: 60, height: 60, padding: 0, zIndex: 6 }}>
               <LumiFigure outfit={null} size={46} style={{ display: 'block' }} />
@@ -484,7 +489,7 @@ export default function WardrobeScreen() {
             {/* more below: a big bouncing arrow in the strip at the foot of the
                 shelf's frame (inside the shelf, on no tile) that scrolls it on */}
             {strip && more && (
-              <motion.button type="button" onClick={scrollMore} aria-label="Weiter unten gibt es mehr" data-more
+              <motion.button type="button" onClick={scrollMore} aria-label={tr('Weiter unten gibt es mehr', 'There is more below')} data-more
                 animate={{ y: [0, 2, 0] }} transition={{ duration: 1, repeat: Infinity }}
                 style={{ position: 'absolute', left: '50%', bottom: 4, marginLeft: -32, boxSizing: 'border-box', width: 64, height: 48, borderRadius: 18, border: '4px solid var(--px-ink)', background: '#ffc93c', boxShadow: '0 4px 0 rgba(42,27,61,0.35)', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3 }}>
                 <svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 9 L12 16 L19 9" stroke="#2a1b3d" strokeWidth="3.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -514,6 +519,7 @@ function PlaceTab({ slot, size, edge, active, fresh, worn, stars, wiggle, onTap 
   // border (its line overlaps it); the open one is longer, away from the
   // shelf, and its joining side is the frame's wood, so the frame's dark
   // border is open where it meets it (in every line: above, below, sideways)
+  // i18n-ok: sides in CSS names (borderBottomColor)
   const join = { top: 'Bottom', bottom: 'Top', left: 'Right', right: 'Left' }[edge]
   // the light falls from the shelf side
   const toShelf = { top: '180deg', bottom: '0deg', left: '90deg', right: '270deg' }[edge]
@@ -522,7 +528,7 @@ function PlaceTab({ slot, size, edge, active, fresh, worn, stars, wiggle, onTap 
   const rep = WARDROBE.find(t => t.slot === slot)
   const owned = !!rep && isUnlocked(rep, stars)
   return (
-    <motion.button type="button" role="tab" aria-selected={active} aria-label={`${SHELF_LABEL[slot]}${fresh ? ', etwas Neues' : ''}`} data-tab={slot}
+    <motion.button type="button" role="tab" aria-selected={active} aria-label={`${SHELF_LABEL[slot]}${fresh ? tr(', etwas Neues', ', something new') : ''}`} data-tab={slot}
       onClick={onTap} whileTap={{ scale: 0.92 }}
       data-owned={owned ? '1' : undefined}
       style={{
@@ -560,7 +566,7 @@ function PlaceTab({ slot, size, edge, active, fresh, worn, stars, wiggle, onTap 
 /** More presents waiting in this place: a little pile and how many (a tap shows how far the next present is). */
 function Pile({ n, size, shake, onTap }) {
   return (
-    <motion.button type="button" onClick={onTap} aria-label={`Noch ${n} Geschenke`} data-pile={n}
+    <motion.button type="button" onClick={onTap} aria-label={tr(`Noch ${n} Geschenke`, `${n} more ${n === 1 ? 'present' : 'presents'}`)} data-pile={n}
       whileTap={{ scale: 0.9 }} key={shake ?? 'still'} animate={shake ? { rotate: [0, -10, 9, -6, 4, 0] } : { rotate: 0 }} transition={{ duration: 0.5 }}
       style={{
         all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'relative', width: size, height: size, flexShrink: 0,
@@ -601,7 +607,7 @@ function MissingStars({ item, stars, lastStep, next }) {
   const n = item.stars - stars
   const { span, got, share, slots } = progressOf(item, stars, lastStep, next)
   if (!slots) return (
-    <span role="img" aria-label={`Noch ${n} Sterne`} data-bubble="bar" style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, lineHeight: '24px', color: 'var(--px-ink)', whiteSpace: 'nowrap' }}>
+    <span role="img" aria-label={tr(`Noch ${n} Sterne`, `${n} more ${n === 1 ? 'star' : 'stars'}`)} data-bubble="bar" style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, lineHeight: '24px', color: 'var(--px-ink)', whiteSpace: 'nowrap' }}>
       <span style={{ display: 'block', width: 64, height: 12, borderRadius: 6, background: '#fff', overflow: 'hidden', border: '2px solid var(--px-ink)' }}>
         <span style={{ display: 'block', height: '100%', width: `${share * 100}%`, background: 'linear-gradient(90deg, #ffe680, #ffc93c)' }} />
       </span>
@@ -609,7 +615,7 @@ function MissingStars({ item, stars, lastStep, next }) {
     </span>
   )
   return (
-    <span role="img" aria-label={`Noch ${n} Sterne`} data-bubble={`${got}/${span}`} style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+    <span role="img" aria-label={tr(`Noch ${n} Sterne`, `${n} more ${n === 1 ? 'star' : 'stars'}`)} data-bubble={`${got}/${span}`} style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
       {Array.from({ length: span }, (_, i) => i < got ? <PxStar key={i} size={24} /> : <StarOutline key={i} size={24} />)}
     </span>
   )
@@ -639,7 +645,8 @@ function Thing({ item, size, stars, worn, fresh, next, lastStep = 0, shake, onTa
   const { span, got, share, slots } = progressOf(item, stars, lastStep, next)
   return (
     <motion.button type="button" onClick={onTap}
-      aria-label={open ? `${item.name}${worn ? ', trägt Tolubi' : ''}${fresh ? ', neu' : ''}` : `Geschenk, ${item.stars} Sterne`}
+      aria-label={open ? `${item.name}${worn ? tr(', trägt Tolubi', ', Tolubi is wearing it') : ''}${fresh ? tr(', neu', ', new') : ''}`
+        : tr(`Geschenk, ${item.stars} Sterne`, `Present, ${item.stars} ${item.stars === 1 ? 'star' : 'stars'}`)}
       aria-pressed={open ? worn : undefined}
       data-thing={item.id} data-state={open ? (worn ? 'worn' : fresh ? 'new' : 'open') : next ? 'next' : 'locked'}
       whileTap={{ scale: 0.9 }}

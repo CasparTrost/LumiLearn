@@ -5,6 +5,7 @@ import { lockPreviews, leaveGame, narrate, afterNarration, isNarrating } from '.
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { numberWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { playAnimal } from '../lib/animalSounds.js'
@@ -1186,7 +1187,7 @@ function Play({ wide, level, onComplete }) {
             return (
               <motion.button key={it.id} ref={el => { refOf(it.id).current = el }} type="button" data-item={it.id} data-w={it.w}
                 data-where={w} data-step={mode === 'order' && S.steps ? S.steps.indexOf(it.id) : undefined}
-                aria-label={it.kind === 'parcel' ? `Paket ${it.n}` : it.label} onClick={keyTap(it.id)}
+                aria-label={it.kind === 'parcel' ? tr(`Paket ${it.n}`, `Package ${it.n}`) : it.label} onClick={keyTap(it.id)}
                 style={{
                   all: 'unset', position: 'absolute', left: -hitS / 2, top: s / 2 - hitS, width: hitS, height: hitS, x: m.x, y: m.y, rotate: m.r, scale: m.s,
                   transformOrigin: `50% ${((hitS - s / 2) / hitS) * 100}%`,
@@ -1215,7 +1216,7 @@ function Play({ wide, level, onComplete }) {
                   </motion.div>
                 )
               })}
-              {phase !== 'finale' && <motion.button ref={stackRef} type="button" aria-label="Klotz wegnehmen" onClick={takeBlock}
+              {phase !== 'finale' && <motion.button ref={stackRef} type="button" aria-label={tr('Klotz wegnehmen', 'Take a block off')} onClick={takeBlock}
                 style={{ all: 'unset', position: 'absolute', left: -(BLK + 2), top: -BLK * 5, width: BLK * 2 + 4, height: BLK * 5, x: stackMv.x, y: stackMv.y, rotate: stackMv.r, zIndex: 5, cursor: 'pointer', transformOrigin: '50% 100%' }}>
                 <div style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', display: 'flex', flexWrap: 'wrap-reverse', gap: 2, alignContent: 'flex-start', justifyContent: 'center' }}>
                   {Array.from({ length: Math.max(blocks, misses >= 2 ? task.need : 0) }, (_, i) => (
@@ -1228,7 +1229,7 @@ function Play({ wide, level, onComplete }) {
               <motion.div aria-hidden="true" style={{ position: 'absolute', left: -BLK / 2, top: -BLK / 2, x: flyBlock.x, y: flyBlock.y, opacity: flyBlock.o, zIndex: 9, pointerEvents: 'none' }}>
                 <Block size={BLK} />
               </motion.div>
-              <button ref={crateRef} type="button" aria-label="Klotz drauflegen" onClick={addBlock}
+              <button ref={crateRef} type="button" aria-label={tr('Klotz drauflegen', 'Add a block')} onClick={addBlock}
                 style={{ all: 'unset', position: 'absolute', left: lay.crate.x - 60, top: lay.crate.y - 50, width: 120, height: 104, cursor: 'pointer', zIndex: 6, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
                 <Crate size={112} />
               </button>

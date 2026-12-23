@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp, todayMs } from '../AppContext.jsx'
 import { useT } from '../i18n.js'
+import { tr } from '../lib/lang.js'
 import { PxIcon, uiSpr } from '../components/PixelUI.jsx'
 import { narrate, stopNarration, afterNarration } from '../narrator.js'
 import { hearable } from '../lib/hearable.js'
@@ -11,6 +12,9 @@ import { ChildLumi } from '../components/ShapeFigure.jsx'
 import { Ring } from './ShapesScreen.jsx'
 import { LINES } from '../lib/lumiLines.js'
 import { GateDialog } from '../components/ParentGate.jsx'
+
+// what a child without a typed name is called (nextKidName)
+const KID = tr('Kind', 'Child')
 
 // The app is made for children up to 8 (from 4 on)
 export const AGES = [4, 5, 6, 7, 8]
@@ -54,11 +58,11 @@ function ShapeStart({ onChosen, onCancel }) {
       background:'radial-gradient(ellipse at 50% 70%, #fff6d6 0%, #ffe2a6 45%, #e9b873 100%)' }}>
       <div style={{ height: top, display:'flex', alignItems:'center', justifyContent:'center', gap:10, padding:'0 12px', position:'relative' }}>
         {onCancel && (
-          <button className="px-btn px-btn--parch px-btn--icon" onClick={onCancel} aria-label="Abbrechen" style={{ position:'absolute', left:12 }}>
+          <button className="px-btn px-btn--parch px-btn--icon" onClick={onCancel} aria-label={tr('Abbrechen', 'Cancel')} style={{ position:'absolute', left:12 }}>
             <PxIcon name="back" size={20} color="var(--px-ink)" />
           </button>
         )}
-        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>Wie sieht dein Tolubi aus?</span>
+        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>{tr('Wie sieht dein Tolubi aus?', 'How should Tolubi look?')}</span>
       </div>
       <Ring w={w} h={h - top} start={0} kind={() => 'free'} poof={poof} onChoose={choose} outfit={null} />
     </div>
@@ -76,7 +80,7 @@ function useViewport() {
   return v
 }
 
-function CreateProfileForm({ shape, onBack, onSave, onCancel, showCancel, defaultName = 'Kind' }) {
+function CreateProfileForm({ shape, onBack, onSave, onCancel, showCancel, defaultName = KID }) {
   const t = useT()
   const [name, setName] = useState('')
   const [age, setAge] = useState(null)
@@ -167,10 +171,10 @@ function CreateProfileForm({ shape, onBack, onSave, onCancel, showCancel, defaul
 // A child without a typed name: "Kind", then "Kind 2", "Kind 3" … (the first free one)
 export function nextKidName(profiles) {
   const names = new Set(profiles.map(p => p.name))
-  if (!names.has('Kind')) return 'Kind'
+  if (!names.has(KID)) return KID
   let n = 2
-  while (names.has(`Kind ${n}`)) n++
-  return `Kind ${n}`
+  while (names.has(`${KID} ${n}`)) n++
+  return `${KID} ${n}`
 }
 
 export default function ProfileScreen() {
@@ -303,7 +307,7 @@ export default function ProfileScreen() {
         </AnimatePresence>
       </div>
       {gated && (
-        <GateDialog label={gated === 'add' ? 'Neues Kind anlegen' : 'Kind wechseln'}
+        <GateDialog label={gated === 'add' ? tr('Neues Kind anlegen', 'Add a new child') : tr('Kind wechseln', 'Switch to another child')}
           onUnlock={unlocked} onCancel={() => setGated(null)} />
       )}
     </div>

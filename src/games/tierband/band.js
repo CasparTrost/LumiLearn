@@ -6,25 +6,33 @@
 // two animals of one family (games/gameEngine.js picks by family), so what
 // is different to the eye is always different to the ear, too.
 
+import { tr } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
+
 export const BAND = [
-  { e: '🐸', n: 'Frosch',  inst: 'drum',    fam: 'low' },
-  { e: '🐻', n: 'Bär',     inst: 'bass',    fam: 'low' },
-  { e: '🐷', n: 'Schwein', inst: 'maraca',  fam: 'noise' },
-  { e: '🐒', n: 'Affe',    inst: 'cymbal',  fam: 'noise' },
-  { e: '🐱', n: 'Katze',   inst: 'bell',    fam: 'bell' },
-  { e: '🐭', n: 'Maus',    inst: 'xylo',    fam: 'bell' },
-  { e: '🦆', n: 'Ente',    inst: 'quack',   fam: 'horn' },
-  { e: '🐘', n: 'Elefant', inst: 'trumpet', fam: 'horn' },
-  { e: '🐦', n: 'Vogel',   inst: 'whistle' },
-  { e: '🐰', n: 'Hase',    inst: 'wood' },
-  { e: '🐮', n: 'Kuh',     inst: 'cowbell' },
-  { e: '🦁', n: 'Löwe',    inst: 'guitar' },
+  { e: '🐸', n: named('Frosch'),  inst: 'drum',    fam: 'low' },
+  { e: '🐻', n: named('Bär'),     inst: 'bass',    fam: 'low' },
+  { e: '🐷', n: named('Schwein'), inst: 'maraca',  fam: 'noise' },
+  { e: '🐒', n: named('Affe'),    inst: 'cymbal',  fam: 'noise' },
+  { e: '🐱', n: named('Katze'),   inst: 'bell',    fam: 'bell' },
+  { e: '🐭', n: named('Maus'),    inst: 'xylo',    fam: 'bell' },
+  { e: '🦆', n: named('Ente'),    inst: 'quack',   fam: 'horn' },
+  { e: '🐘', n: named('Elefant'), inst: 'trumpet', fam: 'horn' },
+  { e: '🐦', n: tr('Vogel', 'Bird'),   inst: 'whistle' },
+  { e: '🐰', n: named('Hase'),    inst: 'wood' },
+  { e: '🐮', n: named('Kuh'),     inst: 'cowbell' },
+  { e: '🦁', n: named('Löwe'),    inst: 'guitar' },
 ]
 
 const BY_ART = Object.fromEntries(BAND.map(b => [b.e, b]))
 /** The instrument an animal plays ('drum', 'bell' …), or null for anything else. */
 export const instOf = art => BY_ART[art]?.inst ?? null
 export const nameOf = art => BY_ART[art]?.n ?? ''
+/** A group of a growing row: "3 Frosch", in English with its plural: "3 frogs", "2 mice" */
+export const groupName = (art, n) => {
+  const one = nameOf(art).toLowerCase()
+  return tr(`${n} ${nameOf(art)}`, `${n} ${n === 1 ? one : one === 'mouse' ? 'mice' : `${one}s`}`)
+}
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 // A place of the row is a token: one animal, or in a growing row a group

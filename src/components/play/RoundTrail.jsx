@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Art } from './Critter.jsx'
+import { tr } from '../../lib/lang.js'
 
 /**
  * How far the round has come, as a little walk instead of a progress bar:
@@ -14,7 +15,7 @@ export default function RoundTrail({ total, done, walker = 'lumi', goal = '🎁'
   const pos = Math.min(done, n)
   const pct = i => `${(i / n) * 100}%`
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={pos} aria-label={`${pos} von ${n} geschafft`}
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={n} aria-valuenow={pos} aria-label={tr(`${pos} von ${n} geschafft`, `${pos} of ${n} done`)}
       style={{ position: 'relative', height: size * 1.35, margin: `0 ${size * 1.1}px 0 ${size * 0.5}px`, ...style }}>
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: size * 0.18, height: size * 0.16, borderRadius: 99, background: 'rgba(42,27,61,0.12)' }} />
       <motion.div initial={false} animate={{ width: pct(pos) }} transition={{ type: 'spring', stiffness: 120, damping: 20 }}

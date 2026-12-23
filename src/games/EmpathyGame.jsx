@@ -9,6 +9,8 @@ import { playAnimal } from '../lib/animalSounds.js'
 import { usePaused } from '../lib/pause.js'
 import { result } from '../lib/score.js'
 import { sfx } from '../sfx.js'
+import { tr } from '../lib/lang.js'
+import { feelingName } from '../lib/en/names.js'
 import { BRIGHT, shuffle } from './feelings.js'
 import { SignFace } from './gefuehle/faces.jsx'
 import { INK, pxCard } from './px.js'
@@ -60,6 +62,7 @@ export const LEVELS = [
   { cases: [1, 2, 3], chips: 4, cards: 3, odd: true },
   { cases: [0, 2, 4], chips: 4, cards: 3, odd: true },
 ]
+// i18n-ok: ids, shown and said through feelingName()
 const TIER_FEELINGS = [
   ['Glücklich', 'Traurig', 'Wütend', 'Ängstlich'],
   ['Überrascht', 'Stolz', 'Müde'],
@@ -70,6 +73,7 @@ const TIER_FEELINGS = [
 // smiles; "aufgeregt" is also the jitters). The same pairs as TOO_CLOSE in
 // gefuehle/rounds.js, as the faces are the same. What holds for one case
 // only is its `notWith` (detektiv/cases.jsx).
+// i18n-ok: ids
 const ALIKE = [['Glücklich', 'Stolz', 'Aufgeregt'], ['Ängstlich', 'Überrascht'], ['Traurig', 'Verlegen'], ['Traurig', 'Gelangweilt'], ['Überrascht', 'Neugierig'],
   ['Glücklich', 'Verlegen'], ['Ängstlich', 'Aufgeregt'], ['Überrascht', 'Aufgeregt'], ['Müde', 'Gelangweilt']]
 const alike = (a, b) => ALIKE.some(g => g.includes(a) && g.includes(b))
@@ -299,7 +303,7 @@ function Stage({ k, sw, scale, pv, friend, react, helper, gift, phase, named, ta
         {/* the magnifying glass: look closely, and the case begins */}
         <AnimatePresence>
           {phase === 'look' && (
-            <motion.button key="look" ref={lookRef} type="button" onClick={onLook} aria-label="Genau hinschauen"
+            <motion.button key="look" ref={lookRef} type="button" onClick={onLook} aria-label={tr('Genau hinschauen', 'Look closely')}
               initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 2.2, opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}
               style={{ all: 'unset', position: 'absolute', left: fx - 176, bottom: GROUND + 34, width: 124, height: 124, zIndex: 9, cursor: 'pointer', borderRadius: '50%',
                 display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -338,7 +342,7 @@ const LABEL = { fontFamily: 'var(--font-heading)', fontWeight: 700, color: INK, 
 function FeelChip({ feeling, size, state, hint, onPick, delay, fits }) {
   const off = state === 'tried' || state === 'locked'
   return (
-    <motion.button type="button" onClick={off ? undefined : onPick} disabled={off} aria-label={feeling} data-chip={feeling} data-fits={fits ? '1' : undefined} data-hint={hint ? '' : undefined}
+    <motion.button type="button" onClick={off ? undefined : onPick} disabled={off} aria-label={feelingName(feeling)} data-chip={feeling} data-fits={fits ? '1' : undefined} data-hint={hint ? '' : undefined}
       initial={{ y: 40, opacity: 0, scale: 0.6 }} animate={state === 'miss' ? { y: 0, opacity: 1, scale: 1, x: [0, -9, 9, -7, 7, 0] } : { y: 0, opacity: state === 'gone' ? 0 : 1, scale: 1, x: 0 }}
       transition={{ type: 'spring', stiffness: 320, damping: 20, delay, x: { duration: 0.45 } }} whileTap={off ? undefined : { scale: 0.9 }}
       style={{ all: 'unset', cursor: off ? 'default' : 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, WebkitTapHighlightColor: 'transparent' }}>
@@ -348,7 +352,7 @@ function FeelChip({ feeling, size, state, hint, onPick, delay, fits }) {
           boxShadow: hint ? '0 0 0 5px #ffc93c, 0 5px 0 rgba(42,27,61,.3)' : state === 'tried' ? 'none' : '0 5px 0 rgba(42,27,61,.3)' }}>
         <span style={{ display: 'flex', ...(state === 'tried' ? TRIED.inside : null) }}><Face feeling={feeling} size={size * 0.96} /></span>
       </motion.span>
-      <span style={{ ...LABEL, fontSize: Math.max(13, Math.min(17, size * 0.19)), opacity: state === 'tried' ? 0.4 : 1 }}>{feeling}</span>
+      <span style={{ ...LABEL, fontSize: Math.max(13, Math.min(17, size * 0.19)), opacity: state === 'tried' ? 0.4 : 1 }}>{feelingName(feeling)}</span>
     </motion.button>
   )
 }
@@ -387,7 +391,7 @@ const Heart = ({ size, star }) => (
 function CaseBook({ total, badges, slotRefs, height }) {
   const s = Math.min(40, height - 20)
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={badges.length} aria-label={`${badges.length} von ${total} Fällen gelöst`}
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={badges.length} aria-label={tr(`${badges.length} von ${total} Fällen gelöst`, `${badges.length} of ${total} cases solved`)}
       style={{ height, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: Math.max(4, s * 0.2), padding: `0 ${s * 0.4}px 0 ${s * 0.25}px`, flexShrink: 0,
         background: '#fff6dd', border: `3px solid ${INK}`, borderRadius: 16, boxShadow: 'inset 0 -5px 0 #f0d9a8, 0 4px 0 rgba(42,27,61,.3)' }}>
       <svg viewBox="0 0 40 40" width={s * 1.05} height={s * 1.05} style={{ flexShrink: 0, marginRight: s * 0.1 }} aria-hidden="true">

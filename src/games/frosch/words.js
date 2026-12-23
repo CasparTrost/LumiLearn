@@ -1,5 +1,7 @@
 import { LINES } from '../../lib/lumiLines.js'
 import { KEY } from '../woerter/voice.js'
+import { EN } from '../../lib/lang.js'
+import * as WORDS_EN from '../../lib/en/syllables.js'
 
 // Frosch-Hüpfer: the words, and what each level asks for.
 
@@ -18,48 +20,59 @@ const parse = list => list.map(spec => {
   const [parts, emoji] = spec.split(' ')
   const syllables = parts.split('-')
   const word = syllables.join('')
-  return { word, syllables, emoji, name: word[0] + word.slice(1).toLowerCase() }
+  return { word, syllables, emoji, name: word[0] + word.slice(1).toLowerCase(), say: syllables }
 })
 
+// A word is { word, syllables, emoji, name, say }: `say` is how each syllable
+// sounds. In German that is the syllable itself; in English the spelling
+// does not tell ("TI-GER" is said "tie-gur"), so lib/en/syllables.js has it
+// written down, and the recordings go by the sound (silbe/tie).
+
 // Only words Lumi can say whole and in parts
-const recorded = w => KEY.word(w.name) in LINES && w.syllables.every(s => KEY.syllable(s) in LINES)
-const pool = list => parse(list).filter(recorded)
+const recorded = w => KEY.word(w.name) in LINES && w.say.every(s => KEY.syllable(s) in LINES)
+const pool = (list, en) => (EN ? en : parse(list)).filter(recorded)
 
 // one syllable
+// i18n-ok: the German words
 const ONE = pool([
   'HUND 🐕', 'MAUS 🐭', 'FISCH 🐟', 'BAUM 🌳', 'KUH 🐄', 'STERN ⭐', 'BROT 🍞', 'BUCH 📖',
   'ZUG 🚂', 'MOND 🌙', 'HUT 🎩', 'SCHAF 🐑', 'SCHUH 👟', 'EIS 🍦', 'HAUS 🏠', 'BUS 🚌',
-])
+], WORDS_EN.ONE)
 // two syllables, mostly open ones
+// i18n-ok: the German words
 const TWO_OPEN = pool([
   'HA-SE 🐰', 'NA-SE 👃', 'RO-SE 🌹', 'HO-SE 👖', 'E-SEL 🫏', 'I-GEL 🦔', 'TI-GER 🐯', 'LÖ-WE 🦁',
   'VO-GEL 🐦', 'RE-GEN 🌧️', 'HO-NIG 🍯', 'BIE-NE 🐝', 'EU-LE 🦉', 'ZIE-GE 🐐', 'KRO-NE 👑', 'BE-SEN 🧹',
   'FE-DER 🪶', 'AU-TO 🚗', 'BLU-ME 🌸', 'RAU-PE 🐛', 'KÄ-SE 🧀', 'SO-FA 🛋️', 'LA-MA 🦙', 'KI-WI 🥝',
   'ZE-BRA 🦓', 'DO-SE 🥫',
-])
+], WORDS_EN.TWO_OPEN)
 // two syllables with a closed first syllable (double consonants)
+// i18n-ok: the German words
 const TWO_CLOSED = pool([
   'KAT-ZE 🐱', 'SON-NE ☀️', 'AF-FE 🐒', 'EN-TE 🦆', 'AP-FEL 🍎', 'TAS-SE ☕', 'BRIL-LE 👓', 'BIR-NE 🍐',
   'GUR-KE 🥒', 'SPIN-NE 🕷️', 'KER-ZE 🕯️', 'ROB-BE 🦭', 'PIN-SEL 🖌️', 'KOF-FER 🧳', 'TEL-LER 🍽️', 'TROM-MEL 🥁',
   'PAN-DA 🐼', 'PIZ-ZA 🍕', 'WAF-FEL 🧇', 'KÜR-BIS 🎃', 'DEL-FIN 🐬', 'TRAK-TOR 🚜', 'BAL-LON 🎈', 'WOL-KE ☁️',
   'GEI-GE 🎻', 'PAL-ME 🌴', 'TOR-TE 🎂', 'KAK-TUS 🌵',
-])
+], WORDS_EN.TWO_CLOSED)
 // three syllables (no "ng" split across two syllables: KÄN-GU-RU sounds
 // different in parts than in the word)
+// i18n-ok: the German words
 const THREE = pool([
   'BA-NA-NE 🍌', 'E-LE-FANT 🐘', 'TO-MA-TE 🍅', 'ME-LO-NE 🍈', 'ZI-TRO-NE 🍋', 'KA-ME-RA 📷', 'GI-RAF-FE 🦒',
   'A-NA-NAS 🍍', 'RA-KE-TE 🚀', 'RO-BO-TER 🤖', 'PA-PRI-KA 🫑', 'PA-PA-GEI 🦜', 'KRO-KO-DIL 🐊', 'TROM-PE-TE 🎺',
   'GI-TAR-RE 🎸', 'ERD-BEE-RE 🍓', 'SCHMET-TER-LING 🦋', 'SCHILD-KRÖ-TE 🐢', 'LA-TER-NE 🏮', 'KO-A-LA 🐨',
-])
+], WORDS_EN.THREE)
 // three syllables, longer words and compounds
+// i18n-ok: the German words
 const THREE_LONG = pool([
   'ZAHN-BÜRS-TE 🪥', 'TISCH-TEN-NIS 🏓', 'BRIEF-KAS-TEN 📬', 'AS-TRO-NAUT 👨‍🚀', 'KAR-TOF-FEL 🥔',
   'HUB-SCHRAU-BER 🚁', 'PO-LI-ZIST 👮', 'WEIH-NACHTS-MANN 🎅', 'KA-RUS-SELL 🎠', 'HAM-BUR-GER 🍔',
   'FLE-DER-MAUS 🦇', 'MI-KRO-FON 🎤', 'PRIN-ZES-SIN 👸', 'KO-KOS-NUSS 🥥', 'SPIN-NEN-NETZ 🕸️', 'BROK-KO-LI 🥦',
-])
+], WORDS_EN.THREE_LONG)
 // four syllables (never more: five were out of reach at this age). Levels 9
 // and 10 take seven or eight of them, so the list is long; the :px-…:
 // pictures are drawn for exactly these words (scripts/art/).
+// i18n-ok: the German words
 const FOUR_LIST = [
   'TA-SCHEN-LAM-PE 🔦', 'SEI-FEN-BLA-SE 🫧', 'SCHO-KO-LA-DE 🍫', 'SON-NEN-BLU-ME 🌻', 'RE-GEN-BO-GEN 🌈',
   'KRAN-KEN-WA-GEN 🚑', 'A-VO-CA-DO 🥑', 'BA-DE-WAN-NE 🛁', 'SON-NEN-BRIL-LE 🕶️',
@@ -68,14 +81,15 @@ const FOUR_LIST = [
   'GUM-MI-STIE-FEL :px-gummistiefel:', 'PA-PIER-FLIE-GER :px-papierflieger:', 'WASCH-MA-SCHI-NE :px-waschmaschine:',
   'RA-DIER-GUM-MI :px-radiergummi:', 'KIN-DER-WA-GEN :px-kinderwagen:',
 ]
-const FOUR = pool(FOUR_LIST)
+const FOUR = pool(FOUR_LIST, WORDS_EN.FOUR)
 
 /** Every four-syllable word, recorded or not: each must have its picture. */
-export const FOUR_SOURCE = parse(FOUR_LIST)
+export const FOUR_SOURCE = EN ? WORDS_EN.FOUR : parse(FOUR_LIST)
 
 export const POOLS = { ONE, TWO_OPEN, TWO_CLOSED, THREE, THREE_LONG, FOUR }
 const ALL = [ONE, TWO_OPEN, TWO_CLOSED, THREE, THREE_LONG, FOUR].flat()
-const ALL_SYLLABLES = [...new Set(ALL.flatMap(w => w.syllables))]
+// every syllable once, as { text, say }
+const ALL_SYLLABLES = [...new Map(ALL.flatMap(w => w.syllables.map((text, i) => [`${text}|${w.say[i]}`, { text, say: w.say[i] }]))).values()]
 
 /**
  * The ten levels. `plan` is the level's words in order: h = a hop round
@@ -135,16 +149,16 @@ const alike = (a, b) => a === b || ((a.startsWith(b) || b.startsWith(a)) && Math
  */
 export function decoys(word, count, rnd = Math.random) {
   if (!count) return []
-  const own = new Set(word.syllables.map(sound))
+  const own = new Set(word.say.map(sound))
   const firsts = new Set(word.syllables.map(s => s[0]))
   const vowels = new Set(word.syllables.map(s => s.match(VOWELS)?.[0]))
-  const scored = shuffle(ALL_SYLLABLES.filter(s => ![...own].some(o => alike(o, sound(s)))), rnd)
-    .map(s => ({ s, near: (firsts.has(s[0]) ? 1 : 0) + (vowels.has(s.match(VOWELS)?.[0]) ? 1 : 0) }))
+  const scored = shuffle(ALL_SYLLABLES.filter(({ text, say }) => !word.syllables.includes(text) && ![...own].some(o => alike(o, sound(say)))), rnd)
+    .map(s => ({ s, near: (firsts.has(s.text[0]) ? 1 : 0) + (vowels.has(s.text.match(VOWELS)?.[0]) ? 1 : 0) }))
     .sort((a, b) => b.near - a.near)
   const out = [], taken = new Set()
   for (const { s } of scored) {
-    if (taken.has(sound(s))) continue
-    taken.add(sound(s))
+    if (taken.has(sound(s.say)) || out.some(o => o.text === s.text)) continue
+    taken.add(sound(s.say))
     out.push(s)
     if (out.length === count) break
   }
@@ -192,8 +206,8 @@ export function buildRounds(level, rnd = Math.random) {
     const wrong = decoys(w, cfg.extra, rnd)
     const cells = spread(w.syllables.length + wrong.length, rnd)
     const pads = [
-      ...w.syllables.map((text, i) => ({ id: `s${i}`, text, real: true })),
-      ...wrong.map((text, i) => ({ id: `x${i}`, text, real: false })),
+      ...w.syllables.map((text, i) => ({ id: `s${i}`, text, say: w.say[i], real: true })),
+      ...wrong.map((p, i) => ({ id: `x${i}`, ...p, real: false })),
     ].map((p, i) => ({ ...p, cell: cells[i], jx: rnd() * 2 - 1, jy: rnd() * 2 - 1, phase: rnd() * Math.PI * 2 }))
     return { kind, ...w, pads }
   })

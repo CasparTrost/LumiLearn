@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { asset } from '../lib/assets.js'
+import { tr } from '../lib/lang.js'
 import { onNarrationChange } from '../narrator.js'
 import { useStoredState } from '../hooks/safeStorage.js'
 
@@ -157,15 +158,15 @@ function SoundPanel({ anchor, onClose }) {
   const top = r ? r.bottom + 8 : 64
   return createPortal(
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 400 }}>
-      <motion.div ref={ref} role="dialog" aria-modal="true" aria-label="Lautstärke" data-sound-panel
+      <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={tr('Lautstärke', 'Volume')} data-sound-panel
         initial={{ scale: 0.9, y: -8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 26 }}
         className="px-panel" onClick={e => e.stopPropagation()}
         style={{ position: 'absolute', top, left, width: W, padding: '14px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10, transformOrigin: 'top right' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={LABEL}>🎵 Musik</span>
+          <span style={LABEL}>{tr('🎵 Musik', '🎵 Music')}</span>
           <input type="range" min={MUSIC_RANGE[0]} max={MUSIC_RANGE[1]} step={0.01} value={enabled ? volume : 0}
-            aria-label="Lautstärke der Musik" style={SLIDER}
+            aria-label={tr('Lautstärke der Musik', 'Music volume')} style={SLIDER}
             onChange={e => {
               const v = parseFloat(e.target.value)
               setVolume(v)
@@ -174,17 +175,18 @@ function SoundPanel({ anchor, onClose }) {
             }} />
           <button className={`px-btn px-btn--icon ${enabled ? 'px-btn--parch' : 'px-btn--purple'}`} data-music-mute
             onClick={() => { if (!enabled && volume === 0) setVolume(0.15); setEnabled(!enabled) }}
-            aria-pressed={!enabled} aria-label={enabled ? 'Musik ausschalten' : 'Musik einschalten'}
-            title={enabled ? 'Musik ausschalten' : 'Musik einschalten'}
+            aria-pressed={!enabled} aria-label={enabled ? tr('Musik ausschalten', 'Turn the music off') : tr('Musik einschalten', 'Turn the music on')}
+            title={enabled ? tr('Musik ausschalten', 'Turn the music off') : tr('Musik einschalten', 'Turn the music on')}
             style={{ width: 44, height: 44, fontSize: 20, flexShrink: 0 }}>
             {enabled ? '🔇' : '🎵'}
           </button>
         </div>
         {app?.dispatch && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* i18n-ok: the name is the same in both languages */}
             <span style={LABEL}>🗣️ Tolubi</span>
             <input type="range" min={VOICE_RANGE[0]} max={VOICE_RANGE[1]} step={0.05} value={voice}
-              aria-label="Lautstärke von Tolubis Stimme" style={SLIDER}
+              aria-label={tr('Lautstärke von Tolubis Stimme', "Volume of Tolubi's voice")} style={SLIDER}
               onChange={e => app.dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} />
             <span style={{ width: 44, flexShrink: 0 }} />
           </div>
@@ -211,7 +213,7 @@ export default function MusicButton({ style }) {
       <button ref={btnRef}
         className={`px-btn px-btn--icon ${enabled ? 'px-btn--purple' : 'px-btn--parch'}`}
         onClick={() => setOpen(o => !o)}
-        title="Lautstärke" aria-label="Lautstärke" aria-haspopup="dialog" aria-expanded={open}
+        title={tr('Lautstärke', 'Volume')} aria-label={tr('Lautstärke', 'Volume')} aria-haspopup="dialog" aria-expanded={open}
         data-music-button
         style={{ fontSize: 22, flexShrink: 0, ...style }}
       >

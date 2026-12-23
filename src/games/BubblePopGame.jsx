@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useAnimationFrame, useAnimationControls, motio
 import { sfx } from '../sfx.js'
 import { lockPreviews, narrate, afterNarration } from '../narrator.js'
 import { numberWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
@@ -555,7 +556,7 @@ export default function BubblePopGame({ level = 1, onComplete }) {
 
   const hearts = size => (
     <motion.div animate={{ opacity: partyTime ? 0 : 1 }} aria-hidden={partyTime || undefined}
-      style={{ display: 'flex', flexShrink: 0, gap: roomy ? 4 : 2, padding: roomy ? '4px 10px' : '4px 8px', borderRadius: 999, background: 'rgba(255,253,247,0.85)', border: '3px solid #2a1b3d', boxShadow: '0 3px 0 rgba(42,27,61,0.3)' }} aria-label={`${lives} Herzen`}>
+      style={{ display: 'flex', flexShrink: 0, gap: roomy ? 4 : 2, padding: roomy ? '4px 10px' : '4px 8px', borderRadius: 999, background: 'rgba(255,253,247,0.85)', border: '3px solid #2a1b3d', boxShadow: '0 3px 0 rgba(42,27,61,0.3)' }} aria-label={tr(`${lives} Herzen`, `${lives} ${lives === 1 ? 'heart' : 'hearts'}`)}>
       {[0, 1, 2].map(i => (
         <motion.span key={i} animate={i < lives ? { scale: 1, opacity: 1, rotate: 0 } : { scale: [1, 1.4, 0.75], opacity: 0.3, rotate: [0, -20, 0] }}
           transition={{ duration: 0.5 }} style={{ display: 'inline-flex', filter: i < lives ? undefined : 'grayscale(1)' }}>
@@ -575,7 +576,7 @@ export default function BubblePopGame({ level = 1, onComplete }) {
       paddingRight: hudOnTop ? 0 : 'clamp(0px, calc(480px - 100vw), 70px)',
     }}>
       <div ref={octoRef} style={{ position: 'relative' }}>
-        <Critter art="🐙" size={octoSize} mood={mood} label="Krake"
+        <Critter art="🐙" size={octoSize} mood={mood} label={tr('Krake', 'Octopus')}
           wish={wishOpen ? <span data-target={target}>{wish}</span> : null} />
         {/* Its turn when the round is won: one star per bubble found.
             (The star of each single pop flies to the counter instead.) */}
@@ -651,7 +652,7 @@ export default function BubblePopGame({ level = 1, onComplete }) {
                   transition={off ? { duration: 0.42 } : pulse ? { duration: 1.1, repeat: reveal ? 1 : 0 } : { opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 300, damping: 18 } }}
                   whileTap={off ? undefined : { scale: 1.25 }}
                   onClick={e => popBubble(bubble, e.currentTarget)}
-                  aria-label={big ? 'Riesenblase' : bubble.value === 0 ? 'Party-Blase' : cfg.dots ? `${bubble.value} ${bubble.value === 1 ? 'Punkt' : 'Punkte'}` : `${bubble.value}`}
+                  aria-label={big ? tr('Riesenblase', 'Giant bubble') : bubble.value === 0 ? tr('Party-Blase', 'Party bubble') : cfg.dots ? `${bubble.value} ${bubble.value === 1 ? tr('Punkt', 'dot') : tr('Punkte', 'dots')}` : `${bubble.value}`}
                   data-value={bubble.value}
                   data-bubble-id={bubble.id}
                   style={{
@@ -717,7 +718,7 @@ function Visitor({ art, paused }) {
   return (
     <motion.div initial={{ left: '-15%' }} animate={swim}
       style={{ position: 'absolute', top: '42%', zIndex: 2 }}>
-      <motion.button type="button" aria-label="Besuch" onClick={() => { sfx.giggle(); setSpin(x => x + 1) }}
+      <motion.button type="button" aria-label={tr('Besuch', 'Visitor')} onClick={() => { sfx.giggle(); setSpin(x => x + 1) }}
         animate={{ rotate: spin * 360, y: [0, -10, 0] }} transition={{ rotate: { duration: 0.6 }, y: { duration: 1.6, repeat: Infinity } }}
         style={{ all: 'unset', cursor: 'pointer', display: 'flex', transform: 'scaleX(-1)' }}>
         <Art art={art} size={70} />

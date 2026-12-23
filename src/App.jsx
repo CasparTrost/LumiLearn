@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AppProvider, useApp } from './AppContext.jsx'
 import MusicButton, { MusicProvider } from './components/MusicControls.jsx'
 import WelcomeScreen from './screens/WelcomeScreen.jsx'
-import LanguageScreen from './screens/LanguageScreen.jsx'
 import ProfileScreen from './screens/ProfileScreen.jsx'
 import HomeScreen from './screens/HomeScreen.jsx'
 import GameScreen from './screens/GameScreen.jsx'
@@ -60,16 +59,8 @@ function Router() {
   const { state } = useApp()
   useBackButton()
 
-  // Keep <html lang="…"> in sync with the selected language
-  useEffect(() => {
-    if (state.language) {
-      document.documentElement.lang = state.language
-    }
-  }, [state.language])
-
   const screens = {
     welcome:  <WelcomeScreen />,
-    language: <LanguageScreen />,
     profile:  <ProfileScreen />,
     home:     <HomeScreen />,
     game:     <GameScreen />,

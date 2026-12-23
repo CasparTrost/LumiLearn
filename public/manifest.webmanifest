@@ -1,7 +1,7 @@
 {
   "name": "Tolubi",
   "short_name": "Tolubi",
-  "description": "Lernspiele mit Tolubi für Kinder bis 8 Jahre",
+  "description": "Tolubi, die Lern-App für Kinder bis 8 Jahre",
   "lang": "de",
   "start_url": "/LumiLearn/",
   "scope": "/LumiLearn/",

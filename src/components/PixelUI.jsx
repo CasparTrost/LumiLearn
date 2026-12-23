@@ -1,5 +1,6 @@
 // Small building blocks of the Pixel-Abenteuer look (styles/pixel.css).
 import LumiFigure from './LumiFigure.jsx'
+import { tr } from '../lib/lang.js'
 
 const BASE = import.meta.env.BASE_URL ?? '/'
 export const uiSpr  = f => BASE.replace(/\/$/, '') + '/sprites/ui/' + f
@@ -11,7 +12,7 @@ export const uiSpr  = f => BASE.replace(/\/$/, '') + '/sprites/ui/' + f
  * chick, plain.
  */
 export function PixelLumi({ size = 96, happy = false, bob = true, style, outfit }) {
-  return (
+  return ( // i18n-ok: the name is the same in both languages
     <LumiFigure mood={happy ? 'happy' : 'idle'} size={size} outfit={outfit} shape={outfit === null ? null : undefined} alt="Tolubi"
       className={bob ? 'px-bob' : undefined}
       style={{ display: 'block', filter: 'drop-shadow(0 4px 0 rgba(42,27,61,0.35))', ...style }} />
@@ -38,7 +39,7 @@ export function PxStar({ size = 22, off = false, style }) {
 /** A row of three stars, `filled` of them lit. */
 export function PxStars({ filled = 0, total = 3, size = 18, gap = 2 }) {
   return (
-    <div style={{ display: 'flex', gap }} aria-label={`${filled} von ${total} Sternen`}>
+    <div style={{ display: 'flex', gap }} aria-label={tr(`${filled} von ${total} Sternen`, `${filled} of ${total} stars`)}>
       {Array.from({ length: total }, (_, i) => <PxStar key={i} size={size} off={i >= filled} />)}
     </div>
   )

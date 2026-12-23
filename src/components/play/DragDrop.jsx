@@ -151,6 +151,7 @@ export function Draggable({ id, data, children, disabled = false, label, style, 
   const el = useRef(null)
   const drag = useRef(null)
   const [carrying, setCarrying] = useState(false)
+  // i18n-ok: for whoever builds a game
   if (!ctx) throw new Error('Draggable needs a DragArea around it')
   const off = disabled || ctx.disabled
   const item = () => ({ id, data, el: el.current })
@@ -216,6 +217,7 @@ export function Draggable({ id, data, children, disabled = false, label, style, 
 export function DropZone({ id, onDrop, children, label, style, slop, className = '' }) {
   const ctx = useContext(Ctx)
   const el = useRef(null)
+  // i18n-ok: for whoever builds a game
   if (!ctx) throw new Error('DropZone needs a DragArea around it')
   useEffect(() => {
     const zones = ctx.zones.current

@@ -1,10 +1,13 @@
 /**
  * Memo-Welt: levels and the board's layout.
  */
+import { EN } from '../../lib/lang.js'
+import { named } from '../../lib/en/names.js'
 
 // Picture pairs by theme, one theme per level. Every picture has its name
 // (said when the card is turned over). No present among them: every card's
 // back is a present, so a 🎁 face was a card that looked face-down.
+// i18n-ok: English names are put in below
 const ANIMALS = [
   ['🐕','Hund'], ['🐱','Katze'], ['🐟','Fisch'], ['🦋','Schmetterling'],
   ['🐸','Frosch'], ['🐮','Kuh'], ['🐷','Schwein'], ['🐑','Schaf'],
@@ -12,12 +15,14 @@ const ANIMALS = [
   ['🐢','Schildkröte'], ['🐘','Elefant'], ['🦁','Löwe'], ['🐒','Affe'],
   ['🐰','Hase'], ['🐭','Maus'], ['🦆','Ente'], ['🐌','Schnecke'],
 ]
+// i18n-ok: English names are put in below
 const FOOD = [
   ['🍎','Apfel'], ['🍌','Banane'], ['🍓','Erdbeere'], ['🍇','Traube'],
   ['🍐','Birne'], ['🍒','Kirsche'], ['🥕','Möhre'], ['🍕','Pizza'],
   ['🍦','Eis'], ['🍪','Keks'], ['🥨','Brezel'], ['🍋','Zitrone'],
   ['🥒','Gurke'], ['🍅','Tomate'], ['🥚','Ei'], ['🍞','Brot'],
 ]
+// i18n-ok: English names are put in below
 const THINGS = [
   ['🚗','Auto'], ['🚂','Lok'], ['✈️','Flugzeug'], ['🚀','Rakete'],
   ['🚁','Hubschrauber'], ['🚲','Fahrrad'], ['⛵','Segelboot'], ['🚜','Traktor'],
@@ -29,6 +34,7 @@ const THINGS = [
 // Every level has pairs of two the same: a pair must be seen at a glance.
 // Harder by more cards, and by one theme per board, whose pictures look
 // more alike than a mixed board's.
+if (EN) for (const p of [...ANIMALS, ...FOOD, ...THINGS]) p[1] = named(p[1])
 const MIXED = [...ANIMALS, ...FOOD, ...THINGS]
 export const PICTURE_POOLS = { 1: ANIMALS, 2: FOOD, 3: THINGS, 4: MIXED, 5: MIXED, 6: ANIMALS, 7: MIXED, 8: THINGS, 9: MIXED, 10: MIXED }
 export const ALL_PICTURES = MIXED

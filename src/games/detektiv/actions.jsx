@@ -1,6 +1,8 @@
 import { Art } from '../../components/play/index.js'
 import Pal from './Pal.jsx'
 import { holdNode, Blanket } from './cases.jsx'
+import { cardName } from './script.js'
+import { tr } from '../../lib/lang.js'
 
 /**
  * What the child can let Lumi do for a friend: the picture cards.
@@ -30,14 +32,14 @@ const retreat = (c, t, side = 'l') => [
 
 export const ACTIONS = {
   hug: {
-    say: 'detektiv/hilfe-arm', label: 'In den Arm nehmen',
+    say: 'detektiv/hilfe-arm', label: tr('In den Arm nehmen', cardName('detektiv/hilfe-arm')),
     play: (c) => ({
       steps: [...enter(c, { dx: -150 }), [ARRIVE, () => c.H({ dx: -92, feel: 'calm', arms: 'hugR' })], [ARRIVE + 300, () => { c.F({ arms: 'hugL' }); c.react('lean') }]],
       hit: ARRIVE + 450, end: ARRIVE + 2300,
     }),
   },
   share: {
-    say: 'detektiv/hilfe-teilen', label: 'Teilen',
+    say: 'detektiv/hilfe-teilen', label: tr('Teilen', cardName('detektiv/hilfe-teilen')),
     play: (c, k, ok) => {
       const item = ok ? k.gift : '🍪'
       return {
@@ -54,7 +56,7 @@ export const ACTIONS = {
     },
   },
   rebuild: {
-    say: 'detektiv/hilfe-bauen', label: 'Zusammen neu bauen',
+    say: 'detektiv/hilfe-bauen', label: tr('Zusammen neu bauen', cardName('detektiv/hilfe-bauen')),
     play: (c) => ({
       // Lumi stands behind the tower, so it stays in view where the stage is narrow
       steps: [...enter(c, { dx: 186, side: 'r' }), [0, () => c.H({ back: true })],
@@ -66,7 +68,7 @@ export const ACTIONS = {
     }),
   },
   light: {
-    say: 'detektiv/hilfe-licht', label: 'Das Licht anmachen',
+    say: 'detektiv/hilfe-licht', label: tr('Das Licht anmachen', cardName('detektiv/hilfe-licht')),
     play: (c, k, ok) => (k.lamp != null
       ? { steps: [...enter(c, { dx: k.lamp - 22 }), [ARRIVE, () => c.H({ arms: 'wag', hop: 1 })], [ARRIVE + 260, () => c.sfx('flip')], [ARRIVE + 500, () => c.H({ arms: undefined, feel: 'happy' })]],
           hit: ARRIVE + 280, end: ARRIVE + 2200 }
@@ -74,7 +76,7 @@ export const ACTIONS = {
           hit: ARRIVE + 600, end: ARRIVE + 3100 }),
   },
   play: {
-    say: 'detektiv/hilfe-spielen', label: 'Zusammen spielen',
+    say: 'detektiv/hilfe-spielen', label: tr('Zusammen spielen', cardName('detektiv/hilfe-spielen')),
     play: (c, k, ok) => {
       const there = { item: '⚽', from: [-96, 8], to: [-30, 8], low: true }, back = { item: '⚽', from: [-30, 8], to: [-96, 8], low: true }
       return {
@@ -96,14 +98,14 @@ export const ACTIONS = {
     },
   },
   cheer: {
-    say: 'detektiv/hilfe-mitfreuen', label: 'Mitfreuen',
+    say: 'detektiv/hilfe-mitfreuen', label: tr('Mitfreuen', cardName('detektiv/hilfe-mitfreuen')),
     play: (c, k, ok) => ({
       steps: [...enter(c, { dx: -128 }), [ARRIVE, () => { c.H({ feel: 'happy' }); c.sfx('slideUp'); if (ok) c.burst('confetti', 18) }], ...(ok ? [] : retreat(c, ARRIVE + 1500))],
       hit: ARRIVE + 450, end: ok ? ARRIVE + 2300 : ARRIVE + 3100,
     }),
   },
   clap: {
-    say: 'detektiv/hilfe-klatschen', label: 'Klatschen',
+    say: 'detektiv/hilfe-klatschen', label: tr('Klatschen', cardName('detektiv/hilfe-klatschen')),
     play: (c, k, ok) => ({
       steps: [...enter(c, { dx: -128 }), [ARRIVE, () => c.H({ feel: 'happy', arms: 'clap' })],
         ...[0, 1, 2, 3, 4].map(i => [ARRIVE + 60 + i * 300, () => c.sfx('drum', true)]),
@@ -112,7 +114,7 @@ export const ACTIONS = {
     }),
   },
   blanket: {
-    say: 'detektiv/hilfe-zudecken', label: 'Zudecken',
+    say: 'detektiv/hilfe-zudecken', label: tr('Zudecken', cardName('detektiv/hilfe-zudecken')),
     play: (c, k, ok) => ({
       steps: [...enter(c, { dx: -128, hold: 'blanket' }),
         [ARRIVE + 100, () => { c.H({ hold: null, arms: 'holdR' }); c.gift({ item: 'blanket', from: [-78, 70], to: [0, 30] }); c.sfx('whoosh') }],
@@ -125,7 +127,7 @@ export const ACTIONS = {
     }),
   },
   look: {
-    say: 'detektiv/hilfe-nachschauen', label: 'Zusammen nachschauen',
+    say: 'detektiv/hilfe-nachschauen', label: tr('Zusammen nachschauen', cardName('detektiv/hilfe-nachschauen')),
     play: (c, k, ok) => ({
       steps: [...enter(c, { dx: -118, hold: '🔍' }), [ARRIVE, () => { c.H({ hop: 1 }); if (ok) { c.P('fixed'); c.react('lean') } }],
         ...(ok ? [[ARRIVE + 1100, () => { c.sfx('pop'); c.H({ feel: 'happy' }) }]] : retreat(c, ARRIVE + 1500))],
@@ -133,7 +135,7 @@ export const ACTIONS = {
     }),
   },
   wipe: {
-    say: 'detektiv/hilfe-aufwischen', label: 'Zusammen aufwischen',
+    say: 'detektiv/hilfe-aufwischen', label: tr('Zusammen aufwischen', cardName('detektiv/hilfe-aufwischen')),
     play: (c) => ({
       steps: [...enter(c, { dx: 172, side: 'r', hold: '🧽' }),
         [ARRIVE, () => { c.H({ arms: 'work' }); c.F({ arms: 'work', feel: 'content', strength: 1, tint: 1 }); c.P('fixed'); c.sfx('whoosh') }],
@@ -146,14 +148,14 @@ export const ACTIONS = {
 
   // the unkind ones: they play out too, and the friend feels worse
   laugh: {
-    say: 'detektiv/hilfe-auslachen', label: 'Auslachen', mean: true,
+    say: 'detektiv/hilfe-auslachen', label: tr('Auslachen', cardName('detektiv/hilfe-auslachen')), mean: true,
     play: (c) => ({
       steps: [...enter(c, { dx: -138 }), [ARRIVE, () => { c.H({ feel: 'laugh', extra: 'haha' }); c.sfx('giggle') }], [ARRIVE + 450, () => c.sfx('giggle')], ...retreat(c, ARRIVE + 1700)],
       hit: ARRIVE + 700, end: ARRIVE + 3300,
     }),
   },
   leave: {
-    say: 'detektiv/hilfe-weggehen', label: 'Weggehen', mean: true,
+    say: 'detektiv/hilfe-weggehen', label: tr('Weggehen', cardName('detektiv/hilfe-weggehen')), mean: true,
     play: (c) => ({
       steps: [...enter(c, { dx: -150 }),
         [ARRIVE, () => c.H({ feel: 'away' })],
@@ -165,7 +167,7 @@ export const ACTIONS = {
     }),
   },
   scold: {
-    say: 'detektiv/hilfe-schimpfen', label: 'Schimpfen', mean: true,
+    say: 'detektiv/hilfe-schimpfen', label: tr('Schimpfen', cardName('detektiv/hilfe-schimpfen')), mean: true,
     play: (c) => ({
       steps: [...enter(c, { dx: -134 }), [ARRIVE, () => { c.H({ feel: 'scold', extra: 'zig' }); c.sfx('bump') }], [ARRIVE + 300, () => c.sfx('bump')], [ARRIVE + 600, () => c.sfx('bump')], ...retreat(c, ARRIVE + 1700)],
       hit: ARRIVE + 700, end: ARRIVE + 3300,
@@ -266,7 +268,7 @@ export function CardArt({ id, k, size = 110 }) {
   }
 }
 
-/** "Ha ha!": the laughing-at, as a picture */
+/** "Ha ha!": the laughing-at, as a picture (i18n-ok: HA is English, too) */
 export function Haha({ u = 1, style }) {
   return (
     <svg viewBox="0 0 60 60" width={56 * u} height={56 * u} style={style} aria-hidden="true">

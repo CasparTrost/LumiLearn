@@ -5,6 +5,7 @@ import { narrate, lockPreviews, leaveGame } from '../narrator.js'
 import { sayRight, sayWrong, announce } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { tr } from '../lib/lang.js'
 import { Art, useBursts, useJuice, HintHand } from '../components/play/index.js'
 import { useLater, useSize } from './gefuehle/hooks.js'
 import { rec, wordRec, soundRec, letterRec, hearWord } from './buchstaben/voice.js'
@@ -560,7 +561,7 @@ function MonsterMampf({ level = 1, onComplete }) {
             const box = { position: 'absolute', left: at.x - lay.mini / 2, top: at.y - lay.mini * MONSTER_RATIO, width: lay.mini, zIndex: 2 }
             if (!r) return <div key={i} aria-hidden="true" style={box}><Monster ghost width={lay.mini} /></div>
             return (
-              <motion.div key={i} role="button" tabIndex={0} aria-label={`Sattes Monster ${r.shown}`} className="mm-monster"
+              <motion.div key={i} role="button" tabIndex={0} aria-label={tr(`Sattes Monster ${r.shown}`, `Monster ${r.shown} is full`)} className="mm-monster"
                 initial={reduce ? false : { scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 12 }}
                 onClick={() => tapRow(r)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapRow(r) } }}
                 style={{ ...box, transformOrigin: '50% 100%' }}>

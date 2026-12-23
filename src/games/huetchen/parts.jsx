@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { tr } from '../../lib/lang.js'
 import { Art } from '../../components/play/index.js'
 import { thingY } from './layout.js'
 
@@ -53,7 +54,7 @@ export function Bush({ L, b, mode, reduce, onTap, setEl }) {
   return (
     <motion.button type="button" ref={setEl}
       data-bush={b.id} data-word={b.word} data-slot={b.slot} data-gone={b.gone ? 1 : 0}
-      aria-label={`Busch ${b.slot + 1}`} disabled={b.gone}
+      aria-label={tr(`Busch ${b.slot + 1}`, `Bush ${b.slot + 1}`)} disabled={b.gone}
       initial={{ x, y: 0, scale: reduce ? 1 : 0, opacity: reduce ? 1 : 0 }}
       animate={animate} transition={transition}
       onClick={e => onTap(b, e.currentTarget)}
@@ -246,7 +247,7 @@ export function Bubble({ L, children, wood, k }) {
 /** The loudspeaker: Lumi says the word again. */
 export function Speaker({ size, onTap, pulse, btnRef }) {
   return (
-    <motion.button type="button" ref={btnRef} onClick={onTap} aria-label="Noch einmal hören"
+    <motion.button type="button" ref={btnRef} onClick={onTap} aria-label={tr('Noch einmal hören', 'Hear it again')}
       whileTap={{ scale: 0.9 }}
       animate={pulse ? { scale: [1, 1.08, 1] } : { scale: 1 }}
       transition={pulse ? { duration: 1.4, repeat: Infinity } : {}}
