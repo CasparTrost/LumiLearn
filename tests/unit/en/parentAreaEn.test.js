@@ -8,6 +8,7 @@ vi.hoisted(() => { globalThis.__TOLUBI_LANG__ = 'en' })
 import { ParentArea, shownPages } from '../../../src/screens/ParentScreen.jsx'
 import FullVersionPanel from '../../../src/components/FullVersionPanel.jsx'
 import { PARENT_INFO } from '../../../src/components/ParentInfo.jsx'
+import { dayStreakShown } from '../../../src/lib/dayStreak.js'
 import { AppContext, initialState } from '../../../src/AppContext.jsx'
 import { MODULES } from '../../../src/modules.js'
 import { FULL_VERSION_CONFIG } from '../../../src/lib/fullVersionConfig.js'
@@ -39,6 +40,15 @@ describe('the full version in the English app', () => {
     expect(link).toContain('rel="noopener noreferrer"')
     expect(html).toContain('id="fv-code"')
     expect(html).toContain('>Unlock</button>')
+  })
+  it('says before the purchase that it opens nothing in the browser for buyers in the USA', () => {
+    expect(text(render(createElement(FullVersionPanel, {})))).toContain('In the United States, there is no code: the full version then works in the Android app only.')
+  })
+  it('does not show the days played in a row (lib/dayStreak.js)', () => {
+    const today = new Date(); const d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    const s = { ...STATE, profiles: { p1: { ...kid, streak: { count: 5, lastDate: d } } } }
+    expect(text(render(createElement(ParentArea, { onClose: () => {} }), s))).not.toMatch(/in a row|streak/)
+    expect(dayStreakShown()).toBe(false)
   })
   it('bought: says since when, and how to take the code off this device', () => {
     const html = text(render(createElement(FullVersionPanel, {}), { ...STATE, fullVersion: FULL }))

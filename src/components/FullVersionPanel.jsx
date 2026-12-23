@@ -138,6 +138,9 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
                 The full version is a one-time purchase in the Tolubi app for Android. After the purchase, the app shows you a code
                 in its parent area. Enter it below to open all games on this device too.
               </div>
+              <div data-play-usa style={{ ...SMALL, color:'var(--px-ink)' }}>
+                In the United States, there is no code: the full version then works in the Android app only.
+              </div>
               <a className="px-btn px-btn--gold px-btn--md" href={FULL_VERSION_CONFIG.playStoreUrlEn} target="_blank" rel="noopener noreferrer"
                 style={{ alignSelf:'flex-start', textDecoration:'none' }}>
                 Get it on Google Play

@@ -25,6 +25,7 @@
       <li>The app loads only from its own server, including the fonts. There are two exceptions, both only for parents and only with the full version. On the German pages of tolubi.com, the purchase takes place on a page of the payment service Stripe (with PayPal if you like). And the code for the full version is checked through our server with our license server (section 7).</li>
       <li>This English website does not sell the full version. You buy it in the Android app.</li>
       <li>The <strong>Android app</strong> from Google Play already contains the whole app in the download. Purchases there go through Google Play (section 8).</li>
+      <li>In the <strong>United States</strong>, the Android app sends nothing to us at all, not even for the full version (section 13).</li>
       <li>Adding your own picture in Art Studio is only possible after the parent PIN or a math question. The picture is turned into a line drawing on the device and is not uploaded anywhere.</li>
       <li>You can delete everything yourself in the parent area.</li>
     </ul>
@@ -35,6 +36,7 @@
     Caspar Trost &amp; Tim Josse GbR – Brozilla<br />
     represented by its partners Caspar Trost and Tim Josse<br />
     Albert-Einstein-Straße 47, 02977 Hoyerswerda, Germany<br />
+    Phone: +49 911 98397722<br />
     Email: <a href="mailto:info@brozillattv.de">info@brozillattv.de</a>
   </p>
   <p>You will find more details in the <a href="legal-notice.html">legal notice</a>.</p>
@@ -69,7 +71,8 @@
       <tr>
         <td>Local storage, other small entries (<code>lumi…</code>)</td>
         <td>The language of the app, music on or off and its volume, how often Tolubi has said hello, which stories came up most recently in
-          Feelings Detective, and the waiting time after wrong answers to the parent PIN or the math question.</td>
+          Feelings Detective, and the waiting time after wrong answers to the parent PIN or the math question. In the
+          Android app, also the country of your Google Play account (section 8).</td>
       </tr>
       <tr>
         <td>Browser database (<code>IndexedDB</code>) <code>lumilearn-album</code></td>
@@ -255,7 +258,10 @@
       device as a controller of its own, according to
       <a href="https://policies.google.com/privacy?hl=en" rel="noopener noreferrer">Google’s privacy policy</a>. Google
       Play shows us aggregated statistics (such as how often the app was installed) and, if someone has allowed Android to
-      send diagnostic data to Google, crash reports without personal details. That is all we get from Google Play.</li>
+      send diagnostic data to Google, crash reports without personal details. For purchases, Google Play also gives us sales
+      reports for our accounting: the order number, the date, the product, the amount, and the buyer’s country, state, city,
+      and postal code. They do not contain a name, an email address, or anything about your child. That is all we get from
+      Google Play.</li>
     <li><strong>Nothing loaded from the server:</strong> The program, pictures, sounds, and fonts are in the app itself. It
       loads nothing from our server when it starts. Section 6 only applies to it when the full version is checked. That is
       also why it does not need offline storage (a service worker).</li>
@@ -268,8 +274,16 @@
     <li><strong>Permissions:</strong> The app only asks for access to the internet (to buy and check the full version) and
       for Google Play’s purchase function. It does not access the camera, microphone, location, contacts, or advertising
       ID.</li>
+    <li><strong>Country:</strong> The app asks Google Play on this device which country your Google Play account belongs
+      to, and remembers the country on the device. It needs this because different rules apply to children’s apps in the
+      United States.</li>
   </ul>
   <h3>Buying in the Android app through Google Play</h3>
+  <p>
+    <strong>In the United States, this is different:</strong> there, the app sends nothing to our license server, and there
+    is no code. Section 13 describes what applies instead. Until Google Play has told the app the country, it does not send
+    a purchase to our license server either.
+  </p>
   <ul>
     <li><strong>How:</strong> In the Android app, parents buy the full version in the parent area through Google Play, not
       through Stripe. In the European Union, the seller is Google (Google Commerce Limited, 70 Sir John Rogerson’s Quay,
@@ -347,8 +361,56 @@
   <p>
     <strong>If you live outside the EU:</strong> The same applies to you. Your child’s name, age, progress, and pictures
     stay on your device and never reach us, so there is nothing about your child that we could share or sell. When the app
-    loads, our server only receives the technical data described in section 6.
+    loads, our server only receives the technical data described in section 6. Families in the United States will find
+    more in section 13.
   </p>
+
+  <h2>13. Families in the United States</h2>
+  <p>
+    This section applies to the Android app if your Google Play account belongs to the United States, and to this website
+    if you visit it from there. Where it differs from the sections above, this section applies.
+  </p>
+  <h3>The Android app sends nothing to us</h3>
+  <ul>
+    <li><strong>Your child’s data:</strong> Name, age, progress, and pictures stay on your device. We do not receive them,
+      and nobody else receives them from the app.</li>
+    <li><strong>The full version:</strong> You buy it from Google Play, and Google processes the purchase according to its
+      own privacy policy. The app asks Google Play on your device whether your Google account has bought the full version.
+      It then saves on the device that the full version is unlocked and since when. It does not contact our license server.
+      We do not receive a proof of purchase, the model of your device, or an ID from the app, and there is no code.
+      What Google shows us about sales is described in section 8.</li>
+    <li><strong>Another device:</strong> Choose “Restore purchase” there with the same Google account.</li>
+  </ul>
+  <h3>The age of your Google account</h3>
+  <p>
+    Some states, such as Texas, require app stores to tell an app the age range of an account and whether a parent has
+    approved the app. Apps have to ask for it. That is why the app asks Google Play on your device, when it starts and
+    before a purchase, whether such a law applies to your account. If it does, Google Play tells the app the age range (for
+    example “18 or older”), how the age was determined, and whether a parent has approved changes to the app.
+  </p>
+  <ul>
+    <li>The app uses the answer for one thing only: to decide whether this account may buy the full version. All games
+      work the same, whatever the answer is.</li>
+    <li>The answer is not saved and not sent to us or anyone else. The app forgets it when it is closed.</li>
+  </ul>
+  <h3>This website</h3>
+  <p>
+    When your device loads this website, our server receives the technical data described in section 6, including the IP
+    address. We use it only for internal operations: to deliver the pages, to keep the server running, and to defend it
+    against attacks. We do not use it to recognize or contact anyone or to build a profile. Only we and our hosting provider
+    have access to the server. The logs are deleted automatically after 14 days at the latest. If a parent enters a code
+    here, section 7 applies.
+  </p>
+  <h3>Your rights as a parent</h3>
+  <ul>
+    <li>You can see, change, back up, and delete everything about your child yourself, on your device in the parent area. If
+      you uninstall the app, it is deleted too.</li>
+    <li>If you think that we have received something about your child after all, write to us or call us (section 1). We will
+      tell you what we have, delete it if you wish, and not collect anything further.</li>
+    <li>We do not sell or share any data about your child, and there is no advertising in Tolubi.</li>
+    <li>If we ever want to collect personal information from your child, we will ask you for permission first.</li>
+    <li>If you write to us, we use your email address and what you write only to answer you.</li>
+  </ul>
 
   <p class="stand">As of December 2026</p>
 
