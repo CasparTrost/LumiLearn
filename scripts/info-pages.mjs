@@ -73,6 +73,7 @@ export const TEXT = {
       'Der Elternbereich zeigt, was dein Kind übt, und gibt Ideen für zu Hause. Er öffnet sich erst nach einer Aufgabe für Erwachsene.',
       'Kinder sehen in den Spielen keine Preise und keine Kaufknöpfe.',
     ],
+    print: 'Zum Ausdrucken', printText: 'Für die Zeit ohne Bildschirm haben wir Blätter zum Nachspuren, Gefühlskarten, Ausmalbilder und eine Checkliste für die Vorschule gemacht. Sie sind kostenlos.', printLink: ['druckvorlagen.html', 'Zu den Druckvorlagen'],
     price: 'Was kostet Tolubi?',
     priceText: ['Fünf Spiele sind dauerhaft kostenlos, eines aus jedem Bereich. Die Vollversion mit allen 24 Spielen kostet einmalig 9,99 €. Ein Abo gibt es nicht.',
       'Kaufen könnt ihr sie im Elternbereich, im Browser oder in der Android-App. Der Freischaltcode gilt für bis zu drei Geräte.'],
@@ -143,6 +144,7 @@ export const TEXT = {
       'The parent area shows what your child is practicing and has ideas for home. It only opens after a task for adults.',
       'Kids never see prices or buy buttons in the games.',
     ],
+    print: 'Printables', printText: 'For time away from the screen we made tracing sheets, feelings cards, coloring pages, and a kindergarten readiness checklist. They are free.', printLink: ['printables.html', 'See the printables'],
     price: 'How much is Tolubi?',
     priceText: ['Five games are free for good, one from each area. The full version with all 24 games is a one-time purchase of €9.99. There is no subscription.',
       'You buy it in the parent area of the Android app. Google Play shows the price in your currency. The code you get there also opens all the games in the browser, on up to three devices in total.'],
@@ -237,6 +239,9 @@ ${t.howList.map(([a, b]) => `  <p><strong>${esc(a)}</strong> ${esc(b)}</p>`).joi
   <ul>
 ${t.parentsList.map(s => `    <li>${esc(s)}</li>`).join('\n')}
   </ul>
+
+  <h2>${esc(t.print)}</h2>
+  <p>${esc(t.printText)} <a href="${t.printLink[0]}">${esc(t.printLink[1])}</a></p>
 
   <h2>${esc(t.price)}</h2>
 ${t.priceText.map(s => `  <p>${esc(s)}</p>`).join('\n')}
