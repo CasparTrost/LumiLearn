@@ -5,6 +5,7 @@ import { narrate, stopNarration, afterNarration } from '../narrator.js'
 import { MODULE_BY_ID } from '../modules.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { helpLine } from '../lib/lumiLines.js'
+import { EN, tr } from '../lib/lang.js'
 import { PxIcon } from './PixelUI.jsx'
 import TileArt from './TileArt.jsx'
 
@@ -12,6 +13,7 @@ import TileArt from './TileArt.jsx'
 // can't read yet), so the texts are written to be heard: short sentences,
 // no "lies", no keyboard talk, nothing that depends on seeing the words.
 // fresh: rewritten for the rebuilt game (docs/spielideen.md), not recorded yet.
+// i18n-ok: in English the dialog shows the recorded sentences themselves (helpOf)
 const INFO = {
   'number-intro':  { emoji: '🔢', title: 'Zahlen entdecken', text: 'Zieh das Tier mit dem Finger unter das Obst und fang genau so viele, wie auf dem Schild stehen. Hast du genug, drück auf den gelben Mund. Dann wird gegessen.' },
   'letter-intro':  { emoji: '🔡', title: 'ABC-Abenteuer', text: 'Das Monster frisst nur Sachen, die mit seinem Buchstaben anfangen. Tippe sie an, wenn sie vorbeifliegen. Sind zwei Monster da, zieh jede Sache zu ihrem Monster.' },
@@ -37,6 +39,14 @@ const INFO = {
   'shape-build':   { emoji: '🧩', title: 'Formen-Werkstatt', text: 'Ein Tier wünscht sich etwas. Zieh die Formen an ihren Platz, bis es fertig ist. Mit dem Pfeil drehst du eine Form, und manchmal ist ein Teil zu viel. Am Ende darfst du selbst bauen.' },
   trace:           { emoji: '📝', title: 'Buchstaben-Spuren', text: 'Leg den Finger auf den grünen Punkt und fahre den Weg nach. Die Schnecke fährt mit und sammelt die Sterne. Fertige Buchstaben und Zahlen werden lebendig.' },
   coloring:        { emoji: '🖍️', title: 'Mal-Atelier', text: 'Tippe auf eine Farbe und mal mit dem Finger, oder fülle eine Fläche mit dem Eimer. Probier den Regenbogen-Pinsel, den Glitzer und die Stempel! Mit Fertig hängt dein Bild an deiner Wand. Bei den Bildern kannst du mit einem Erwachsenen auch ein eigenes Bild zum Ausmalen holen. Fertige Bilder kannst du speichern oder drucken.' },
+}
+
+function helpOf(id) {
+  const german = INFO[id]
+  if (!german) return { emoji: '❓', title: tr('Wie geht das?', 'How does it work?'), text: tr('Schau dir die Aufgabe an und tippe auf die richtige Antwort!', 'Look at the task and tap the right answer!') }
+  if (!EN) return german
+  const said = helpLine(id).text, end = said.indexOf('. ')
+  return { emoji: german.emoji, title: said.slice(0, end), text: said.slice(end + 2) }
 }
 
 /**
@@ -83,7 +93,7 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
     setOpen(false)
     if (must) { setMust(false); onConfirm?.() }
   }
-  const help = INFO[moduleId] ?? { emoji: '❓', title: 'Wie geht das?', text: 'Schau dir die Aufgabe an und tippe auf die richtige Antwort!' }
+  const help = helpOf(moduleId)
   // the name as on the tiles (modules.js), one spelling everywhere
   const info = { ...help, title: MODULE_BY_ID[moduleId]?.title ?? help.title }
   const mod = MODULE_BY_ID[moduleId]
@@ -102,7 +112,7 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
       <button
         className="px-btn px-btn--parch px-btn--icon"
         onClick={() => setOpen(true)}
-        aria-label="Spielanleitung anzeigen"
+        aria-label={tr('Spielanleitung anzeigen', 'Show how to play')}
         style={{ flexShrink: 0, fontSize: 24, lineHeight: 1 }}
       >
         ?
@@ -193,7 +203,7 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
                   beckons */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: low ? 2 : 6, zIndex: 1, flexBasis: low ? '100%' : 'auto' }}>
                 {must && (
-                  <button className="px-btn px-btn--parch px-btn--icon" onClick={listen} aria-label="Noch einmal vorlesen"
+                  <button className="px-btn px-btn--parch px-btn--icon" onClick={listen} aria-label={tr('Noch einmal vorlesen', 'Read it again')}
                     style={{ fontSize: 24, lineHeight: 1, minWidth: 52, minHeight: 52 }}>
                     🔊
                   </button>
@@ -205,11 +215,11 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
                   animate={must && heard ? { scale: [1, 1.08, 1] } : { scale: 1 }}
                   transition={must && heard ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.15 }}
                 >
-                  {must ? 'Los geht\u2019s! ✅' : 'Alles klar! 👍'}
+                  {must ? tr('Los geht\u2019s! ✅', 'Let\u2019s go! ✅') : tr('Alles klar! 👍', 'Got it! 👍')}
                 </motion.button>
               </div>
               {must && onLeave && (
-                <button className="px-btn px-btn--wood px-btn--icon" onClick={() => { setOpen(false); onLeave() }} aria-label="Zurück zu den Spielen"
+                <button className="px-btn px-btn--wood px-btn--icon" onClick={() => { setOpen(false); onLeave() }} aria-label={tr('Zurück zu den Spielen', 'Back to the games')}
                   style={{ position: 'absolute', left: 10, top: 10, zIndex: 2 }}>
                   <PxIcon name="back" size={20} color="#fff" />
                 </button>

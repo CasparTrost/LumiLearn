@@ -12,6 +12,10 @@
  * `word` is the recorded word Lumi says when it is found (lib/lumiLines.js).
  */
 
+import { EN } from '../../lib/lang.js'
+import { named, slugOf } from '../../lib/en/names.js'
+
+// i18n-ok: English names are put in below
 export const THINGS = {
   // Kinderzimmer: toys come alive at night
   '🧸': { name: 'Teddy', word: 'wort/teddy', move: 'walk', group: 'teddy' },
@@ -72,6 +76,14 @@ export const THINGS = {
   '🐔': { name: 'Huhn', word: 'wort/huhn', move: 'walk', group: 'hens' },
   '🦆': { name: 'Ente', word: 'wort/ente', move: 'walk', group: 'ente' },
   '🐤': { name: 'Küken', word: 'wort/kueken', move: 'hop', group: 'kueken' },
+}
+if (EN) {
+  // the same things under their English names (lib/en/names.js)
+  for (const t of Object.values(THINGS)) {
+    t.name = named(t.name)
+    t.word = `wort/${slugOf(t.name)}`
+    delete t.say
+  }
 }
 
 /** The joke shadow: no card fits it. Caught by the light it meows and runs. */

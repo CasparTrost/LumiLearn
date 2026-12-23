@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { narrate } from '../narrator.js'
 import { PixelLumi, PxIcon } from './PixelUI.jsx'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
+import { tr } from '../lib/lang.js'
 
 /**
  * A question with two big answers, in the pixel style.
@@ -15,7 +16,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
  */
 export default function ConfirmDialog({
   title, text, say, kid = false, danger = false,
-  yesLabel = 'Ja', noLabel = 'Nein', onYes, onNo,
+  yesLabel = tr('Ja', 'Yes'), noLabel = tr('Nein', 'No'), onYes, onNo,
 }) {
   useEffect(() => {
     // a sentence, or a recording ({ src, text }, lib/lumiLines.js)

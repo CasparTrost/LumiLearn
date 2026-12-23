@@ -3,6 +3,8 @@
  * the rules can be tested on their own: tests/unit/anlautAngeln.test.js).
  */
 import { shuffle } from './useRounds.js'
+import { EN } from '../../lib/lang.js'
+import { ANGELN, ANGELN_KEY } from '../../lib/en/letters.js'
 
 // Only words whose first sound really is the letter's own sound, with a
 // picture that shows just that word: no Vogel under V (that is an F sound),
@@ -10,7 +12,7 @@ import { shuffle } from './useRounds.js'
 // or Eis (eu, ei), no cup that could be "Kaffee". The owl is "Eule" in the
 // whole app, so it is no "Uhu" here: U has the Ufo and the Uhr, just enough
 // for a bucket, so the vowel level has all five vowels.
-export const WORDS = [
+const WORDS_DE = [
   ['A','Apfel','🍎'], ['A','Affe','🐒'], ['A','Ameise','🐜'], ['A','Ananas','🍍'], ['A','Anker','⚓'],
   ['E','Ente','🦆'],  ['E','Elefant','🐘'], ['E','Esel','🫏'],
   ['I','Igel','🦔'],  ['I','Insel','🏝️'],
@@ -32,7 +34,8 @@ export const WORDS = [
   ['K','Katze','🐱'], ['K','Koala','🐨'], ['K','Kuh','🐄'], ['K','Käse','🧀'],
   ['Z','Zebra','🦓'], ['Z','Zahn','🦷'], ['Z','Zitrone','🍋'], ['Z','Zelt','⛺'],
   ['J','Jacke',':px-jacke:'], ['J','Jo-Jo','🪀'],
-].map(([letter, word, emoji]) => ({ letter, word, emoji }))
+]
+export const WORDS = (EN ? ANGELN : WORDS_DE).map(([letter, word, emoji]) => ({ letter, word, emoji }))
 
 export const wordsOf = L => WORDS.filter(w => w.letter === L)
 export const ALL = [...new Set(WORDS.map(w => w.letter))].join('')
@@ -40,12 +43,15 @@ const VOWELS = 'AEIOU'
 
 // Sounds that are easy to mix up. Kept apart in the early levels, side by
 // side at the end — telling B from P is the hard part.
-export const PARTNER = { B:'P', P:'B', D:'T', T:'D', G:'K', K:'G', M:'N', N:'M' }
+// (English: C stands for the k sound, "cat, cow"; K has no bucket.)
+export const PARTNER = EN
+  ? { B:'P', P:'B', D:'T', T:'D', G:'C', C:'G', M:'N', N:'M', F:'V', V:'F' }
+  : { B:'P', P:'B', D:'T', T:'D', G:'K', K:'G', M:'N', N:'M' }
 
 // The picture a bucket shows after a miss: the thing of Lumi's sentence for
 // the letter, so the frog can say it too: "Mmm wie Maus!" for a sound one
 // can hold, "L wie Löwe." for the others (buchstaben/voice.js soundLikeKey).
-export const KEY = {
+export const KEY = EN ? ANGELN_KEY : {
   A:'Affe', B:'Bär', D:'Dino', E:'Ente', F:'Fisch', G:'Giraffe', H:'Hund', I:'Igel', J:'Jacke', K:'Katze', L:'Löwe',
   M:'Maus', N:'Nase', O:'Oma', P:'Pinguin', R:'Rakete', S:'Sonne', T:'Tiger', U:'Ufo', W:'Wal', Z:'Zebra',
 }
@@ -76,11 +82,13 @@ export const LEVELS = [
   { pool: 'MSFLNR',        buckets: 2, catches: 6, swimmers: 3, speed: [28, 40],  depth: 0.6,  dwell: 1.7, pull: 64, chestAt: 3, bootAt: 1 },
   { pool: 'MSFLNRWH',      buckets: 3, catches: 7, swimmers: 3, speed: [32, 46],  depth: 0.7,  dwell: 1.6, pull: 58, chestAt: 4, bootAt: 2 },
   { pool: 'AEO',           buckets: 3, catches: 7, swimmers: 3, speed: [36, 52],  depth: 0.75, dwell: 1.5, pull: 52, chestAt: 3, bootAt: 1 },
-  { pool: 'AEIOU',         buckets: 3, catches: 7, swimmers: 3, speed: [40, 58],  depth: 0.8,  dwell: 1.4, pull: 48, chestAt: 4, bootAt: 2 },
-  { pool: 'AEIOUMSFLNRWH', buckets: 4, catches: 8, swimmers: 4, speed: [44, 64],  depth: 0.9,  dwell: 1.3, pull: 44, chestAt: 3, bootAt: 5, mix: true },
-  { pool: 'BDGKPT',        buckets: 3, catches: 8, swimmers: 3, speed: [50, 72],  depth: 0.95, dwell: 1.2, pull: 40, chestAt: 5, bootAt: 2 },
-  { pool: 'BDGKPTZJ',      buckets: 4, catches: 8, swimmers: 4, speed: [56, 80],  depth: 1,    dwell: 1.1, pull: 36, chestAt: 2, bootAt: 5 },
-  { pool: 'BDGKPTMN',      buckets: 4, catches: 8, swimmers: 4, speed: [62, 90],  depth: 1,    dwell: 1.0, pull: 32, chestAt: 4, bootAt: 1, pairs: 2 },
+  // I and U have only one English word each (igloo, umbrella), too few for a
+  // bucket: the English level mixes A, E and O with the sounds one can hold
+  { pool: EN ? 'AEOMSFLNRWH' : 'AEIOU', ...(EN && { mix: true }), buckets: 3, catches: 7, swimmers: 3, speed: [40, 58],  depth: 0.8,  dwell: 1.4, pull: 48, chestAt: 4, bootAt: 2 },
+  { pool: EN ? 'AEOMSFLNRWH' : 'AEIOUMSFLNRWH', buckets: 4, catches: 8, swimmers: 4, speed: [44, 64],  depth: 0.9,  dwell: 1.3, pull: 44, chestAt: 3, bootAt: 5, mix: true },
+  { pool: EN ? 'BDGCPT' : 'BDGKPT', buckets: 3, catches: 8, swimmers: 3, speed: [50, 72],  depth: 0.95, dwell: 1.2, pull: 40, chestAt: 5, bootAt: 2 },
+  { pool: EN ? 'BDGCPTVJ' : 'BDGKPTZJ', buckets: 4, catches: 8, swimmers: 4, speed: [56, 80],  depth: 1,    dwell: 1.1, pull: 36, chestAt: 2, bootAt: 5 },
+  { pool: EN ? 'BDGCPTMN' : 'BDGKPTMN', buckets: 4, catches: 8, swimmers: 4, speed: [62, 90],  depth: 1,    dwell: 1.0, pull: 32, chestAt: 4, bootAt: 1, pairs: 2 },
   { pool: ALL,             buckets: 4, catches: 8, swimmers: 4, speed: [70, 100], depth: 1,    dwell: 1.0, pull: 30, chestAt: 5, bootAt: 3, pairs: 1 },
 ]
 

@@ -26,6 +26,7 @@ export const FEELING_BADGE = { 'Stolz': '🏅' }
 
 // The feelings that come out bright; the others are the heavy ones. After
 // something that helps, a heavy feeling calms down and a bright one stays.
+// i18n-ok: ids, shown and said through feelingName() (lib/en/names.js)
 export const BRIGHT = new Set(['Glücklich', 'Aufgeregt', 'Dankbar', 'Überrascht', 'Stolz', 'Neugierig'])
 
 export function shuffle(a) {

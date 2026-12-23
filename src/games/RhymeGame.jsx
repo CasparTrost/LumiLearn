@@ -4,6 +4,7 @@ import { sfx } from '../sfx.js'
 import { narrate } from '../narrator.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { hearable } from '../lib/hearable.js'
+import { tr } from '../lib/lang.js'
 import { Art, RoundTrail, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import { useRounds, reduceMotion, hintDelay } from './buchstaben/useRounds.js'
 import { rec } from './buchstaben/voice.js'
@@ -441,7 +442,7 @@ export default function RhymeGame({ level = 1, onComplete }) {
         <RoundTrail total={rounds.length} done={idx + (done ? 1 : 0)} walker="🎈" goal="🎭" size={room.h && room.h < 330 ? 28 : 36} style={{ flex: 1 }} />
         {juice.hud}
         <motion.button ref={ref('speaker')} whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }} onClick={() => narrate(speaker)}
-          aria-label="Noch einmal anhören"
+          aria-label={tr('Noch einmal anhören', 'Hear it again')}
           style={{ ...pxButton('gold'), width: 52, height: 52, padding: 0, fontSize: 26, lineHeight: 1, flexShrink: 0 }}>🔊</motion.button>
       </div>
 
@@ -862,7 +863,7 @@ function Trapezes({ lay, round, play }) {
 function Buzzer({ yes, size, pulse, off, onPress, btnRef }) {
   return (
     <motion.button ref={btnRef} type="button" onClick={onPress} disabled={off}
-      aria-label={yes ? 'Ja, das reimt sich' : 'Nein, das reimt sich nicht'}
+      aria-label={yes ? tr('Ja, das reimt sich', 'Yes, they rhyme') : tr('Nein, das reimt sich nicht', "No, they don't rhyme")}
       whileTap={{ scale: 0.9, y: 4 }}
       animate={pulse ? { scale: [1, 1.15, 1, 1.15, 1], boxShadow: [`0 6px 0 ${INK}`, `0 6px 0 ${INK}, 0 0 0 10px ${GOLD}`, `0 6px 0 ${INK}`] } : { scale: 1 }}
       transition={pulse ? { duration: 1.1 } : {}}
@@ -1032,7 +1033,7 @@ function BonusShower({ lay, words, paused, onDone, burst }) {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 9, overflow: 'hidden' }}>
       {list.filter(b => !gone.includes(b.id)).map(b => (
-        <motion.button key={b.id} type="button" aria-label={`Bonus-Ballon ${b.item.w}`} onClick={e => pop(b, e.currentTarget)}
+        <motion.button key={b.id} type="button" aria-label={tr(`Bonus-Ballon ${b.item.w}`, `Bonus balloon ${b.item.w}`)} onClick={e => pop(b, e.currentTarget)}
           initial={{ x: b.x, y: lay.H + 10 }} animate={still ? { y: lay.H * 0.4 } : { y: -lay.cardH - 20, x: [b.x, b.x + 20, b.x - 10, b.x] }}
           transition={{ duration: b.dur, delay: b.delay, ease: 'linear' }}
           style={{ all: 'unset', position: 'absolute', left: 0, top: 0, width: lay.cw * 0.9, cursor: 'crosshair', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

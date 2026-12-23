@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
+import { tr } from '../lib/lang.js'
 
 /**
  * Impressum, Datenschutz, Lizenzen and the AGB inside the app.
@@ -31,15 +32,16 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
 
 const BASE = import.meta.env.BASE_URL
 /** The pages shown inside the app. */
-export const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html']
+export const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'en/legal-notice.html', 'en/privacy.html', 'en/terms.html']
 /** The pages the browser opens itself (a form that is really sent). */
-export const OWN_PAGES = ['widerruf.html']
+export const OWN_PAGES = ['widerruf.html', 'en/withdrawal.html']
 /** The file name of a link to one of `pages` on the app's own server, or null. */
 export function legalFile(href, pages = PAGES, here = window.location) {
   try {
     const u = new URL(href, here.href)
     if (u.origin !== here.origin) return null
-    const file = u.pathname.split('/').pop()
+    // the English pages are in a folder of their own: en/terms.html
+    const file = /(?:en\/)?[^/]*$/.exec(u.pathname)[0]
     return pages.includes(file) ? file : null
   } catch { return null }
 }
@@ -117,7 +119,10 @@ function LegalView({ file, onGo, onClose }) {
       if (!main) throw new Error('no main')
       main.querySelectorAll('a.back').forEach(a => a.remove())
       main.querySelectorAll('a[href]').forEach(a => {
-        const to = a.getAttribute('href')
+        // seen from the page itself: a link in en/privacy.html to terms.html is en/terms.html
+        const raw = a.getAttribute('href')
+        const to = /^(#|mailto:|tel:)/.test(raw) ? raw : new URL(raw, new URL(href, window.location.href)).href
+        if (to !== raw) a.setAttribute('href', to)
         const own = legalFile(to, OWN_PAGES)
         // a page of its own: the address in full, whatever address the app
         // itself was opened with; the click is left to the browser (below)
@@ -158,12 +163,12 @@ function LegalView({ file, onGo, onClose }) {
 
   const back = (
     <button className="px-btn px-btn--gold px-btn--md" onClick={onClose} style={{ alignSelf: 'flex-start' }}>
-      ← Zurück
+      {tr('← Zurück', '← Back')}
     </button>
   )
 
   return createPortal(
-    <div ref={trapRef} role="dialog" aria-modal="true" aria-label={title || 'Rechtliches'}
+    <div ref={trapRef} role="dialog" aria-modal="true" aria-label={title || tr('Rechtliches', 'Legal')}
       style={{ position: 'fixed', inset: 0, zIndex: 4000, background: '#FFF5DF', display: 'flex', flexDirection: 'column' }}>
       <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
         <div style={{

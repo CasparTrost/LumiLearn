@@ -2,8 +2,11 @@
 // A line is spoken once its key is in LINES (lib/lumiLines.js) and its
 // recording exists; until then the game plays without it, and what happens
 // on the stage has to carry the case on its own.
+// This is the German script. In the English app LINES has the sentences of
+// lib/en/lines.js under the same keys.
 import { LINES, line } from '../../lib/lumiLines.js'
 
+// i18n-ok: never shown or said from here, only from LINES
 export const SCRIPT = {
   // the two questions, the same in every case
   'detektiv/wie-fuehlt':         'Wie fühlt sich das Tier?',
@@ -46,3 +49,6 @@ export const SCRIPT = {
 
 /** The recording of a script line for narrate(), or null while it is not recorded. */
 export const say = key => (LINES[key] ? line(key) : null)
+
+/** The name of a picture card: its sentence without the period. */
+export const cardName = key => LINES[key].replace(/\.$/, '')

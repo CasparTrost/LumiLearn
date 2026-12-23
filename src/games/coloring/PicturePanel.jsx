@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { PxIcon } from '../../components/PixelUI.jsx'
 import { Art } from '../../components/play/index.js'
 import { pxButton, INK } from '../px.js'
+import { tr } from '../../lib/lang.js'
 import KeepButtons from './KeepButtons.jsx'
 
 const btn = color => ({
@@ -66,25 +67,25 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
 
   return createPortal(
     <div className="px-backdrop" onClick={onClose} style={{ zIndex: 2500, padding: 'min(16px, 3vh) 12px' }}>
-      <div className="px-panel" role="dialog" aria-label="Bilder" onClick={e => e.stopPropagation()} style={{
+      <div className="px-panel" role="dialog" aria-label={tr('Bilder', 'Pictures')} onClick={e => e.stopPropagation()} style={{
         width: '100%', maxWidth: 820, maxHeight: '100%', display: 'flex', flexDirection: 'column', gap: 8, padding: 10, overflow: 'hidden',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {viewing
-            ? <button onClick={() => setViewing(null)} aria-label="Zurück zu den Bildern" style={btn('parch')}><PxIcon name="back" size={18} /></button>
-            : <span style={{ ...heading, flex: 1 }}><Art art="🖼️" size={28} /> Bilder</span>}
+            ? <button onClick={() => setViewing(null)} aria-label={tr('Zurück zu den Bildern', 'Back to the pictures')} style={btn('parch')}><PxIcon name="back" size={18} /></button>
+            : <span style={{ ...heading, flex: 1 }}><Art art="🖼️" size={28} /> {tr('Bilder', 'Pictures')}</span>}
           {viewing && <span style={{ flex: 1 }} />}
-          <button onClick={onClose} aria-label="Schließen" style={{ ...btn('parch'), minWidth: 48, padding: 0 }}>❌</button>
+          <button onClick={onClose} aria-label={tr('Schließen', 'Close')} style={{ ...btn('parch'), minWidth: 48, padding: 0 }}>❌</button>
         </div>
 
         {viewing ? (
           <>
             <div style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center' }}>
-              <img src={urls.get(viewing.id)} alt="Dein Bild" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', background: '#fff', border: `3px solid ${INK}`, borderRadius: 8 }} />
+              <img src={urls.get(viewing.id)} alt={tr('Dein Bild', 'Your picture')} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', background: '#fff', border: `3px solid ${INK}`, borderRadius: 8 }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
               <KeepButtons picture={viewing.picture} linesSrc={linesOf?.(viewing.imgId) ?? null} size={48} labels={vp.w >= 480} />
-              {canContinue && <button onClick={() => onContinue(viewing)} style={btn('green')}>🖌️ Weitermalen</button>}
+              {canContinue && <button onClick={() => onContinue(viewing)} style={btn('green')}>{tr('🖌️ Weitermalen', '🖌️ Keep painting')}</button>}
             </div>
           </>
         ) : (
@@ -100,7 +101,7 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
                   pictures, then Lumi's pages: on a phone held sideways the
                   camera and the own pictures were below the edge, unseen */}
               {order.map(i => (i === 'add' ? (
-                <button key="add" onClick={onAdd} aria-label="Eigenes Bild, mit einem Erwachsenen" style={{
+                <button key="add" onClick={onAdd} aria-label={tr('Eigenes Bild, mit einem Erwachsenen', 'Your own picture, with a grown-up')} style={{
                   padding: 0, cursor: 'pointer', aspectRatio: `${sheetRatio}`, borderRadius: 8, position: 'relative',
                   border: `3px dashed ${INK}`, background: 'var(--px-parch-light)',
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
@@ -122,7 +123,7 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
                   </button>
                   {/* an own picture can go again (asked first) */}
                   {images[i].own && onRemove && (
-                    <button onClick={() => onRemove(images[i].id)} aria-label="Eigenes Bild löschen" style={{
+                    <button onClick={() => onRemove(images[i].id)} aria-label={tr('Eigenes Bild löschen', 'Delete your own picture')} style={{
                       position: 'absolute', right: -4, top: -4, width: 30, height: 30, padding: 0, cursor: 'pointer', borderRadius: '50%',
                       border: `2px solid ${INK}`, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 13, lineHeight: 1, boxShadow: '0 2px 0 rgba(42,27,61,0.35)',
@@ -139,17 +140,17 @@ export default function PicturePanel({ images, current, sheetRatio, album, urls,
               background: 'repeating-linear-gradient(90deg, #fbefd6 0 22px, #f4e2c0 22px 44px)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ ...heading, flex: 1 }}>Deine Wand</span>
-                {album.length > 0 && <button onClick={onEmpty} aria-label="Wand leeren" style={{ ...btn('red'), minWidth: 48, padding: 0 }}>🗑️</button>}
+                <span style={{ ...heading, flex: 1 }}>{tr('Deine Wand', 'Your wall')}</span>
+                {album.length > 0 && <button onClick={onEmpty} aria-label={tr('Wand leeren', 'Clear the wall')} style={{ ...btn('red'), minWidth: 48, padding: 0 }}>🗑️</button>}
               </div>
               {album.length === 0 ? (
                 <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: INK, padding: '6px 4px' }}>
-                  Noch leer. Mal ein Bild und tippe auf ✅ Fertig, dann hängt es hier.
+                  {tr('Noch leer. Mal ein Bild und tippe auf ✅ Fertig, dann hängt es hier.', 'Still empty. Paint a picture and tap ✅ Done, and it will hang here.')}
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(64px, 12vw, 110px), 1fr))', gap: 16, padding: 6 }}>
                   {album.map((e, i) => (
-                    <button key={e.id} onClick={() => setViewing(e)} aria-label="Bild ansehen" style={{
+                    <button key={e.id} onClick={() => setViewing(e)} aria-label={tr('Bild ansehen', 'Look at the picture')} style={{
                       padding: 0, cursor: 'pointer', background: '#fff', aspectRatio: `${sheetRatio}`, transform: `rotate(${[-2, 1.5, 2, -1.5][i % 4]}deg)`,
                       border: '6px solid #b8773f', borderColor: '#c98a4e #9c602c #8a5426 #b8773f', borderRadius: 4,
                       boxShadow: `0 0 0 2px ${INK}, 0 4px 0 2px rgba(42,27,61,0.28)`,

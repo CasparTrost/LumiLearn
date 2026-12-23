@@ -7,13 +7,14 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { MODULE_BY_ID } from '../modules.js'
 import { narrate, stopNarration } from '../narrator.js'
 import { LINES, line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 
 // Lumi says why nothing starts. Not recorded yet: the narrator speaks only
 // Lumi's recordings, so this stays silent until 'menue/spiel-schlaeft' is
 // recorded and added to lib/lumiLines.js, and is then said by itself (as
 // the Mal-Atelier's unrecorded sentences).
 const ASLEEP = 'menue/spiel-schlaeft'
-const SAY_ASLEEP = LINES[ASLEEP] ? line(ASLEEP) : { text: 'Dieses Spiel schläft noch. Komm, wir spielen ein anderes!' }
+const SAY_ASLEEP = LINES[ASLEEP] ? line(ASLEEP) : { text: tr('Dieses Spiel schläft noch. Komm, wir spielen ein anderes!', "This game is still asleep. Come on, let's play another one!") }
 
 /**
  * A game of the full version, tapped in the free version. For the child
@@ -42,7 +43,7 @@ export default function LockedGame({ moduleId, alt, onPlayAlt, onClose, onParent
     <div className="px-backdrop" onClick={onClose}>
       <motion.div ref={ref} initial={{ scale: 0.85, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-        className="px-panel" role="alertdialog" aria-modal="true" aria-label={`${mod.title} schläft noch.`}
+        className="px-panel" role="alertdialog" aria-modal="true" aria-label={tr(`${mod.title} schläft noch.`, `${mod.title} is still asleep.`)}
         data-locked-game={moduleId} onClick={e => e.stopPropagation()}
         style={{
           position: 'relative', width: '100%', maxWidth: flat ? 640 : 420, maxHeight: '94dvh', overflowY: 'auto',
@@ -52,7 +53,7 @@ export default function LockedGame({ moduleId, alt, onPlayAlt, onClose, onParent
         }}>
         {/* the game, closed, and Lumi asleep beside it (a tap says it again) */}
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 6, flexShrink: 0 }}>
-          <button type="button" onClick={() => narrate([SAY_ASLEEP])} aria-label="Nochmal hören"
+          <button type="button" onClick={() => narrate([SAY_ASLEEP])} aria-label={tr('Nochmal hören', 'Hear it again')}
             style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', lineHeight: 0 }}>
             <LumiFigure mood="sleep" size={flat ? 96 : 112} />
           </button>
@@ -71,27 +72,27 @@ export default function LockedGame({ moduleId, alt, onPlayAlt, onClose, onParent
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: flat ? 8 : 12, minWidth: 0 }}>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: flat ? 24 : 27, fontWeight: 700, color: 'var(--px-ink)', lineHeight: 1.15 }}>
-            Dieses Spiel schläft noch
+            {tr('Dieses Spiel schläft noch', 'This game is still asleep')}
           </div>
           {/* the one big way on: a game of the same world that is awake */}
           {alt ? (
             <button className="px-btn px-btn--green px-btn--lg" onClick={onPlayAlt} autoFocus
-              aria-label={`${alt.title} spielen`} style={{ width: flat ? 'auto' : '100%', gap: 10 }}>
+              aria-label={tr(`${alt.title} spielen`, `Play ${alt.title}`)} style={{ width: flat ? 'auto' : '100%', gap: 10 }}>
               <TileArt mod={alt} size={40} bare /> <PxIcon name="play" size={22} /> {alt.title}
             </button>
           ) : null}
           <button className={`px-btn ${alt ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={onClose} autoFocus={!alt}
             style={{ width: flat || alt ? 'auto' : '100%', gap: 10 }}>
-            <PxIcon name="back" size={22} /> Zurück
+            <PxIcon name="back" size={22} /> {tr('Zurück', 'Back')}
           </button>
         </div>
 
         {/* for the grown-ups: a small labelled button to the parent area (its gate first), which opens
             right where the game can be unlocked; the child sees only "Für Eltern" */}
-        <button className="px-btn px-btn--wood px-btn--sm" onClick={onParents} aria-label="Für Eltern: Elternbereich öffnen"
+        <button className="px-btn px-btn--wood px-btn--sm" onClick={onParents} aria-label={tr('Für Eltern: Elternbereich öffnen', 'For parents: open the parent area')}
           data-locked-parents
           style={{ position: 'absolute', top: 8, right: 8, minHeight: 40, fontSize: 14, gap: 6, padding: '0 12px' }}>
-          ⚙️ Für Eltern
+          {tr('⚙️ Für Eltern', '⚙️ For parents')}
         </button>
       </motion.div>
     </div>

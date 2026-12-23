@@ -4,6 +4,7 @@ import { sfx } from '../sfx.js'
 import { narrate, lockPreviews, leaveGame } from '../narrator.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
+import { tr } from '../lib/lang.js'
 import { Critter, Art, HintHand, useBursts, useJuice, useMood } from '../components/play/index.js'
 import { useLater } from './zahlen/stage.jsx'
 import { rec, wordRec } from './buchstaben/voice.js'
@@ -365,7 +366,7 @@ export default function ListenGame({ level = 1, onComplete }) {
       const fs = Math.max(20, Math.min(clamp(bs * 0.36, 28, 50), (L.bubble.maxW - 52 - (phase === 'found' ? picS + 8 : 0)) / (0.64 * target.word.length + 0.5)))
       bubble = (
         <Bubble L={L} k={`sign-${target.word}`} wood>
-          <motion.button type="button" ref={speakerRef} onClick={say} aria-label={misses ? `${target.word}. Vorlesen` : target.word}
+          <motion.button type="button" ref={speakerRef} onClick={say} aria-label={misses ? tr(`${target.word}. Vorlesen`, `${target.word}. Read it aloud`) : target.word}
             key={signPulse} initial={signPulse && !reduce ? { scale: 1.12 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 10 }}
             style={{
               all: 'unset', cursor: misses ? 'pointer' : 'default', minHeight: 64, minWidth: 64, boxSizing: 'border-box', padding: '4px 14px',
@@ -415,6 +416,7 @@ export default function ListenGame({ level = 1, onComplete }) {
             )}
             <Stump s={L.stump} />
             <div style={{ position: 'absolute', left: L.lumi.x, top: L.lumi.y, zIndex: 6 }}>
+              {/* i18n-ok: a name, the same in both languages */}
               <Critter art="lumi" size={L.lumi.s} mood={mood} talks label="Tolubi" shadow={!L.stump} />
             </div>
             {bubble}

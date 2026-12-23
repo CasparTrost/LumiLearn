@@ -38,6 +38,7 @@
  * that purchase's code whether the paywall is on or not.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
+import { tr } from './lang.js'
 import { isNativeApp } from './platform.js'
 import { deviceModel } from './deviceModel.js'
 
@@ -50,6 +51,7 @@ export function activeConfig() {
   return isNativeApp() ? { ...FULL_VERSION_CONFIG, licenseApi: FULL_VERSION_CONFIG.nativeLicenseApi } : FULL_VERSION_CONFIG
 }
 /** How this device is named among a code's three (the parents see no list; it helps the operator). */
+// i18n-ok: the device's name on the licence server, never shown
 export const instanceName = () => (isNativeApp() ? 'Tolubi (Android)' : 'Tolubi (Web)')
 
 /**
@@ -331,25 +333,35 @@ export async function completeCheckout(sessionId, { fetchImpl, now = Date.now(),
 }
 
 /** What the parents read when they come back from the checkout. Every failure says where the code is. */
-export const CHECKOUT_DONE_TEXT = 'Danke! Alle Spiele sind jetzt auf diesem Gerät offen. Den Code für weitere Geräte bekommst du per E-Mail.'
-const BY_MAIL = ' Der Code kommt auch per E-Mail: im Elternbereich unter „Vollversion“ bei „Code eingeben“ eintragen.'
+export const CHECKOUT_DONE_TEXT = tr('Danke! Alle Spiele sind jetzt auf diesem Gerät offen. Den Code für weitere Geräte bekommst du per E-Mail.',
+  'Thank you! All games are now open on this device. You will get the code for other devices by email.')
+const BY_MAIL = tr(' Der Code kommt auch per E-Mail: im Elternbereich unter „Vollversion“ bei „Code eingeben“ eintragen.',
+  ' The code also comes by email. In the parent area, tap “See the full version” and enter the code there.')
 export const CHECKOUT_FAIL_TEXT = {
-  pending: 'Die Zahlung ist bei uns noch nicht angekommen. Das kann einen Moment dauern, bei manchen Zahlungsarten auch ein paar Tage.' + BY_MAIL,
-  limit: 'Der Code ist schon auf zu vielen Geräten aktiv und konnte hier nicht freigeschaltet werden.' + BY_MAIL,
-  offline: 'Das Gerät ist gerade ohne Internet, deshalb konnte es nicht gleich freigeschaltet werden.' + BY_MAIL,
-  other: 'Das Freischalten hat gerade nicht von selbst geklappt.' + BY_MAIL,
+  pending: tr('Die Zahlung ist bei uns noch nicht angekommen. Das kann einen Moment dauern, bei manchen Zahlungsarten auch ein paar Tage.',
+    'We have not received the payment yet. This can take a moment, or a few days with some payment methods.') + BY_MAIL,
+  limit: tr('Der Code ist schon auf zu vielen Geräten aktiv und konnte hier nicht freigeschaltet werden.',
+    'The code is already active on too many devices, so it did not work here.') + BY_MAIL,
+  offline: tr('Das Gerät ist gerade ohne Internet, deshalb konnte es nicht gleich freigeschaltet werden.',
+    'This device is offline right now, so the games could not be unlocked right away.') + BY_MAIL,
+  other: tr('Das Freischalten hat gerade nicht von selbst geklappt.', 'The games could not be unlocked automatically this time.') + BY_MAIL,
 }
 export const checkoutFailText = reason => CHECKOUT_FAIL_TEXT[reason] ?? CHECKOUT_FAIL_TEXT.other
 
 /** What the parent area says when a code was not taken. */
 export const REASON_TEXT = {
-  empty: 'Bitte den Code aus der Kauf-E-Mail eingeben.',
-  offline: 'Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
-  network: 'Der Code konnte gerade nicht geprüft werden (keine Verbindung). Bitte später noch einmal versuchen.',
-  server: 'Der Code konnte gerade nicht geprüft werden. Bitte in ein paar Minuten noch einmal versuchen.',
-  invalid: 'Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
-  limit: 'Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
-  product: 'Dieser Code gehört nicht zur Tolubi-Vollversion.',
+  empty: tr('Bitte den Code aus der Kauf-E-Mail eingeben.', 'Please enter the code from your purchase.'),
+  offline: tr('Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
+    'To unlock the games, this device needs the internet once. After that, everything works without it.'),
+  network: tr('Der Code konnte gerade nicht geprüft werden (keine Verbindung). Bitte später noch einmal versuchen.',
+    'The code could not be checked right now (no connection). Please try again later.'),
+  server: tr('Der Code konnte gerade nicht geprüft werden. Bitte in ein paar Minuten noch einmal versuchen.',
+    'The code could not be checked right now. Please try again in a few minutes.'),
+  invalid: tr('Dieser Code ist nicht gültig. Bitte prüfen, ob er ganz und ohne Tippfehler eingegeben ist.',
+    'This code is not valid. Please check that it is complete and has no typos.'),
+  limit: tr('Dieser Code ist schon auf zu vielen Geräten aktiv. Auf einem alten Gerät „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
+    'This code is already active on too many devices. Choose “Remove code from this device” on an old device, then it will work here.'),
+  product: tr('Dieser Code gehört nicht zur Tolubi-Vollversion.', 'This code is not for the full version of Tolubi.'),
 }
 
 /* ── Google Play (the Android app) ───────────────────────────────────────
@@ -412,15 +424,25 @@ async function revalidatePlay(fv, { fetchImpl, now, config }) {
 /** What the parent area of the Android app says when a Play purchase did not unlock. */
 export const PLAY_REASON_TEXT = {
   cancelled: '',
-  pending: 'Der Kauf ist bei Google Play noch nicht abgeschlossen. Sobald Google Play die Zahlung bestätigt, wird Tolubi hier freigeschaltet.',
-  none: 'Für das Google-Konto auf diesem Gerät hat Google Play keinen Kauf der Vollversion gefunden.',
-  offline: 'Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
-  network: 'Der Kauf konnte gerade nicht geprüft werden (keine Verbindung). Bitte später „Kauf wiederherstellen“ wählen.',
-  server: 'Der Kauf konnte gerade nicht geprüft werden. Bitte in ein paar Minuten „Kauf wiederherstellen“ wählen.',
-  store: 'Google Play ist auf diesem Gerät gerade nicht erreichbar. Bitte später noch einmal versuchen.',
-  notfound: 'Google Play kennt diesen Kauf nicht. Bitte „Kauf wiederherstellen“ wählen.',
-  revoked: 'Dieser Kauf wurde erstattet oder storniert und schaltet nichts mehr frei.',
-  limit: 'Die Vollversion ist schon auf drei Geräten aktiv. Auf einem alten Gerät im Elternbereich „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
-  product: 'Dieser Kauf gehört nicht zur Tolubi-Vollversion.',
-  invalid: 'Der Kauf konnte nicht freigeschaltet werden. Bitte „Kauf wiederherstellen“ wählen.',
+  pending: tr('Der Kauf ist bei Google Play noch nicht abgeschlossen. Sobald Google Play die Zahlung bestätigt, wird Tolubi hier freigeschaltet.',
+    'The purchase is not complete at Google Play yet. As soon as Google Play confirms the payment, Tolubi unlocks here.'),
+  none: tr('Für das Google-Konto auf diesem Gerät hat Google Play keinen Kauf der Vollversion gefunden.',
+    'Google Play found no purchase of the full version for the Google account on this device.'),
+  offline: tr('Zum Freischalten braucht das Gerät einmal Internet. Danach geht alles auch ohne.',
+    'To unlock the games, this device needs the internet once. After that, everything works without it.'),
+  network: tr('Der Kauf konnte gerade nicht geprüft werden (keine Verbindung). Bitte später „Kauf wiederherstellen“ wählen.',
+    'The purchase could not be checked right now (no connection). Please choose “Restore purchase” later.'),
+  server: tr('Der Kauf konnte gerade nicht geprüft werden. Bitte in ein paar Minuten „Kauf wiederherstellen“ wählen.',
+    'The purchase could not be checked right now. Please choose “Restore purchase” in a few minutes.'),
+  store: tr('Google Play ist auf diesem Gerät gerade nicht erreichbar. Bitte später noch einmal versuchen.',
+    'Google Play cannot be reached on this device right now. Please try again later.'),
+  notfound: tr('Google Play kennt diesen Kauf nicht. Bitte „Kauf wiederherstellen“ wählen.',
+    'Google Play does not know this purchase. Please choose “Restore purchase”.'),
+  revoked: tr('Dieser Kauf wurde erstattet oder storniert und schaltet nichts mehr frei.',
+    'This purchase was refunded or canceled and no longer unlocks anything.'),
+  limit: tr('Die Vollversion ist schon auf drei Geräten aktiv. Auf einem alten Gerät im Elternbereich „Code auf diesem Gerät entfernen“ wählen, dann klappt es hier.',
+    'The full version is already active on three devices. Choose “Remove code from this device” in the parent area of an old device, then it will work here.'),
+  product: tr('Dieser Kauf gehört nicht zur Tolubi-Vollversion.', 'This purchase is not for the full version of Tolubi.'),
+  invalid: tr('Der Kauf konnte nicht freigeschaltet werden. Bitte „Kauf wiederherstellen“ wählen.',
+    'The purchase could not be unlocked. Please choose “Restore purchase”.'),
 }

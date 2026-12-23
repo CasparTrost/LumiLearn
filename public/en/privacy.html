@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8A4F22" />
+  <title>Privacy policy · Tolubi</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+  <link rel="stylesheet" href="../fonts/fonts.css" />
+  <link rel="stylesheet" href="../rechtliches.css" />
+</head>
+<body>
+<main>
+  <a class="back" href="../">← Back to Tolubi</a>
+
+  <h1>Privacy policy</h1>
+  <p class="stand">for the learning app Tolubi</p>
+
+  <div class="card">
+    <h2>In short</h2>
+    <ul>
+      <li>Everything Tolubi saves about your child stays <strong>on this device</strong>, in the browser. We do not receive any of it.</li>
+      <li>There is <strong>no account</strong>, no sign-in, <strong>no advertising</strong>, <strong>no tracking</strong>, no analytics service, and there are <strong>no cookies</strong>.</li>
+      <li>The app loads only from its own server, including the fonts. There are two exceptions, both only for parents and only with the full version. On the German pages of tolubi.com, the purchase takes place on a page of the payment service Stripe (with PayPal if you like). And the code for the full version is checked through our server with our license server (section 7).</li>
+      <li>This English website does not sell the full version. You buy it in the Android app.</li>
+      <li>The <strong>Android app</strong> from Google Play already contains the whole app in the download. Purchases there go through Google Play (section 8).</li>
+      <li>Adding your own picture in Art Studio is only possible after the parent PIN or a math question. The picture is turned into a line drawing on the device and is not uploaded anywhere.</li>
+      <li>You can delete everything yourself in the parent area.</li>
+    </ul>
+  </div>
+
+  <h2>1. Who is responsible?</h2>
+  <p>
+    Caspar Trost &amp; Tim Josse GbR – Brozilla<br />
+    represented by its partners Caspar Trost and Tim Josse<br />
+    Albert-Einstein-Straße 47, 02977 Hoyerswerda, Germany<br />
+    Email: <a href="mailto:info@brozillattv.de">info@brozillattv.de</a>
+  </p>
+  <p>You will find more details in the <a href="legal-notice.html">legal notice</a>.</p>
+
+  <h2>2. What Tolubi saves on your device</h2>
+  <p>
+    So that your child can pick up where they left off, Tolubi saves some things in the browser’s storage on this
+    device. This data is <strong>not transmitted</strong>, neither to us nor to anyone else. It is needed so that the
+    app works the way you use it.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Where in the browser</th><th>What</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Local storage (<code>localStorage</code>), entry <code>lumilearn_save</code></td>
+        <td>
+          For each child: a name (optional, otherwise “Child”), the age (4 to 8), the Tolubi character your child chose,
+          the progress in each game (levels, stars), stickers, Tolubi’s closet, the daily streak, the playtime per day
+          for the last five weeks, and which game was played last.<br />
+          Also the settings from the parent area: volume, daily playtime, hidden games, and the parent PIN. The PIN
+          itself is not saved, only a salted check value (SHA-256) that does not reveal it.<br />
+          With the full version, also: the code from your purchase, the ID that our license server gave this device when
+          it was unlocked, when it was unlocked, and when the code was last checked (section 7).
+        </td>
+      </tr>
+      <tr>
+        <td>Local storage, entry <code>lumilearn_errors</code></td>
+        <td>The app’s last 20 error messages (what did not work, when, and in which game). You can see and clear them in
+          the parent area under “Backup and data”, “Error log”. They are not sent anywhere.</td>
+      </tr>
+      <tr>
+        <td>Local storage, other small entries (<code>lumi…</code>)</td>
+        <td>The language of the app, music on or off and its volume, how often Tolubi has said hello, which stories came up most recently in
+          Feelings Detective, and the waiting time after wrong answers to the parent PIN or the math question.</td>
+      </tr>
+      <tr>
+        <td>Browser database (<code>IndexedDB</code>) <code>lumilearn-album</code></td>
+        <td>The pictures your child hangs on the wall in Art Studio (up to 30 per child), and your own coloring pages made
+          from photos or pictures on the device, as line drawings (up to 12 per child, see section 3).</td>
+      </tr>
+      <tr>
+        <td>Session storage (<code>sessionStorage</code>)</td>
+        <td>A technical marker so that the app reloads once after an update.</td>
+      </tr>
+      <tr>
+        <td>Offline storage (<code>Cache Storage</code>, service worker)</td>
+        <td>A copy of the app itself: program files, pictures, sounds, and fonts, so that Tolubi also starts without the
+          internet. It contains <strong>no</strong> data about your child.</td>
+      </tr>
+      <tr>
+        <td>Cookies</td>
+        <td>None.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>How long, and how to delete it</h3>
+  <p>The data stays on the device until you delete it. You can do that in the parent area, which opens with your parent
+    PIN or a math question:</p>
+  <ul>
+    <li><strong>Delete</strong> or <strong>reset</strong> your child’s profile (the buttons show your child’s name): this
+      deletes the child’s progress and also their pictures in Art Studio, including the coloring pages made from
+      photos.</li>
+    <li><strong>Delete all data on this device</strong>: this deletes everything listed above except the offline copy of the
+      app. That copy contains no data about your child.</li>
+  </ul>
+  <p>
+    You can also delete the data in your browser’s settings (usually called “clear site data” or similar). The browser
+    may also delete it on its own when storage is full. A backup (section 5) protects you against that.
+  </p>
+
+  <h2>3. Your own picture in Art Studio (photo or camera)</h2>
+  <p>
+    In Art Studio, parents can turn a picture of their own into a coloring page. This is only possible after the parent
+    PIN or a math question. You choose the picture with the device’s normal file picker. On phones and tablets, the
+    device also offers the camera there. Tolubi itself does not access the camera or microphone.
+  </p>
+  <ul>
+    <li>The picture is turned into a black-and-white line drawing <strong>on the device, in the browser</strong>. It is
+      not uploaded anywhere.</li>
+    <li>Only the line drawing is saved, together with the child’s data (section 2). The original photo is not saved.
+      Because the drawing is created from scratch, it does not contain any extra information from the photo (such as
+      where it was taken).</li>
+    <li>If a photo shows people, they may be recognizable in the line drawing. Drawings and coloring pages work
+      best.</li>
+    <li>To delete it, tap the X on the picture in Art Studio (you will be asked for the parent PIN or a math question) or
+      delete the child’s profile (section 2).</li>
+  </ul>
+
+  <h2>4. Saving and printing pictures</h2>
+  <p>
+    A finished picture can be saved (downloaded) to the device as a PNG file or printed. Nothing is sent to us when you
+    do this. The app has no share function (for example to messaging apps).
+  </p>
+
+  <h2>5. Backup</h2>
+  <p>
+    In the parent area, you can download a backup under “Backup and data”. It is a file with the children and their
+    progress. It does not contain the parent PIN, the code for the full version, or the pictures in Art Studio. The file
+    is then in your hands, and you decide where to copy it. When you load a backup, the device keeps its parent PIN.
+  </p>
+
+  <h2>6. When the app loads: hosting</h2>
+  <p>
+    Tolubi is delivered from our own server at <strong>Hetzner Online GmbH</strong> (Industriestr. 25,
+    91710 Gunzenhausen, Germany) in a data center in Germany or elsewhere in the EU. When the device loads the app (at
+    the first start and, as long as there is internet, when Tolubi looks for updates), the server receives what is
+    technically necessary: the <strong>IP address</strong> of the device, the date and time, the requested file, the
+    amount of data transferred, and information about the browser. These access logs are only used to run the server and
+    to defend it against attacks. They are not analyzed, and they are deleted automatically after 14 days at the latest.
+  </p>
+  <p>
+    The purpose is to deliver the app safely and reliably. The legal basis is our legitimate interest in doing so
+    (Art. 6(1)(f) GDPR). We have a data processing agreement with Hetzner under Art. 28 GDPR. When the app is delivered,
+    no data is transferred to countries outside the EU. For the purchase and for checking the code for the full version,
+    see section 7.
+  </p>
+
+  <h2>7. Full version: purchase, payment, and checking the code</h2>
+  <p>
+    Five games are free. <strong>This English website does not sell the full version.</strong> You buy it in the Android
+    app through Google Play (section 8). The button “Get it on Google Play” in the parent area is an ordinary link: Google
+    only receives data when you tap it. If you already have a code from an earlier purchase, you can enter it in the
+    parent area.
+  </p>
+  <p>
+    On the <strong>German pages</strong> of tolubi.com, parents can buy the full version in the parent area. The seller
+    there is us, the provider named in the <a href="legal-notice.html">legal notice</a>. No data about your child is
+    transmitted, neither with a purchase nor when the code is checked.
+  </p>
+
+  <h3>Only for purchases on the German pages: payment through Stripe</h3>
+  <p>
+    The purchase does not take place in the app. The buy button there opens a payment page by <strong>Stripe</strong> in
+    a new window. The payment service provider is Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand
+    Canal Dock, Dublin, D02 H210, Ireland. The app itself loads nothing from Stripe and sends nothing there. Stripe only
+    receives data when you open the payment page.
+  </p>
+  <ul>
+    <li><strong>Which data:</strong> your email address, the payment method you choose, and the payment details needed
+      for it (such as a card number or bank details), depending on the payment method your name and billing address, the
+      amount, the time, and, as a technical necessity, the IP address and information about the device and browser. You
+      enter your full payment details only with Stripe. We do not see them.</li>
+    <li><strong>What we receive from Stripe:</strong> the message that a payment (or refund) was made, with your email
+      address, the amount, the time, and Stripe’s IDs for the purchase and the payment.</li>
+    <li><strong>Purpose:</strong> to conclude and perform the purchase contract for the full version, which means
+      processing the payment and sending you the code.</li>
+    <li><strong>Legal basis:</strong> Art. 6(1)(b) GDPR (performance of the contract). We keep records of the purchase
+      where laws require it (Art. 6(1)(c) GDPR).</li>
+    <li><strong>Recipients and countries outside the EU:</strong> Stripe also processes data for the payment as a
+      controller of its own, for example to prevent fraud and to meet its own legal obligations. For this it may transfer
+      data to Stripe, Inc. in the USA. The transfer is based on the EU-US Data Privacy Framework, under which Stripe is
+      certified, and on standard contractual clauses of the European Commission. You will find more in Stripe’s privacy
+      policy:
+      <a href="https://stripe.com/ie/privacy" rel="noopener noreferrer">https://stripe.com/ie/privacy</a>.</li>
+  </ul>
+
+  <h3>Only for purchases on the German pages: paying with PayPal</h3>
+  <p>
+    On Stripe’s payment page, you can choose <strong>PayPal</strong> as the payment method (PayPal (Europe) S.à r.l. et
+    Cie, S.C.A., 22–24 Boulevard Royal, L-2449 Luxembourg). Stripe only sends you on to PayPal if you choose PayPal. There
+    you sign in and confirm the payment. PayPal receives the data needed for this: your PayPal account, the amount, us as
+    the recipient, the time, and technical information about your device. We do not see your PayPal login or account
+    details. As with a card payment, Stripe only tells us that the payment was made. The legal basis is Art. 6(1)(b) GDPR
+    (performance of the contract). PayPal also processes the data as a controller of its own, for example to prevent fraud
+    and to meet its own legal obligations. You will find more in PayPal’s privacy statement:
+    <a href="https://www.paypal.com/ie/legalhub/paypal/privacy-full" rel="noopener noreferrer">https://www.paypal.com/ie/legalhub/paypal/privacy-full</a>.
+  </p>
+
+  <h3>The code and how it is checked</h3>
+  <p>
+    After a payment on the German pages, our license server creates a code and we send it to the email address you entered
+    with Stripe. If you return to Tolubi after paying, the app fetches the code itself, using the ID of the purchase that
+    Stripe passes along, and unlocks this device. Otherwise you enter the code in the parent area. After a purchase in the
+    Android app, the app shows you the code (section 8). The following applies to every code that is used in the browser,
+    including on this English website:
+  </p>
+  <ul>
+    <li><strong>What the app sends:</strong> the code and, as the name of the activation, “Tolubi (Web)”. The license
+      server assigns a random ID to this device for it. About once a month, when the device is online, the app uses the code
+      and this ID to ask whether the code is still valid (for example, that it has not been refunded). If you remove the
+      code from the device, the app cancels the activation there. Without a code, the app never contacts the license
+      server.</li>
+    <li><strong>Where to:</strong> The requests go to our own server at Hetzner (section 6), which receives the
+      <strong>IP address</strong> of the device and information about the browser, as it does whenever the app loads. It
+      passes on only the code and the ID to our license server, not the IP address. The license server runs on Google Cloud
+      (Google Cloud Functions and the Firestore database in our Firebase project). Our contract partner is Google Ireland
+      Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google processes the data on our behalf (Art. 28 GDPR,
+      Google Cloud’s data processing terms). The function runs in data centers in the USA. The transfer is based on the
+      EU-US Data Privacy Framework, under which Google is certified, and on standard contractual clauses of the European
+      Commission.</li>
+    <li><strong>What is stored there:</strong> for each purchase on the German pages, your email address, Stripe’s IDs for
+      the purchase and the payment, and the time. For the code, a check value (SHA-256) that does not reveal the code,
+      whether it is valid, and for each unlocked device (three at most) its random ID, the name of the activation, and its
+      time. The code itself is only stored there in plain text temporarily: until the email has been sent, and then for
+      about one more day so that the app can fetch it after the payment.</li>
+    <li><strong>The email with the code</strong> is sent through the mailbox of our email provider, which transmits it on
+      our behalf (Art. 28 GDPR).</li>
+    <li><strong>Purpose and legal basis:</strong> to unlock the full version you bought and to keep it unlocked, which
+      means performing the purchase contract (Art. 6(1)(b) GDPR). For our server’s access logs, see section 6
+      (Art. 6(1)(f) GDPR).</li>
+    <li><strong>How long:</strong> We keep the purchase data (email address, IDs, time) for as long as the code is valid,
+      and after that for as long as retention periods under commercial and tax law require (up to ten years, § 147 of the
+      German Fiscal Code (AO), § 257 of the German Commercial Code (HGB)). Then we delete it. You delete the code on the
+      device in the parent area with “Remove code from this device” or with “Delete all data on this device”.</li>
+  </ul>
+
+  <h2>8. The Android app from Google Play</h2>
+  <p>
+    Tolubi is also available as an app for Android that you install from Google Play. Everything above applies to it, with
+    these differences:
+  </p>
+  <ul>
+    <li><strong>Installation and updates:</strong> You download the app from Google Play. In doing so, Google (in the
+      European Economic Area and Switzerland, this is Google Ireland Limited) processes data about your Google account and
+      device as a controller of its own, according to
+      <a href="https://policies.google.com/privacy?hl=en" rel="noopener noreferrer">Google’s privacy policy</a>. Google
+      Play shows us aggregated statistics (such as how often the app was installed) and, if someone has allowed Android to
+      send diagnostic data to Google, crash reports without personal details. That is all we get from Google Play.</li>
+    <li><strong>Nothing loaded from the server:</strong> The program, pictures, sounds, and fonts are in the app itself. It
+      loads nothing from our server when it starts. Section 6 only applies to it when the full version is checked. That is
+      also why it does not need offline storage (a service worker).</li>
+    <li><strong>Storage:</strong> What section 2 lists is in the app’s storage on this device instead of in the browser.
+      Android’s automatic backup to your Google account is switched off for Tolubi. If you uninstall the app, the data on
+      this device is deleted. A backup you made yourself (section 5) stays with you.</li>
+    <li><strong>Saving and printing:</strong> You save pictures and backups with Android’s “Save as” dialog, and you print
+      with Android’s print service. The app only learns the location you choose and does not need permission to access
+      storage.</li>
+    <li><strong>Permissions:</strong> The app only asks for access to the internet (to buy and check the full version) and
+      for Google Play’s purchase function. It does not access the camera, microphone, location, contacts, or advertising
+      ID.</li>
+  </ul>
+  <h3>Buying in the Android app through Google Play</h3>
+  <ul>
+    <li><strong>How:</strong> In the Android app, parents buy the full version in the parent area through Google Play, not
+      through Stripe. In the European Union, the seller is Google (Google Commerce Limited, 70 Sir John Rogerson’s Quay,
+      Dublin 2, D02 R296, Ireland). For other countries, Google Play’s terms say who the seller is. You give your payment
+      method and payment details only to Google, and Google processes them as a controller of its own according to its
+      privacy policy. We do not receive your email address, your name, or your payment details.</li>
+    <li><strong>What the app sends to our license server:</strong> the proof of purchase that Google Play gives the app
+      after the purchase (a purchase token), the name of the product, “Tolubi (Android)” as the name of the activation, the
+      manufacturer and model of the device (for example “samsung SM-A546B”), and, if this device is already unlocked, its
+      random ID. The model lets the license server recognize the device after a reinstallation, so that it does not take up
+      another of the three places. The app does not read a device ID, serial number, or advertising ID. The route is the
+      same as in section 7 (our server at Hetzner, then our license server on Google Cloud).</li>
+    <li><strong>What the license server does with it:</strong> It asks Google Play whether the purchase is real and paid
+      for (Google Play Developer API), creates a code as it does for a purchase through Stripe, confirms the purchase to
+      Google, and returns the code to the app. The app shows the code in the parent area so that you can enter it on other
+      devices (three at most). About once a month, when the device is online, the app asks in the same way whether the
+      purchase is still valid (for example, that it has not been refunded). If you restore a purchase in the app, it asks
+      Google Play for the purchases of the Google account on the device and sends the purchase of Tolubi in the same
+      way.</li>
+    <li><strong>What is stored there:</strong> for the purchase, a check value (SHA-256) of the purchase token, Google’s
+      order number, the time of the purchase, whether it was a test purchase, when it was confirmed, and the code,
+      encrypted so that only someone who has the purchase token can open it. For the code, the same as in section 7, and for
+      each Android device also the manufacturer and model.</li>
+    <li><strong>Purpose, legal basis, how long:</strong> as in section 7: to unlock the full version you bought and to keep
+      it unlocked (Art. 6(1)(b) GDPR). We keep the purchase data for as long as the code is valid, and after that for as
+      long as retention periods under commercial and tax law require (up to ten years).</li>
+  </ul>
+
+  <h2>9. The form “Withdraw from contract”</h2>
+  <p>
+    Under <a href="withdrawal.html">Withdraw from contract</a>, parents can withdraw online from a purchase of the full
+    version on tolubi.com. You only send us data if you submit this form: your name, the details of the contract, and the
+    email address for the confirmation of receipt. We use them to record and process the withdrawal and to send the
+    confirmation of receipt immediately, which we are required to do by law (§ 356a of the German Civil Code (BGB);
+    Art. 6(1)(c) and (b) GDPR).
+  </p>
+  <p>
+    The form is passed on through our server at Hetzner to a service that we run on Google Cloud (Google Ireland Limited,
+    processing also in the USA), where the declaration is stored. We send the confirmation of receipt through our email
+    provider. We keep the declaration until the end of the third calendar year after we received it, so that we can prove
+    it if there are questions, and then delete it. The app itself does not send anything here. The form is a page of its
+    own.
+  </p>
+
+  <h2>10. What there is not</h2>
+  <ul>
+    <li>No fonts, scripts, or pictures from other servers (not from Google either). Everything comes with the app.</li>
+    <li>No analytics or statistics services, no advertising, no social media buttons, no error reports to us.</li>
+    <li>No accounts and no date of birth. We only learn an email address if parents buy the full version on the German
+      pages (section 7; we do not learn it in the Android app, section 8), or if they submit the form “Withdraw from
+      contract” (section 9).</li>
+    <li>Tolubi’s voice consists of recordings that come with the app. No text is sent to a speech service.</li>
+    <li>No purchases for children. Your child does not see any prices and cannot buy anything. Parents buy the full version
+      in the parent area, which opens with the parent PIN or a math question (sections 7 and 8).</li>
+  </ul>
+
+  <h2>11. Your rights</h2>
+  <p>
+    You have the right of access (Art. 15 GDPR), to rectification (Art. 16), to erasure (Art. 17), to restriction of
+    processing (Art. 18), to data portability (Art. 20), and to object (Art. 21). Because your child’s data is only on your
+    device, you can view, change, back up, and delete it there yourself (in the parent area). We have no access to it. We
+    are happy to answer questions at <a href="mailto:info@brozillattv.de">info@brozillattv.de</a>.
+  </p>
+  <p>
+    You can also file a complaint with a data protection authority, for example the one responsible for us: the Saxon Data
+    Protection and Transparency Commissioner (Sächsische Datenschutz- und Transparenzbeauftragte), Devrientstraße 5,
+    01067 Dresden, Germany (<a href="https://www.datenschutz.sachsen.de" rel="noopener noreferrer">www.datenschutz.sachsen.de</a>).
+  </p>
+
+  <h2>12. Children</h2>
+  <p>
+    Tolubi is made for children up to age 8 and is set up by their parents. We do not collect any data from children. What
+    the app saves stays on the family’s device.
+  </p>
+  <p>
+    <strong>If you live outside the EU:</strong> The same applies to you. Your child’s name, age, progress, and pictures
+    stay on your device and never reach us, so there is nothing about your child that we could share or sell. When the app
+    loads, our server only receives the technical data described in section 6.
+  </p>
+
+  <p class="stand">As of December 2026</p>
+
+  <p class="stand"><a href="terms.html">Terms and customer information</a> · <a href="withdrawal.html">Withdraw from contract</a></p>
+
+  <a class="back" href="../">← Back to Tolubi</a>
+</main>
+</body>
+</html>

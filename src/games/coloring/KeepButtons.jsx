@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { pxButton, INK } from '../px.js'
+import { tr } from '../../lib/lang.js'
 import { savePicture, printPicture, toPng, pictureName } from './keepPicture.js'
 
 // Drawn icons (the emoji set has no printer and no arrow down)
@@ -74,23 +75,23 @@ export default function KeepButtons({ picture, linesSrc, size = 56, labels = tru
 
   return (
     <div style={{ display: 'flex', gap: 10, ...style }}>
-      <button type="button" onClick={save} aria-label={saved ? 'Bild gespeichert' : 'Bild speichern'} disabled={busy} style={btn(size)}>
-        {saved ? <SavedIcon size={Math.round(size * 0.5)} /> : <SaveIcon size={Math.round(size * 0.5)} />}{labels && (saved ? 'Gespeichert' : 'Speichern')}
+      <button type="button" onClick={save} aria-label={saved ? tr('Bild gespeichert', 'Picture saved') : tr('Bild speichern', 'Save picture')} disabled={busy} style={btn(size)}>
+        {saved ? <SavedIcon size={Math.round(size * 0.5)} /> : <SaveIcon size={Math.round(size * 0.5)} />}{labels && (saved ? tr('Gespeichert', 'Saved') : tr('Speichern', 'Save'))}
       </button>
-      <button type="button" onClick={print} aria-label="Bild drucken" style={btn(size)}>
-        <PrintIcon size={Math.round(size * 0.52)} />{labels && 'Drucken'}
+      <button type="button" onClick={print} aria-label={tr('Bild drucken', 'Print picture')} style={btn(size)}>
+        <PrintIcon size={Math.round(size * 0.52)} />{labels && tr('Drucken', 'Print')}
       </button>
       {choose && createPortal(
         <div className="px-backdrop" onClick={() => setChoose(null)} style={{ zIndex: 3200, padding: 12 }}>
-          <div className="px-panel" role="dialog" aria-label="Was drucken?" onClick={e => e.stopPropagation()}
+          <div className="px-panel" role="dialog" aria-label={tr('Was drucken?', 'What to print?')} onClick={e => e.stopPropagation()}
             style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', maxWidth: 520, width: '100%', maxHeight: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, alignSelf: 'stretch' }}>
               <PrintIcon size={30} />
-              <span style={{ flex: 1, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 18, color: INK }}>Drucken</span>
-              <button type="button" onClick={() => setChoose(null)} aria-label="Schließen" style={{ ...btn(48), padding: 0 }}>❌</button>
+              <span style={{ flex: 1, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 18, color: INK }}>{tr('Drucken', 'Print')}</span>
+              <button type="button" onClick={() => setChoose(null)} aria-label={tr('Schließen', 'Close')} style={{ ...btn(48), padding: 0 }}>❌</button>
             </div>
             <div style={{ display: 'flex', gap: 14, justifyContent: 'center', minHeight: 0 }}>
-              {[['color', 'In Farbe'], ['lines', 'Nur die Linien']].map(([k, label]) => (
+              {[['color', tr('In Farbe', 'In color')], ['lines', tr('Nur die Linien', 'Just the lines')]].map(([k, label]) => (
                 <button key={k} type="button" onClick={() => printOne(choose[k])} aria-label={label} style={{
                   ...pxButton('parch'), padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                   color: INK, textShadow: 'none', fontFamily: 'var(--font-heading)', fontSize: 15,

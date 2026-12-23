@@ -3,6 +3,8 @@ import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-
 import { sfx } from '../sfx.js'
 import { narrate, leaveGame, lockPreviews } from '../narrator.js'
 import { colorWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
+import { colorName } from '../lib/en/names.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { useBursts, HintHand } from '../components/play/index.js'
@@ -44,8 +46,9 @@ import './farbdusche/farbdusche.css'
  * red monster). A hand shows the next step when a child waits.
  */
 
+// i18n-ok: colorName() where they are shown
 const LABEL = { rot: 'Rot', gelb: 'Gelb', blau: 'Blau', weiß: 'Weiß', schwarz: 'Schwarz' }
-const label = id => id.charAt(0).toUpperCase() + id.slice(1)
+const label = id => colorName(id.charAt(0).toUpperCase() + id.slice(1))
 const FUNNY = [() => sfx.giggle(), () => sfx.burp(), () => { sfx.boing(); sfx.giggle() }, () => sfx.sparkle()]
 
 // A squirt flies in a bow from the tap into the tank
@@ -355,7 +358,7 @@ export default function PainterGame({ level = 1, onComplete }) {
             const t = L.taps[i], full = tank.length + flying.length >= MAX_SQUIRTS
             const wanted = showRecipe && mixing && recipe.includes(p) && !tank.includes(p) && step !== 'drain'
             return (
-              <motion.button key={p} type="button" className="fd-btn" aria-label={LABEL[p]} ref={el => { tapEls.current[p] = el }}
+              <motion.button key={p} type="button" className="fd-btn" aria-label={colorName(LABEL[p])} ref={el => { tapEls.current[p] = el }}
                 onClick={() => squirt(p, i)} whileTap={reduce ? undefined : { scaleY: 0.84, scaleX: 1.07 }}
                 style={{ left: t.x, top: t.y, width: t.size, height: t.size * 1.1, originY: 1, zIndex: 3, opacity: full && canFill ? 0.6 : 1 }}>
                 <div className={wanted ? 'fd-nudge' : undefined} style={{ width: '100%', height: '100%' }}><TapArt hex={hexOf(p)} /></div>
@@ -367,11 +370,11 @@ export default function PainterGame({ level = 1, onComplete }) {
           <div style={{ position: 'absolute', left: L.machine.x, top: L.machine.y, width: L.machine.w, height: L.machine.h, zIndex: 2 }}>
             <Machine squirts={tank.length} hex={lastHex.current} slow={phase === 'pour'} puddle={puddle} wobble={wobble} />
           </div>
-          <button type="button" className="fd-btn" aria-label="Tank leeren" aria-disabled={!(canFill && tank.length)} ref={drainEl}
+          <button type="button" className="fd-btn" aria-label={tr('Tank leeren', 'Empty the tank')} aria-disabled={!(canFill && tank.length)} ref={drainEl}
             {...drainPress} style={{ ...drainPress.style, left: L.drain.x, top: L.drain.y, width: L.drain.size, height: L.drain.size, zIndex: 3 }}>
             <Drain on={canFill && tank.length > 0} turn={turn} />
           </button>
-          <button type="button" className="fd-btn" aria-label="Dusche an" aria-disabled={leverState !== 'ready'} ref={leverEl}
+          <button type="button" className="fd-btn" aria-label={tr('Dusche an', 'Turn on the shower')} aria-disabled={leverState !== 'ready'} ref={leverEl}
             {...leverPress} style={{ ...leverPress.style, left: L.lever.x, top: L.lever.y, width: L.lever.size, height: L.lever.size, zIndex: 3 }}>
             <div key={rattle} className={leverState === 'ready' ? 'fd-pulse' : rattle ? 'fd-wobble' : undefined} style={{ width: '100%', height: '100%' }}><Lever state={leverState} /></div>
           </button>
@@ -416,11 +419,11 @@ export default function PainterGame({ level = 1, onComplete }) {
           <AnimatePresence>
             {(phase === 'mix' || phase === 'pour' || phase === 'compare' || phase === 'wash' || phase === 'happy') && (
               <Bubble key={`wish${idx}`} rect={phase === 'compare' ? L.bubbleCmp : L.bubble} big={phase === 'compare'}
-                kind={mon.kind} target={mon.target} recipe={showRecipe ? recipe : null} label={`Wunsch: ${label(mon.target)}`} />
+                kind={mon.kind} target={mon.target} recipe={showRecipe ? recipe : null} label={tr(`Wunsch: ${label(mon.target)}`, `Wish: ${label(mon.target)}`)} />
             )}
             {plan.line && idx + 1 < total && phase !== 'finale' && phase !== 'rest' && phase !== 'hop' && (
               <Bubble key={`next${idx + 1}`} rect={L.queueBubble} tail={L.queueBubble.tail} delay={0.9}
-                kind={plan.monsters[idx + 1].kind} target={plan.monsters[idx + 1].target} label={`Danach: ${label(plan.monsters[idx + 1].target)}`} />
+                kind={plan.monsters[idx + 1].kind} target={plan.monsters[idx + 1].target} label={tr(`Danach: ${label(plan.monsters[idx + 1].target)}`, `Next: ${label(plan.monsters[idx + 1].target)}`)} />
             )}
           </AnimatePresence>
 

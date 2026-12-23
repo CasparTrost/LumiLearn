@@ -14,6 +14,7 @@
 // face that can be told from the others at window size (gefuehle/faces.jsx).
 // Dankbar, Eifersüchtig, Einsam and Neugierig are left out: no face shows
 // them without a story around it.
+// i18n-ok: ids, shown and said through feelingName() (lib/en/names.js)
 const TIERS = [
   ['Glücklich', 'Traurig', 'Wütend'],
   ['Ängstlich', 'Überrascht'],
@@ -24,6 +25,7 @@ export const FEELINGS = TIERS.flat()
 
 // Faces a child easily takes for one another. From level 5 the other
 // windows favour these, so the child has to look twice.
+// i18n-ok: ids
 const LOOKALIKE = {
   'Aufgeregt':   ['Überrascht'],
   'Stolz':       ['Verlegen'],
@@ -53,6 +55,7 @@ const LOOKALIKE = {
 // - Aufgeregt: "aufgeregt" is also the jittery feeling before a show, which
 //   is the sweating, teeth-chattering Ängstlich face.
 // - Verlegen: no other face looks down and away under a blush.
+// i18n-ok: ids
 export const TOO_CLOSE = {
   'Glücklich':   ['Stolz', 'Aufgeregt', 'Verlegen'],
   'Traurig':     ['Gelangweilt'],

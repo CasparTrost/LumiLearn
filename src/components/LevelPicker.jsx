@@ -8,6 +8,7 @@ import { narrate, lockPreviews } from '../narrator.js'
 import { sayNumber } from '../tts.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 
 /**
  * Levelauswahl für ein Spiel.
@@ -72,7 +73,7 @@ export default function LevelPicker({ mod, title, progress, maxLevel, onPick, on
         ref={trapRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`${title}: Level wählen`}
+        aria-label={tr(`${title}: Level wählen`, `${title}: pick a level`)}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
@@ -104,7 +105,7 @@ export default function LevelPicker({ mod, title, progress, maxLevel, onPick, on
             <button
               className="px-btn px-btn--parch px-btn--icon"
               onClick={onClose}
-              aria-label="Schließen"
+              aria-label={tr('Schließen', 'Close')}
               style={{ flexShrink: 0 }}
             >
               <PxIcon name="close" size={20} color="var(--px-ink)" />
@@ -115,10 +116,10 @@ export default function LevelPicker({ mod, title, progress, maxLevel, onPick, on
           <button
             className="px-btn px-btn--green px-btn--lg"
             onClick={() => pick(current)}
-            {...hearable(`Weiter mit Level ${sayNumber(current)}`)}
+            {...hearable(tr(`Weiter mit Level ${sayNumber(current)}`, `Play level ${sayNumber(current)}`))}
             style={{ width: '100%', marginBottom: low ? 10 : 22 }}
           >
-            <PxIcon name="play" size={22} /> Weiter mit Level {current}
+            <PxIcon name="play" size={22} /> {tr(`Weiter mit Level ${current}`, `Play level ${current}`)}
           </button>
 
           {/* Alle Level */}
@@ -126,7 +127,7 @@ export default function LevelPicker({ mod, title, progress, maxLevel, onPick, on
             fontFamily: 'var(--font-heading)', fontSize: 17, fontWeight: 700, color: 'var(--text-secondary)',
             marginBottom: low ? 6 : 10,
           }}>
-            Oder ein anderes Level:
+            {tr('Oder ein anderes Level:', 'Or another level:')}
           </div>
           {/* four to five small tiles a row on a phone (it used to be two
               big ones, and most levels were scrolled out of the sheet) */}
@@ -146,7 +147,7 @@ export default function LevelPicker({ mod, title, progress, maxLevel, onPick, on
                   disabled={!open}
                   onClick={() => open && pick(lv)}
                   {...hearable(`Level ${sayNumber(lv)}`, { enabled: open })}
-                  aria-label={open ? `Level ${lv}, ${stars} von 3 Sternen` : `Level ${lv}, noch gesperrt`}
+                  aria-label={open ? tr(`Level ${lv}, ${stars} von 3 Sternen`, `Level ${lv}, ${stars} of 3 stars`) : tr(`Level ${lv}, noch gesperrt`, `Level ${lv}, still locked`)}
                   style={{
                     height: 76, padding: 4,
                     flexDirection: 'column', gap: 5,

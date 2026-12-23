@@ -2,6 +2,7 @@
 // alien, the residents, the star and the flame, which are the app's own
 // pictures (components/play/Critter.jsx, Art).
 import { motion, useReducedMotion } from 'framer-motion'
+import { tr } from '../../lib/lang.js'
 import { customArtSrc } from '../../lib/emojiArt.jsx'
 import { Art } from '../../components/play/index.js'
 import { PLUS } from './tasks.js'
@@ -144,7 +145,7 @@ export function ThrustButton({ op, way, size, onPress, btnRef, pulse = 0, undo =
   const turn = { right: 0, down: 90, left: 180, up: 270 }[way]
   return (
     <motion.button ref={btnRef} type="button"
-      aria-label={undo ? 'Zurück hüpfen' : op === PLUS ? 'Vorwärts hüpfen' : 'Rückwärts hüpfen'} aria-disabled={disabled || undefined}
+      aria-label={undo ? tr('Zurück hüpfen', 'Take a hop back') : op === PLUS ? tr('Vorwärts hüpfen', 'Hop forward') : tr('Rückwärts hüpfen', 'Hop backwards')} aria-disabled={disabled || undefined}
       data-thrust={op === PLUS ? 'plus' : 'minus'} data-undo={undo ? '' : undefined}
       onPointerDown={e => { e.preventDefault(); if (!disabled) onPress() }}
       onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !disabled) { e.preventDefault(); onPress() } }}
@@ -188,7 +189,7 @@ function FlameShape() {
 /** The landing button: the big green tick of every number game ("done"). */
 export function LandButton({ size, onPress, disabled, btnRef }) {
   return (
-    <motion.button ref={btnRef} type="button" aria-label="Landen" aria-disabled={disabled} data-land=""
+    <motion.button ref={btnRef} type="button" aria-label={tr('Landen', 'Land')} aria-disabled={disabled} data-land=""
       onPointerDown={e => { e.preventDefault(); if (!disabled) onPress() }}
       onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !disabled) { e.preventDefault(); onPress() } }}
       animate={{ opacity: disabled ? 0.45 : 1, scale: disabled ? 0.92 : 1 }}
@@ -221,7 +222,7 @@ export function CountBubble({ k, size, state, onPress }) {
   const off = state === 'tried'
   const resting = off || state === 'wait'
   return (
-    <motion.button type="button" aria-label={`${k} Hüpfer`} data-count={k} disabled={resting}
+    <motion.button type="button" aria-label={tr(`${k} Hüpfer`, `${k} ${k === 1 ? 'hop' : 'hops'}`)} data-count={k} disabled={resting}
       onClick={() => !resting && onPress(k)}
       whileTap={resting ? undefined : { scale: 0.88 }}
       initial={{ scale: 0 }} animate={{ scale: 1, opacity: off ? 0.45 : resting ? 0.5 : 1 }}

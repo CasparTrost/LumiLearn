@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { tr } from '../../lib/lang.js'
 import { Critter, Art, useMood, artSrc } from '../../components/play/index.js'
 import { Pips } from './stage.jsx'
 import { FRUITS } from './fangen.js'
@@ -218,9 +219,9 @@ export function Sign({ wants, row, bump = 0, onTap }) {
       </div>
     )
   }
-  const label = wants.map(w => `${w.n} ${w.n === 1 ? FRUITS[w.fruit].name : FRUITS[w.fruit].many}`).join(' und ')
+  const label = wants.map(w => `${w.n} ${w.n === 1 ? FRUITS[w.fruit].name : FRUITS[w.fruit].many}`).join(tr(' und ', ' and '))
   return (
-    <motion.div role="button" tabIndex={0} aria-label={`Schild: ${label}`} data-need={wants.map(w => w.n).join(',')} data-nosteer="1"
+    <motion.div role="button" tabIndex={0} aria-label={tr(`Schild: ${label}`, `Sign: ${label}`)} data-need={wants.map(w => w.n).join(',')} data-nosteer="1"
       onClick={onTap} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap?.() } }}
       key={bump} initial={reduce ? false : { rotate: -7 }} animate={{ rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 7 }}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, transformOrigin: '50% 0%', cursor: 'pointer', outlineOffset: 4 }}>
@@ -247,7 +248,7 @@ export function MampfButton({ size = 110, fruit, disabled, onPress, hint = false
   const reduce = useReducedMotion()
   const live = !disabled && !reduce
   return (
-    <motion.button ref={innerRef} type="button" aria-label="Mampf" aria-disabled={!!disabled} data-nosteer="1"
+    <motion.button ref={innerRef} type="button" aria-label={tr('Mampf', 'Munch')} aria-disabled={!!disabled} data-nosteer="1"
       onClick={disabled ? undefined : onPress}
       animate={{ scale: disabled ? 0.88 : hint && !reduce ? [1, 1.12, 1] : 1 }}
       transition={hint && !disabled ? { scale: { duration: 0.8, repeat: Infinity } } : { type: 'spring', stiffness: 400, damping: 14 }}
@@ -296,7 +297,7 @@ export function MampfButton({ size = 110, fruit, disabled, onPress, hint = false
 export function Picnic({ seats, guests, size, cols, style }) {
   const rows = Math.ceil(seats / cols)
   return (
-    <div role="group" aria-label={`Picknick: ${guests.length} von ${seats} Tieren sind satt`} data-picnic={guests.length} style={{
+    <div role="group" aria-label={tr(`Picknick: ${guests.length} von ${seats} Tieren sind satt`, `Picnic: ${guests.length} of ${seats} animals are full`)} data-picnic={guests.length} style={{
       position: 'relative', padding: 6, borderRadius: 16, boxSizing: 'border-box', flexShrink: 0,
       width: cols * size + 12 + 6, height: rows * size + 12 + 6,
       background: 'repeating-conic-gradient(#ff8a7a 0 25%, #fff3e6 0 50%) 0 0 / 32px 32px',
@@ -323,7 +324,7 @@ function Guest({ art, label, size }) {
   return (
     <motion.div data-nosteer="1" initial={{ y: -50, opacity: 0, scale: 1.4 }} animate={{ y: 0, opacity: 1, scale: 1 }}
       transition={{ type: 'spring', stiffness: 260, damping: 15 }} style={{ position: 'relative', display: 'flex' }}>
-      <Critter art={art} size={size} mood={mood} label={`${label}, satt`} onTap={() => setMood('happy', 1200)} shadow={false} />
+      <Critter art={art} size={size} mood={mood} label={tr(`${label}, satt`, `${label}, full`)} onTap={() => setMood('happy', 1200)} shadow={false} />
     </motion.div>
   )
 }

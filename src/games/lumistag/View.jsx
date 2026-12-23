@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { tr } from '../../lib/lang.js'
 import { Art } from '../../components/play/index.js'
 import { skyAt, darkness, sunAt, moonAt } from './day.js'
 import { useGlide, INK } from './Clock.jsx'
@@ -52,7 +53,7 @@ export default function View({ skyDay, scene, width, height, reduce, lightsOff, 
   const at = (cx, bottom, size) => ({ position: 'absolute', left: px(cx - size / 2), top: px(top + bottom - size), width: px(size), height: px(size) })
 
   return (
-    <div role="img" aria-label={dark > 0.6 ? 'Nacht' : dark > 0.2 ? (((d % 1440) + 1440) % 1440 < 720 ? 'Morgen' : 'Abend') : 'Tag'}
+    <div role="img" aria-label={dark > 0.6 ? tr('Nacht', 'Night') : dark > 0.2 ? (((d % 1440) + 1440) % 1440 < 720 ? tr('Morgen', 'Morning') : tr('Abend', 'Evening')) : tr('Tag', 'Day')}
       style={{
         position: 'relative', width, height, flexShrink: 0, borderRadius: 18, overflow: 'hidden', boxSizing: 'border-box',
         border: `${frame}px solid #8A4F22`, outline: `3px solid ${INK}`, outlineOffset: -1,

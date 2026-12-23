@@ -10,42 +10,47 @@
  * collection something to look at and talk about with the parents.
  */
 
+import { EN, tr } from './lang.js'
+import { withArticle } from './en/names.js'
+
+// i18n-ok: English names are put in below
 export const STICKER_PAGES = [
-  { id: 'fantasie', title: 'Zauberwelt', items: [
+  { id: 'fantasie', title: tr('Zauberwelt', 'Magic land'), items: [
     ['🦄', 'ein Einhorn'], ['🐉', 'ein Drache'], ['🏰', 'ein Schloss'], ['👑', 'eine Krone'], ['🔮', 'eine Zauberkugel'], ['💎', 'ein Edelstein'],
   ] },
-  { id: 'urzeit', title: 'Urzeit', items: [
+  { id: 'urzeit', title: tr('Urzeit', 'Long, long ago'), items: [
     ['🦖', 'ein T-Rex'], ['🦕', 'ein Langhals-Dino'], ['🌋', 'ein Vulkan'], ['🏝️', 'eine Insel'], ['🌵', 'ein Kaktus'], ['🍄', 'ein Pilz'],
   ] },
-  { id: 'meer', title: 'Im Meer', items: [
+  { id: 'meer', title: tr('Im Meer', 'In the sea'), items: [
     ['🐙', 'ein Oktopus'], ['🦀', 'eine Krabbe'], ['🐠', 'ein Fisch'], ['🐬', 'ein Delfin'], ['🐳', 'ein Wal'], ['🐢', 'eine Schildkröte'],
   ] },
-  { id: 'wiese', title: 'Wald und Wiese', items: [
+  { id: 'wiese', title: tr('Wald und Wiese', 'Woods and meadow'), items: [
     ['🦋', 'ein Schmetterling'], ['🐞', 'ein Marienkäfer'], ['🐝', 'eine Biene'], ['🐌', 'eine Schnecke'], ['🦉', 'eine Eule'], ['🦔', 'ein Igel'],
     ['🐿️', 'ein Eichhörnchen'], ['🦦', 'ein Otter'], ['🌻', 'eine Sonnenblume'], ['🌷', 'eine Tulpe'],
   ] },
-  { id: 'safari', title: 'Safari', items: [
+  { id: 'safari', title: tr('Safari', 'Safari'), items: [
     ['🦁', 'ein Löwe'], ['🐯', 'ein Tiger'], ['🐘', 'ein Elefant'], ['🦒', 'eine Giraffe'], ['🦓', 'ein Zebra'], ['🐼', 'ein Panda'],
     ['🐨', 'ein Koala'], ['🦜', 'ein Papagei'], ['🦚', 'ein Pfau'], ['🐧', 'ein Pinguin'],
   ] },
-  { id: 'freunde', title: 'Tierfreunde', items: [
+  { id: 'freunde', title: tr('Tierfreunde', 'Animal friends'), items: [
     ['🐶', 'ein Hund'], ['🐱', 'eine Katze'], ['🐰', 'ein Hase'], ['🐹', 'ein Hamster'], ['🐻', 'ein Bär'], ['🐸', 'ein Frosch'],
     ['🐴', 'ein Pferd'], ['🐮', 'eine Kuh'], ['🐷', 'ein Schwein'], ['🦢', 'ein Schwan'],
   ] },
-  { id: 'fahrt', title: 'Auf Reisen', items: [
+  { id: 'fahrt', title: tr('Auf Reisen', 'On the go'), items: [
     ['🚀', 'eine Rakete'], ['🛸', 'ein Ufo'], ['🚂', 'eine Lok'], ['🚒', 'ein Feuerwehrauto'], ['🚁', 'ein Hubschrauber'], ['⛵', 'ein Segelboot'],
   ] },
-  { id: 'fest', title: 'Fest und Spiel', items: [
+  { id: 'fest', title: tr('Fest und Spiel', 'Party and play'), items: [
     ['🎈', 'ein Luftballon'], ['🎁', 'ein Geschenk'], ['🎠', 'ein Karussell'], ['🎡', 'ein Riesenrad'], ['🪁', 'ein Drachen zum Steigen'], ['⚽', 'ein Ball'],
     ['🧸', 'ein Teddy'], ['🏆', 'ein Pokal'], ['🎸', 'eine Gitarre'], ['🥁', 'eine Trommel'], ['🎺', 'eine Trompete'],
   ] },
-  { id: 'lecker', title: 'Lecker', items: [
+  { id: 'lecker', title: tr('Lecker', 'Yummy'), items: [
     ['🍓', 'eine Erdbeere'], ['🍉', 'eine Melone'], ['🍦', 'ein Eis'], ['🧁', 'ein Törtchen'], ['🍩', 'ein Donut'], ['🍭', 'ein Lutscher'],
   ] },
-  { id: 'himmel', title: 'Am Himmel', items: [
+  { id: 'himmel', title: tr('Am Himmel', 'Up in the sky'), items: [
     ['🌈', 'ein Regenbogen'], ['⭐', 'ein Stern'], ['🌙', 'ein Mond'], ['☀️', 'eine Sonne'],
   ] },
 ]
+if (EN) for (const p of STICKER_PAGES) for (const item of p.items) item[1] = withArticle(item[1])
 
 export const STICKERS = STICKER_PAGES.flatMap(p => p.items.map(([emoji, name]) => ({ emoji, name, page: p.id })))
 export const STICKER_BY_EMOJI = Object.fromEntries(STICKERS.map(s => [s.emoji, s]))

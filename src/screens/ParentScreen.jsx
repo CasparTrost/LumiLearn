@@ -9,7 +9,7 @@ import { AGES } from './ProfileScreen.jsx'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
 import { mastery } from '../lib/learning.js'
 import { MODULES, WORLDS, moduleTitle, sortForAge } from '../modules.js'
-import { ENGLISH_ENABLED } from '../i18n.js'
+import { LANG, tr, page, switchLanguage } from '../lib/lang.js'
 import { readStore, removeStore } from '../hooks/safeStorage.js'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import LearningReport, { LearningWhy } from '../components/LearningReport.jsx'
@@ -32,13 +32,13 @@ import '../styles/parent.css'
 // (LegalView). "Vertrag widerrufen" is a page with a form the browser has to
 // send (§ 356a BGB): its link opens the page itself.
 const LEGAL = [
-  ['impressum.html', 'Impressum'],
-  ['datenschutz.html', 'Datenschutzerklärung'],
-  ['agb.html', 'AGB und Kundeninformationen'],
-  ['widerruf.html', 'Vertrag widerrufen'],
-  ['lizenzen.html', 'Lizenzen (Schriften und Programmteile)'],
+  ['impressum.html', tr('Impressum', 'Legal notice')],
+  ['datenschutz.html', tr('Datenschutzerklärung', 'Privacy policy')],
+  ['agb.html', tr('AGB und Kundeninformationen', 'Terms and customer information')],
+  ['widerruf.html', tr('Vertrag widerrufen', 'Withdraw from contract')],
+  ['lizenzen.html', tr('Lizenzen (Schriften und Programmteile)', 'Licenses (fonts and software)')],
 ]
-const legalHref = f => `${import.meta.env.BASE_URL}${f}`
+const legalHref = f => `${import.meta.env.BASE_URL}${page(f)}`
 
 /**
  * The pages of the parent area. It opens on an overview (how the child is
@@ -48,16 +48,16 @@ const legalHref = f => `${import.meta.env.BASE_URL}${f}`
  * (nothing about buying without it). `title` may name the child.
  */
 export const PAGES = [
-  { id: 'report',  title: name => `Lernstand von ${name}` },
-  { id: 'games',   title: name => `Spiele von ${name}` },
-  { id: 'profile', title: name => `${name} verwalten` },
-  { id: 'time',    title: () => 'Spielzeit am Tag' },
-  { id: 'sound',   title: () => 'Musik und Stimme' },
-  { id: 'full',    title: () => 'Vollversion', paywall: true },
-  { id: 'pin',     title: () => 'Eltern-PIN' },
-  { id: 'data',    title: () => 'Sicherung und Daten' },
-  { id: 'why',     title: () => 'So lernt dein Kind' },
-  { id: 'legal',   title: () => 'Rechtliches' },
+  { id: 'report',  title: name => tr(`Lernstand von ${name}`, `${name}’s progress`) },
+  { id: 'games',   title: name => tr(`Spiele von ${name}`, `${name}’s games`) },
+  { id: 'profile', title: name => tr(`${name} verwalten`, `${name}’s profile`) },
+  { id: 'time',    title: () => tr('Spielzeit am Tag', 'Daily playtime') },
+  { id: 'sound',   title: () => tr('Musik und Stimme', 'Music and voice') },
+  { id: 'full',    title: () => tr('Vollversion', 'Full version'), paywall: true },
+  { id: 'pin',     title: () => tr('Eltern-PIN', 'Parent PIN') },
+  { id: 'data',    title: () => tr('Sicherung und Daten', 'Backup and data') },
+  { id: 'why',     title: () => tr('So lernt dein Kind', 'How kids learn') },
+  { id: 'legal',   title: () => tr('Rechtliches', 'Legal') },
 ]
 export const shownPages = () => PAGES.filter(p => !p.paywall || paywallOn())
 
@@ -140,11 +140,11 @@ function EditProfile({ profile, onSave, onCancel }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:12 }}>
       <label style={{ display:'flex', flexDirection:'column', gap:4 }}>
-        <span style={SMALL}>Name</span>
+        <span style={SMALL}>{tr('Name', 'Name')}</span>
         <input type="text" value={name} maxLength={20} onChange={e => setName(e.target.value)} style={INPUT} />
       </label>
-      <div role="group" aria-label="Alter">
-        <div style={{ ...SMALL, marginBottom:4 }}>Alter</div>
+      <div role="group" aria-label={tr('Alter', 'Age')}>
+        <div style={{ ...SMALL, marginBottom:4 }}>{tr('Alter', 'Age')}</div>
         <div style={{ display:'flex', gap:8 }}>
           {AGES.map(a => (
             <button key={a} className={`px-btn ${age === a ? 'px-btn--gold' : 'px-btn--parch'}`} onClick={() => setAge(a)}
@@ -154,9 +154,9 @@ function EditProfile({ profile, onSave, onCancel }) {
       </div>
       {/* (the child's picture is its Lumi: the child chooses it in the app) */}
       <div style={{ display:'flex', gap:10 }}>
-        <button className="px-btn px-btn--parch px-btn--md" onClick={onCancel} style={{ flex:1 }}>Abbrechen</button>
+        <button className="px-btn px-btn--parch px-btn--md" onClick={onCancel} style={{ flex:1 }}>{tr('Abbrechen', 'Cancel')}</button>
         <button className="px-btn px-btn--green px-btn--md" disabled={!name.trim()} style={{ flex:1 }}
-          onClick={() => name.trim() && onSave({ name: name.trim(), age })}>Speichern</button>
+          onClick={() => name.trim() && onSave({ name: name.trim(), age })}>{tr('Speichern', 'Save')}</button>
       </div>
     </div>
   )
@@ -166,7 +166,7 @@ function EditProfile({ profile, onSave, onCancel }) {
 function ChildPicker({ overview, viewId, onPick }) {
   if (overview.length < 2) return null
   return (
-    <div role="group" aria-label="Kind wählen" className="pa-kids">
+    <div role="group" aria-label={tr('Kind wählen', 'Choose a child')} className="pa-kids">
       {overview.map(o => (
         <button key={o.p.id} className="pa-kid" aria-pressed={o.p.id === viewId} onClick={() => onPick(o.p.id)}>{o.p.name}</button>
       ))}
@@ -188,7 +188,7 @@ function Stat({ value, label }) {
 // it, is on the page "Vollversion" (components/FullVersionPanel.jsx).
 function FullVersionCard({ onOpen }) {
   // the Android app: Play's price for this country, once Play has said it
-  const [price, setPrice] = useState(FULL_VERSION_CONFIG.price)
+  const [price, setPrice] = useState(tr(FULL_VERSION_CONFIG.price, FULL_VERSION_CONFIG.priceEn))
   useEffect(() => {
     if (!isNativeApp()) return undefined
     let live = true
@@ -198,12 +198,13 @@ function FullVersionCard({ onOpen }) {
   const more = MODULES.length - FREE_GAMES.length
   return (
     <section className="pa-buy" aria-labelledby="pa-buy-title" data-buy-card>
-      <h3 id="pa-buy-title" className="pa-buy-title"><span aria-hidden="true">⭐</span> Alle {MODULES.length} Spiele freischalten</h3>
+      <h3 id="pa-buy-title" className="pa-buy-title"><span aria-hidden="true">⭐</span> {tr(`Alle ${MODULES.length} Spiele freischalten`, `Unlock all ${MODULES.length} games`)}</h3>
       <p className="pa-buy-text">
-        Jetzt sind {FREE_GAMES.length} Spiele frei. Die Vollversion öffnet die anderen {more}, für alle Kinder auf diesem Gerät.
+        {tr(`Jetzt sind ${FREE_GAMES.length} Spiele frei. Die Vollversion öffnet die anderen ${more}, für alle Kinder auf diesem Gerät.`,
+          `${FREE_GAMES.length} games are free now. The full version opens the other ${more} for every child on this device.`)}
       </p>
-      <div className="pa-buy-price"><strong>{price} einmalig</strong> <span>inkl. MwSt., kein Abo</span></div>
-      <button className="px-btn px-btn--green px-btn--md pa-buy-button" data-page="full" onClick={() => onOpen('full')}>Vollversion ansehen</button>
+      <div className="pa-buy-price"><strong>{tr(`${price} einmalig`, price)}</strong> <span>{tr('inkl. MwSt., kein Abo', 'one-time purchase, no subscription')}</span></div>
+      <button className="px-btn px-btn--green px-btn--md pa-buy-button" data-page="full" onClick={() => onOpen('full')}>{tr('Vollversion ansehen', 'See the full version')}</button>
     </section>
   )
 }
@@ -212,7 +213,7 @@ function FullVersionLine({ onOpen }) {
   return (
     <button className="pa-buy-line" onClick={() => onOpen('full')}>
       <span aria-hidden="true">⭐</span>
-      <span style={{ flex:1 }}>{MODULES.length - FREE_GAMES.length} weitere Spiele mit der Vollversion</span>
+      <span style={{ flex:1 }}>{tr(`${MODULES.length - FREE_GAMES.length} weitere Spiele mit der Vollversion`, `${MODULES.length - FREE_GAMES.length} more games with the full version`)}</span>
       <span className="pa-chevron" aria-hidden="true">›</span>
     </button>
   )
@@ -305,14 +306,15 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     }
   }, [])
 
-  const name = view?.name ?? 'Kind'
+  const name = view?.name ?? tr('Kind', 'Child')
 
   // Resetting a game took one tap on a red button next to the level select.
   const resetModule = (id) => setConfirm({
-    title: `${moduleTitle(id)} zurücksetzen?`,
-    text: `Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Tolubis Sachen im Kleiderschrank und Tolubis Figuren bleiben.`,
-    yesLabel: 'Zurücksetzen',
-    onYes: () => { dispatch({ type: 'RESET_MODULE', payload: { id, profileId: view.id } }); showToast(`${moduleTitle(id)} zurückgesetzt`) },
+    title: tr(`${moduleTitle(id)} zurücksetzen?`, `Reset ${moduleTitle(id)}?`),
+    text: tr(`Alle Sterne und Level von ${name} in diesem Spiel werden gelöscht. Tolubis Sachen im Kleiderschrank und Tolubis Figuren bleiben.`,
+      `All of ${name}’s stars and levels in this game will be deleted. The things in Tolubi’s closet and Tolubi’s characters stay.`),
+    yesLabel: tr('Zurücksetzen', 'Reset'),
+    onYes: () => { dispatch({ type: 'RESET_MODULE', payload: { id, profileId: view.id } }); showToast(tr(`${moduleTitle(id)} zurückgesetzt`, `${moduleTitle(id)} has been reset`)) },
   })
 
   // Switched-off games disappear from the child's home screen and missions
@@ -322,45 +324,49 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const full = hasFullVersion(state.fullVersion)
   const setGameShown = (id, shown) => {
     dispatch({ type: 'SET_GAME_HIDDEN', payload: { id, hidden: !shown, profileId: view.id } })
-    showToast(shown ? `${moduleTitle(id)} wird wieder gezeigt` : `${moduleTitle(id)} ausgeblendet`)
+    showToast(shown ? tr(`${moduleTitle(id)} wird wieder gezeigt`, `${moduleTitle(id)} is shown again`)
+      : tr(`${moduleTitle(id)} ausgeblendet`, `${moduleTitle(id)} is hidden`))
   }
 
   const setModuleLevel = (id, level) => {
     dispatch({ type: 'SET_MODULE_LEVEL', payload: { id, level, profileId: view.id } })
-    showToast(`${moduleTitle(id)}: Start bei Level ${level}`)
+    showToast(tr(`${moduleTitle(id)}: Start bei Level ${level}`, `${moduleTitle(id)} starts at level ${level}`))
   }
 
   // A child's pictures in the Mal-Atelier (the wall and the own pages made
   // from photos) go with it: they live in IndexedDB, not in the save
-  const deletePictures = id => albumDeleteProfile(id).catch(() => showToast('Die Bilder im Mal-Atelier konnten nicht gelöscht werden'))
+  const deletePictures = id => albumDeleteProfile(id).catch(() => showToast(tr('Die Bilder im Mal-Atelier konnten nicht gelöscht werden', 'The pictures in Art Studio could not be deleted')))
 
   const deleteProfile = (p) => setConfirm({
-    title: `${p.name} löschen?`,
-    text: `Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht, dazu alle Bilder von ${p.name} im Mal-Atelier: die gemalten Bilder an der Wand und die eigenen Vorlagen aus Fotos. Das lässt sich nicht rückgängig machen.`,
-    yesLabel: 'Löschen',
+    title: tr(`${p.name} löschen?`, `Delete ${p.name}’s profile?`),
+    text: tr(`Das Profil und alle Spielstände, Sterne und Sticker von ${p.name} werden gelöscht, dazu alle Bilder von ${p.name} im Mal-Atelier: die gemalten Bilder an der Wand und die eigenen Vorlagen aus Fotos. Das lässt sich nicht rückgängig machen.`,
+      `The profile and all of ${p.name}’s progress, stars, and stickers will be deleted, along with all of ${p.name}’s pictures in Art Studio: the paintings on the wall and the coloring pages made from photos. This cannot be undone.`),
+    yesLabel: tr('Löschen', 'Delete'),
     onYes: () => {
       deletePictures(p.id)
       dispatch({ type: 'DELETE_PROFILE', payload: p.id })
-      showToast(`${p.name} gelöscht`)
+      showToast(tr(`${p.name} gelöscht`, `${p.name}’s profile has been deleted`))
       if (p.id === viewId) { setViewId(profiles.find(x => x.id !== p.id)?.id); back() }
       if (profiles.length <= 1) onClose()
     },
   })
 
   const resetProfile = () => setConfirm({
-    title: `${name} komplett zurücksetzen?`,
-    text: `Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
-    yesLabel: 'Zurücksetzen',
-    onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(`${name} zurückgesetzt`) },
+    title: tr(`${name} komplett zurücksetzen?`, `Reset everything for ${name}?`),
+    text: tr(`Alle Spielstände, Sterne, die Serie, die Sticker, Tolubis Sachen im Kleiderschrank, Tolubis Figuren und alle Bilder im Mal-Atelier (die Wand und die eigenen Vorlagen aus Fotos) von ${name} werden gelöscht; danach sucht sich ${name} Tolubi neu aus. Andere Kinder sind nicht betroffen.`,
+      `All of ${name}’s progress, stars, streak, stickers, the things in Tolubi’s closet, Tolubi’s characters, and all pictures in Art Studio (the wall and the coloring pages made from photos) will be deleted. After that, ${name} chooses a Tolubi again. Other children are not affected.`),
+    yesLabel: tr('Zurücksetzen', 'Reset'),
+    onYes: () => { deletePictures(view.id); dispatch({ type: 'RESET_PROFILE', payload: view.id }); showToast(tr(`${name} zurückgesetzt`, `${name}’s profile has been reset`)) },
   })
 
   // Everything of the family in this browser, then the app starts anew
   // (the welcome screen). The offline copy of the app stays: it holds no
   // data of the children (lib/deviceData.js).
   const wipeAll = () => setConfirm({
-    title: 'Alle Daten auf diesem Gerät löschen?',
-    text: `Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
-    yesLabel: 'Alles löschen',
+    title: tr('Alle Daten auf diesem Gerät löschen?', 'Delete all data on this device?'),
+    text: tr(`Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+      `This deletes all children (${profiles.length}) with their progress, stars, and stickers, all pictures in Art Studio including the coloring pages made from photos, the settings, the parent PIN, and the error log${paywallOn() && state.fullVersion?.key ? ', plus the code for the full version on this device (you can enter the code from your purchase again)' : ''}. Tolubi then starts like the very first time. This cannot be undone. A backup made beforehand keeps the progress.`),
+    yesLabel: tr('Alles löschen', 'Delete everything'),
     onYes: async () => {
       // the code's activation on this device is let go first (best effort)
       await deactivate(state.fullVersion).catch(() => false)
@@ -372,14 +378,14 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const handlePinChange = async () => {
     setPinError('')
     // without an own PIN yet there is nothing to confirm
-    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError('Die aktuelle PIN stimmt nicht'); return }
-    if (!/^\d{4}$/.test(pinNew)) { setPinError('Die PIN muss 4 Ziffern haben'); return }
-    if (pinNew !== pinRepeat) { setPinError('Die beiden PINs sind nicht gleich'); return }
+    if (!pinIsDefault && !(await verifyPin(state.settings, pinCurrent).catch(() => false))) { setPinError(tr('Die aktuelle PIN stimmt nicht', 'The current PIN is not right')); return }
+    if (!/^\d{4}$/.test(pinNew)) { setPinError(tr('Die PIN muss 4 Ziffern haben', 'The PIN needs 4 digits')); return }
+    if (pinNew !== pinRepeat) { setPinError(tr('Die beiden PINs sind nicht gleich', 'The two PINs are not the same')); return }
     const hash = await hashPin(pinNew).catch(() => null)
-    if (!hash) { setPinError('Die PIN konnte nicht gespeichert werden'); return }
+    if (!hash) { setPinError(tr('Die PIN konnte nicht gespeichert werden', 'The PIN could not be saved')); return }
     dispatch({ type: 'SET_PARENT_PIN', payload: hash })
     setPinCurrent(''); setPinNew(''); setPinRepeat('')
-    showToast('PIN gespeichert')
+    showToast(tr('PIN gespeichert', 'PIN saved'))
     back()
   }
 
@@ -389,11 +395,11 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const exportSave = async () => {
     const blob = new Blob([JSON.stringify(backupData(state), null, 1)], { type: 'application/json' })
     // the Android app has no downloads: Android's "save as" screen (lib/nativeFiles.js)
-    const native = await saveNative(blob, `tolubi-sicherung-${todayStr()}.json`, 'application/json').catch(() => null)
-    if (native) { if (native === 'saved') showToast('Sicherung gespeichert'); return }
+    const native = await saveNative(blob, tr(`tolubi-sicherung-${todayStr()}.json`, `tolubi-backup-${todayStr()}.json`), 'application/json').catch(() => null)
+    if (native) { if (native === 'saved') showToast(tr('Sicherung gespeichert', 'Backup saved')); return }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `tolubi-sicherung-${todayStr()}.json`
+    a.download = tr(`tolubi-sicherung-${todayStr()}.json`, `tolubi-backup-${todayStr()}.json`)
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -401,12 +407,13 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     if (!file) return
     file.text().then(txt => {
       let data
-      try { data = JSON.parse(txt) } catch { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
-      if (!data?.profiles) { showToast('Die Datei ist keine Tolubi-Sicherung'); return }
+      try { data = JSON.parse(txt) } catch { showToast(tr('Die Datei ist keine Tolubi-Sicherung', 'This file is not a Tolubi backup')); return }
+      if (!data?.profiles) { showToast(tr('Die Datei ist keine Tolubi-Sicherung', 'This file is not a Tolubi backup')); return }
       setConfirm({
-        title: 'Sicherung laden?',
-        text: 'Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt. Die Eltern-PIN dieses Geräts bleibt.',
-        yesLabel: 'Laden',
+        title: tr('Sicherung laden?', 'Load backup?'),
+        text: tr('Der jetzige Spielstand aller Kinder wird durch die Sicherung ersetzt. Die Eltern-PIN dieses Geräts bleibt.',
+          'The backup replaces the current progress of all children. This device’s parent PIN stays.'),
+        yesLabel: tr('Laden', 'Load'),
         onYes: () => { dispatch({ type: 'IMPORT_SAVE', payload: data }); onClose() },
       })
     })
@@ -423,12 +430,12 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
       p, stars, mastered, struggling,
       today: minutes(p.playLog?.[todayStr()]?.ms), gamesToday: p.playLog?.[todayStr()]?.games ?? 0,
       week: minutes(weekMs(p)),
-      last: last ? `${localDate(last) === todayStr() ? 'heute' : last.toLocaleDateString('de-DE')}, ${moduleTitle(p.lastPlayed.moduleId)}` : 'noch nicht gespielt',
+      last: last ? `${localDate(last) === todayStr() ? tr('heute', 'today') : last.toLocaleDateString(tr('de-DE', 'en-US'))}, ${moduleTitle(p.lastPlayed.moduleId)}` : tr('noch nicht gespielt', 'not yet'),
       streak: liveStreak(p.streak),
     }
   }), [state.profiles]) // eslint-disable-line react-hooks/exhaustive-deps
   const o = overview.find(x => x.p.id === view?.id)
-  const noChild = <Card title="Noch kein Kind" hint="Ein Kind legst du auf dem Startbildschirm an." />
+  const noChild = <Card title={tr('Noch kein Kind', 'No child yet')} hint={tr('Ein Kind legst du auf dem Startbildschirm an.', 'You can add a child on the start screen.')} />
 
   const limit = state.settings?.dailyLimitMin ?? 0
   const playedCount = MODULES.filter(m => mastery(progress[m.id]) > 0).length
@@ -442,24 +449,25 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
         {!view || !o ? noChild : (
           <>
             <ChildPicker overview={overview} viewId={view.id} onPick={setViewId} />
-            <section className="px-panel pa-card" aria-label={`So geht es ${o.p.name}`}>
+            <section className="px-panel pa-card" aria-label={tr(`So geht es ${o.p.name}`, `How ${o.p.name} is doing`)}>
               <div style={{ display:'flex', alignItems:'center', gap:12 }}>
                 <ChildLumi profile={o.p} size={56} />
                 <div style={{ flex:1, minWidth:0 }}>
                   <h3 style={{ ...H3, fontSize:21, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', display:'block' }}>
-                    {o.p.name}{o.p.age ? `, ${o.p.age} Jahre` : ''}
+                    {o.p.name}{o.p.age ? tr(`, ${o.p.age} Jahre`, `, age ${o.p.age}`) : ''}
                   </h3>
-                  <div style={SMALL}>Zuletzt: {o.last}</div>
+                  <div style={SMALL}>{tr('Zuletzt:', 'Last played:')} {o.last}</div>
                 </div>
               </div>
               <div className="pa-stats">
-                <Stat value={`${o.today} Min.`} label="heute" />
-                <Stat value={`${o.week} Min.`} label="letzte 7 Tage" />
-                <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? 'Tag' : 'Tage'}` : '–'} label={o.streak ? 'in Folge' : 'keine Serie'} />
+                <Stat value={tr(`${o.today} Min.`, `${o.today} min`)} label={tr('heute', 'today')} />
+                <Stat value={tr(`${o.week} Min.`, `${o.week} min`)} label={tr('letzte 7 Tage', 'last 7 days')} />
+                <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? tr('Tag', 'day') : tr('Tage', 'days')}` : '–'}
+                  label={o.streak ? tr('in Folge', 'in a row') : tr('keine Serie', 'no streak')} />
               </div>
               {o.struggling.length > 0 && (
                 <div className="pa-note">
-                  Fällt gerade schwer: <strong>{o.struggling.join(', ')}</strong>. Gemeinsam spielen hilft.
+                  {tr('Fällt gerade schwer:', 'Hard right now:')} <strong>{o.struggling.join(', ')}</strong>{tr('. Gemeinsam spielen hilft.', '. Playing together helps.')}
                 </div>
               )}
             </section>
@@ -469,22 +477,22 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
       </div>
       <div>
         {view && (
-          <Group title={`Für ${name}`}>
-            <Row page="report" icon="🏆" label="Lernstand" value={`${playedCount} von ${MODULES.length} gespielt`} onOpen={open} />
-            <Row page="games" icon="🎮" label="Spiele auswählen" value={hiddenCount ? `${hiddenCount} ausgeblendet` : 'alle an'} onOpen={open} />
-            <Row page="profile" icon="✏️" label="Name und Alter" onOpen={open} />
+          <Group title={tr(`Für ${name}`, `For ${name}`)}>
+            <Row page="report" icon="🏆" label={tr('Lernstand', 'Progress')} value={tr(`${playedCount} von ${MODULES.length} gespielt`, `${playedCount} of ${MODULES.length} played`)} onOpen={open} />
+            <Row page="games" icon="🎮" label={tr('Spiele auswählen', 'Choose games')} value={hiddenCount ? tr(`${hiddenCount} ausgeblendet`, `${hiddenCount} hidden`) : tr('alle an', 'all on')} onOpen={open} />
+            <Row page="profile" icon="✏️" label={tr('Name und Alter', 'Name and age')} onOpen={open} />
           </Group>
         )}
-        <Group title="Für alle Kinder">
-          <Row page="time" icon="⏱️" label="Spielzeit am Tag" value={limit ? `${limit} Min.` : 'ohne Grenze'} onOpen={open} />
-          <Row page="sound" icon="🔊" label="Musik und Stimme" value={music.enabled ? '' : 'Musik aus'} onOpen={open} />
-          {paywallOn() && full && <Row page="full" icon="⭐" label="Vollversion" value="aktiv" onOpen={open} />}
+        <Group title={tr('Für alle Kinder', 'For all children')}>
+          <Row page="time" icon="⏱️" label={tr('Spielzeit am Tag', 'Daily playtime')} value={limit ? tr(`${limit} Min.`, `${limit} min`) : tr('ohne Grenze', 'no limit')} onOpen={open} />
+          <Row page="sound" icon="🔊" label={tr('Musik und Stimme', 'Music and voice')} value={music.enabled ? '' : tr('Musik aus', 'music off')} onOpen={open} />
+          {paywallOn() && full && <Row page="full" icon="⭐" label={tr('Vollversion', 'Full version')} value={tr('aktiv', 'active')} onOpen={open} />}
         </Group>
-        <Group title="Gerät und Hilfe">
-          <Row page="pin" icon="🔑" label="Eltern-PIN" value={pinIsDefault ? 'nicht festgelegt' : 'festgelegt'} onOpen={open} />
-          <Row page="data" icon="💾" label="Sicherung und Daten" onOpen={open} />
-          <Row page="why" icon="💡" label="So lernt dein Kind mit Tolubi" onOpen={open} />
-          <Row page="legal" icon="⚖️" label="Rechtliches" onOpen={open} />
+        <Group title={tr('Gerät und Hilfe', 'Device and help')}>
+          <Row page="pin" icon="🔑" label={tr('Eltern-PIN', 'Parent PIN')} value={pinIsDefault ? tr('nicht festgelegt', 'not set') : tr('festgelegt', 'set')} onOpen={open} />
+          <Row page="data" icon="💾" label={tr('Sicherung und Daten', 'Backup and data')} onOpen={open} />
+          <Row page="why" icon="💡" label={tr('So lernt dein Kind mit Tolubi', 'How your child learns')} onOpen={open} />
+          <Row page="legal" icon="⚖️" label={tr('Rechtliches', 'Legal')} onOpen={open} />
         </Group>
       </div>
     </div>
@@ -502,24 +510,25 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     <>
       <Card>
         <EditProfile key={view.id} profile={view} onCancel={back}
-          onSave={data => { dispatch({ type: 'UPDATE_PROFILE', payload: { id: view.id, ...data } }); showToast('Gespeichert'); back() }} />
+          onSave={data => { dispatch({ type: 'UPDATE_PROFILE', payload: { id: view.id, ...data } }); showToast(tr('Gespeichert', 'Saved')); back() }} />
       </Card>
       {/* Full reset — scoped to one child. RESET_ALL used to be
           dispatched here, which wipes every profile in the whole family. */}
-      <div className="pa-danger-zone" role="group" aria-label={`${name} zurücksetzen oder löschen`}>
+      <div className="pa-danger-zone" role="group" aria-label={tr(`${name} zurücksetzen oder löschen`, `Reset or delete ${name}’s profile`)}>
         <div className="pa-danger-row">
           <div style={{ flex:'1 1 200px' }}>
-            <div style={{ ...INK, fontWeight:800 }}>{name} zurücksetzen</div>
-            <div style={SMALL}>Fängt bei null an: Spielstände, Sterne, Sticker und Bilder von {name} sind weg. Andere Kinder bleiben.</div>
+            <div style={{ ...INK, fontWeight:800 }}>{tr(`${name} zurücksetzen`, `Reset ${name}’s profile`)}</div>
+            <div style={SMALL}>{tr(`Fängt bei null an: Spielstände, Sterne, Sticker und Bilder von ${name} sind weg. Andere Kinder bleiben.`,
+              `Starts from zero: ${name}’s progress, stars, stickers, and pictures will be gone. Other children are not affected.`)}</div>
           </div>
-          <button className="px-btn px-btn--red px-btn--sm" onClick={resetProfile}>{name} zurücksetzen</button>
+          <button className="px-btn px-btn--red px-btn--sm" onClick={resetProfile}>{tr(`${name} zurücksetzen`, `Reset ${name}’s profile`)}</button>
         </div>
         <div className="pa-danger-row">
           <div style={{ flex:'1 1 200px' }}>
-            <div style={{ ...INK, fontWeight:800 }}>{name} löschen</div>
-            <div style={SMALL}>Das Profil verschwindet ganz, mit allen Bildern im Mal-Atelier.</div>
+            <div style={{ ...INK, fontWeight:800 }}>{tr(`${name} löschen`, `Delete ${name}’s profile`)}</div>
+            <div style={SMALL}>{tr('Das Profil verschwindet ganz, mit allen Bildern im Mal-Atelier.', 'The whole profile will be gone, with all pictures in Art Studio.')}</div>
           </div>
-          <button className="px-btn px-btn--red px-btn--sm" onClick={() => deleteProfile(view)}>🗑️ {name} löschen</button>
+          <button className="px-btn px-btn--red px-btn--sm" onClick={() => deleteProfile(view)}>🗑️ {tr(`${name} löschen`, `Delete ${name}’s profile`)}</button>
         </div>
       </div>
     </>
@@ -529,9 +538,10 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const gamesPage = () => !view ? noChild : (
     <>
       <p className="pa-intro">
-        Ausgeschaltete Spiele sieht {name} nicht, die Sterne bleiben erhalten. Tippe auf den Namen eines Spiels, um das Startlevel zu ändern.
+        {tr(`Ausgeschaltete Spiele sieht ${name} nicht, die Sterne bleiben erhalten. Tippe auf den Namen eines Spiels, um das Startlevel zu ändern.`,
+          `${name} does not see games that are switched off. Their stars are kept. Tap the name of a game to change its start level.`)}
       </p>
-      <p className="pa-intro" aria-live="polite"><strong>{shownCount} von {MODULES.length} Spielen an</strong></p>
+      <p className="pa-intro" aria-live="polite"><strong>{tr(`${shownCount} von ${MODULES.length} Spielen an`, `${shownCount} of ${MODULES.length} games on`)}</strong></p>
       <div className="pa-list">
         {/* in the worlds and the order of the child's home screen */}
         {WORLDS.map(w => {
@@ -542,7 +552,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
               summary={<>
                 <span className="pa-item-icon" aria-hidden="true">{w.emoji}</span>
                 <span className="pa-item-label">{w.label}</span>
-                <span className="pa-item-value">{on} von {mods.length} an</span>
+                <span className="pa-item-value">{tr(`${on} von ${mods.length} an`, `${on} of ${mods.length} on`)}</span>
               </>}>
               <ul className="pa-games">
                 {mods.map(({ id, title }) => {
@@ -558,34 +568,36 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
                   return (
                     <li key={id} className="pa-game" data-shown={shown}>
                       <Fold className="pa-game-more"
-                        summaryProps={{ 'data-game-details': id, 'aria-label': `${title}: ${hasLevels(id) ? 'Level und ' : ''}Zurücksetzen` }}
+                        summaryProps={{ 'data-game-details': id, 'aria-label': tr(`${title}: ${hasLevels(id) ? 'Level und ' : ''}Zurücksetzen`,
+                          `${title}: ${hasLevels(id) ? 'level and reset' : 'reset'}`) }}
                         summary={
                           <span style={{ flex:1, minWidth:0 }}>
                             <span className="pa-game-title">{title}{prog?.completed && hasLevels(id) ? ' 🏆' : ''}</span>
                             <span className="pa-game-sub">
-                              {needsFull ? 'Mit der Vollversion' : hasLevels(id) ? `Level ${curLv} von ${maxLv} · ${stars} ⭐` : 'ohne Level'}
+                              {needsFull ? tr('Mit der Vollversion', 'With the full version')
+                                : hasLevels(id) ? tr(`Level ${curLv} von ${maxLv} · ${stars} ⭐`, `Level ${curLv} of ${maxLv} · ${stars} ⭐`) : tr('ohne Level', 'no levels')}
                             </span>
                           </span>
                         }>
                         {hasLevels(id) && (
                           <label className="pa-level">
-                            <span style={INK}>Startet bei Level</span>
+                            <span style={INK}>{tr('Startet bei Level', 'Starts at level')}</span>
                             {/* numbers only: "Level 1" options squeezed the game's name */}
-                            <select value={curLv} aria-label={`${title}: Start-Level`}
+                            <select value={curLv} aria-label={tr(`${title}: Start-Level`, `${title}: start level`)}
                               onChange={e => setModuleLevel(id, parseInt(e.target.value, 10))} style={{ ...INPUT, width:76 }}>
                               {Array.from({length: maxLv}, (_,i) => i+1).map(l => (
                                 <option key={l} value={l}>{l}</option>
                               ))}
                             </select>
-                            <span style={{ ...SMALL, flexBasis:'100%' }}>Sterne bleiben dabei erhalten.</span>
+                            <span style={{ ...SMALL, flexBasis:'100%' }}>{tr('Sterne bleiben dabei erhalten.', 'Stars are kept.')}</span>
                           </label>
                         )}
-                        <button className="px-btn px-btn--parch px-btn--sm" onClick={() => resetModule(id)} aria-label={`${title} zurücksetzen`}>
-                          🔄 Spiel zurücksetzen
+                        <button className="px-btn px-btn--parch px-btn--sm" onClick={() => resetModule(id)} aria-label={tr(`${title} zurücksetzen`, `Reset ${title}`)}>
+                          🔄 {tr('Spiel zurücksetzen', 'Reset game')}
                         </button>
                       </Fold>
-                      <Toggle on={shown} aria-label={`${title} anzeigen`}
-                        disabled={last} title={last ? (lastFree ? 'Ein freies Spiel bleibt immer an' : 'Ein Spiel bleibt immer an') : undefined}
+                      <Toggle on={shown} aria-label={tr(`${title} anzeigen`, `Show ${title}`)}
+                        disabled={last} title={last ? (lastFree ? tr('Ein freies Spiel bleibt immer an', 'One free game always stays on') : tr('Ein Spiel bleibt immer an', 'One game always stays on')) : undefined}
                         onClick={() => setGameShown(id, !shown)} />
                     </li>
                   )
@@ -602,16 +614,17 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   // ── For every child on this device ──────────────────────────────────────
   const timePage = () => (
     <>
-      <p className="pa-intro">Wie lange darf jedes Kind am Tag spielen?</p>
-      <div role="radiogroup" aria-label="Spielzeit am Tag" className="pa-chips">
+      <p className="pa-intro">{tr('Wie lange darf jedes Kind am Tag spielen?', 'How long may each child play per day?')}</p>
+      <div role="radiogroup" aria-label={tr('Spielzeit am Tag', 'Daily playtime')} className="pa-chips">
         {[0, 15, 20, 30, 45, 60, 90].map(m => (
           <button key={m} role="radio" aria-checked={limit === m} className="pa-chip"
             onClick={() => dispatch({ type: 'SET_SETTING', payload: { dailyLimitMin: m } })}>
-            {m ? `${m} Min.` : 'ohne Grenze'}
+            {m ? tr(`${m} Min.`, `${m} min`) : tr('ohne Grenze', 'no limit')}
           </button>
         ))}
       </div>
-      <p className="pa-intro">Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.</p>
+      <p className="pa-intro">{tr('Ist die Zeit um, sagt Tolubi „Für heute ist Schluss“. Eine laufende Runde wird nicht unterbrochen.',
+        'When the time is up, Tolubi says, “Playtime is over for today.” A round that has started is not interrupted.')}</p>
     </>
   )
 
@@ -619,23 +632,21 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     <>
       <Card>
         <div className="pa-row">
-          <span className="pa-row-label">Musik</span>
-          <Toggle on={music.enabled} aria-label="Musik" onClick={() => music.setEnabled(!music.enabled)} />
+          <span className="pa-row-label">{tr('Musik', 'Music')}</span>
+          <Toggle on={music.enabled} aria-label={tr('Musik', 'Music')} onClick={() => music.setEnabled(!music.enabled)} />
         </div>
-        <input type="range" min={0} max={0.5} step={0.01} value={music.volume} aria-label="Lautstärke der Musik"
+        <input type="range" min={0} max={0.5} step={0.01} value={music.volume} aria-label={tr('Lautstärke der Musik', 'Music volume')}
           onChange={e => music.setVolume(parseFloat(e.target.value))} className="pa-range" />
-        <div className="pa-row" style={{ marginTop:10 }}><span className="pa-row-label">Tolubis Stimme</span></div>
-        <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label="Lautstärke von Tolubis Stimme"
+        <div className="pa-row" style={{ marginTop:10 }}><span className="pa-row-label">{tr('Tolubis Stimme', 'Tolubi’s voice')}</span></div>
+        <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label={tr('Lautstärke von Tolubis Stimme', 'Volume of Tolubi’s voice')}
           onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} className="pa-range" />
       </Card>
-      {ENGLISH_ENABLED && (
-        <Card id="pa-lang" icon="🔤" title="Sprache">
-          <select value={state.language} aria-label="Sprache" style={INPUT} onChange={e => dispatch({ type: 'SET_LANGUAGE', payload: e.target.value })}>
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-        </Card>
-      )}
+      <Card id="pa-lang" title={tr('Sprache', 'Language')} hint={tr('Tolubi startet dann neu. Alle Sterne bleiben.', 'Tolubi then starts again. All stars are kept.')}>
+        <select value={LANG} aria-label={tr('Sprache', 'Language')} style={INPUT} onChange={e => switchLanguage(e.target.value)}>
+          <option value="de">Deutsch</option>{/* i18n-ok: each language by its own name */}
+          <option value="en">English</option>
+        </select>
+      </Card>
     </>
   )
 
@@ -644,21 +655,24 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     <>
       <FullVersionPanel onToast={showToast} onConfirm={setConfirm} />
       <p className="pa-intro">
-        Einen Kauf widerrufen: <a href={legalHref('widerruf.html')} style={{ color:'var(--px-ink)', fontWeight:800 }}>Vertrag widerrufen</a>.
-        Alle Rechtstexte stehen unter <button className="pa-link" onClick={() => open('legal')}>Rechtliches</button>.
+        {tr('Einen Kauf widerrufen:', 'To withdraw from a purchase on our website:')} <a href={legalHref('widerruf.html')} style={{ color:'var(--px-ink)', fontWeight:800 }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>.
+        {' '}{tr('Alle Rechtstexte stehen unter', 'You will find all legal texts under')} <button className="pa-link" onClick={() => open('legal')}>{tr('Rechtliches', 'Legal')}</button>.
       </p>
     </>
   )
 
   // ── The device ──────────────────────────────────────────────────────────
   const pinPage = () => (
-    <Card id="pa-pin" title={`Eltern-PIN ${pinIsDefault ? 'festlegen' : 'ändern'}`}
-      hint={pinIsDefault ? 'Noch keine eigene PIN: der Elternbereich fragt eine Rechenaufgabe. Mit einer PIN kommen nur Erwachsene hinein.' : 'Die PIN schützt den Elternbereich.'}>
+    <Card id="pa-pin" title={tr(`Eltern-PIN ${pinIsDefault ? 'festlegen' : 'ändern'}`, pinIsDefault ? 'Set a parent PIN' : 'Change the parent PIN')}
+      hint={pinIsDefault
+        ? tr('Noch keine eigene PIN: der Elternbereich fragt eine Rechenaufgabe. Mit einer PIN kommen nur Erwachsene hinein.',
+          'No PIN of your own yet: the parent area asks a math question. With a PIN, only adults get in.')
+        : tr('Die PIN schützt den Elternbereich.', 'The PIN protects the parent area.')}>
       <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
         {[
-          ...(pinIsDefault ? [] : [{ label:'Aktuelle PIN', value:pinCurrent, setter:setPinCurrent }]),
-          { label:'Neue PIN (4 Ziffern)', value:pinNew, setter:setPinNew },
-          { label:'Neue PIN wiederholen', value:pinRepeat, setter:setPinRepeat },
+          ...(pinIsDefault ? [] : [{ label:tr('Aktuelle PIN', 'Current PIN'), value:pinCurrent, setter:setPinCurrent }]),
+          { label:tr('Neue PIN (4 Ziffern)', 'New PIN (4 digits)'), value:pinNew, setter:setPinNew },
+          { label:tr('Neue PIN wiederholen', 'Repeat new PIN'), value:pinRepeat, setter:setPinRepeat },
         ].map(({ label, value, setter }) => (
           <label key={label} style={{ display:'flex', flexDirection:'column', gap:4 }}>
             <span style={SMALL}>{label}</span>
@@ -669,7 +683,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
         ))}
         {pinError && <div role="alert" style={{ ...SMALL, color:'#a02c1f' }}>⚠️ {pinError}</div>}
         <button className="px-btn px-btn--green px-btn--md" onClick={handlePinChange}>
-          PIN speichern
+          {tr('PIN speichern', 'Save PIN')}
         </button>
       </div>
     </Card>
@@ -678,43 +692,47 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   // backup, error log, and at the very end deleting everything
   const dataPage = () => (
     <>
-      <Card id="pa-backup" title="Sicherung"
-        hint="Der Fortschritt liegt nur auf diesem Gerät. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät.">
+      <Card id="pa-backup" title={tr('Sicherung', 'Backup')}
+        hint={tr('Der Fortschritt liegt nur auf diesem Gerät. Eine Sicherung bewahrt ihn auf, etwa für ein neues Gerät.',
+          'The progress is saved only on this device. A backup keeps it safe, for example for a new device.')}>
         <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
-          <button className="px-btn px-btn--parch px-btn--md" onClick={exportSave}>Sicherung herunterladen</button>
-          <button className="px-btn px-btn--parch px-btn--md" onClick={() => fileRef.current?.click()}>Sicherung laden</button>
+          <button className="px-btn px-btn--parch px-btn--md" onClick={exportSave}>{tr('Sicherung herunterladen', 'Download backup')}</button>
+          <button className="px-btn px-btn--parch px-btn--md" onClick={() => fileRef.current?.click()}>{tr('Sicherung laden', 'Load backup')}</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
             onChange={e => { importSave(e.target.files?.[0]); e.target.value = '' }} />
         </div>
-        <p style={{ ...SMALL, margin:'10px 0 0' }}>Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.</p>
+        <p style={{ ...SMALL, margin:'10px 0 0' }}>{tr(
+          `Sie enthält die Kinder und ihre Spielstände, nicht die Bilder im Mal-Atelier${paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}.`,
+          `It contains the children and their progress, but not ${paywallOn() ? 'the pictures in Art Studio, the parent PIN, or the code for the full version' : 'the pictures in Art Studio or the parent PIN'}.`)}</p>
       </Card>
 
       {/* collected by ErrorBoundary.jsx whenever a game crashes */}
       <div className="pa-list" style={{ marginBottom:14 }}>
         <Fold className="pa-world" data-error-log
           summary={<>
-            <span className="pa-item-label">Fehler-Log</span>
-            <span className="pa-item-value">{errorLog.length ? `${errorLog.length} ${errorLog.length === 1 ? 'Eintrag' : 'Einträge'}` : 'leer'}</span>
+            <span className="pa-item-label">{tr('Fehler-Log', 'Error log')}</span>
+            <span className="pa-item-value">{errorLog.length ? `${errorLog.length} ${errorLog.length === 1 ? tr('Eintrag', 'entry') : tr('Einträge', 'entries')}` : tr('leer', 'empty')}</span>
           </>}>
-          <p style={{ ...SMALL, margin:'0 0 10px' }}>Stürzt ein Spiel ab, steht es hier. Hilfreich, wenn du uns einen Fehler meldest.</p>
+          <p style={{ ...SMALL, margin:'0 0 10px' }}>{tr('Stürzt ein Spiel ab, steht es hier. Hilfreich, wenn du uns einen Fehler meldest.',
+            'If a game crashes, it is listed here. That helps when you report a problem to us.')}</p>
           {errorLog.length === 0 ? (
-            <div style={SMALL}>Keine Fehler aufgezeichnet.</div>
+            <div style={SMALL}>{tr('Keine Fehler aufgezeichnet.', 'No errors recorded.')}</div>
           ) : (
             <>
               <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:280, overflowY:'auto' }}>
                 {errorLog.map((e, i) => (
                   <div key={i} style={{ border:'2px solid var(--px-parch-dark)', borderRadius:8, padding:'8px 10px', background:'var(--px-parch-light)' }}>
                     <div style={{ display:'flex', justifyContent:'space-between', gap:8, fontFamily:'var(--font-heading)', fontSize:14, color:'var(--px-ink)', fontWeight:700 }}>
-                      <span>{e.module === 'app' ? 'Außerhalb eines Spiels' : moduleTitle(e.module) ?? 'Unbekannt'}</span>
-                      <span style={{ ...SMALL, fontSize:13 }}>{e.ts ? new Date(e.ts).toLocaleString('de-DE') : ''}</span>
+                      <span>{e.module === 'app' ? tr('Außerhalb eines Spiels', 'Outside a game') : moduleTitle(e.module) ?? tr('Unbekannt', 'Unknown')}</span>
+                      <span style={{ ...SMALL, fontSize:13 }}>{e.ts ? new Date(e.ts).toLocaleString(tr('de-DE', 'en-US')) : ''}</span>
                     </div>
-                    <div style={{ ...SMALL, fontSize:14, wordBreak:'break-word' }}>{e.message || 'Unbekannter Fehler'}</div>
+                    <div style={{ ...SMALL, fontSize:14, wordBreak:'break-word' }}>{e.message || tr('Unbekannter Fehler', 'Unknown error')}</div>
                   </div>
                 ))}
               </div>
               <button className="px-btn px-btn--parch px-btn--sm" style={{ marginTop:10 }}
-                onClick={() => { removeStore('lumilearn_errors'); setErrorLog([]); showToast('Fehler-Log geleert') }}>
-                🗑️ Log leeren
+                onClick={() => { removeStore('lumilearn_errors'); setErrorLog([]); showToast(tr('Fehler-Log geleert', 'Error log cleared')) }}>
+                🗑️ {tr('Log leeren', 'Clear log')}
               </button>
             </>
           )}
@@ -722,9 +740,10 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
       </div>
 
       {/* Everything on this device: set apart, at the very end */}
-      <Card id="pa-wipe" danger title="Alle Daten auf diesem Gerät löschen"
-        hint="Alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.">
-        <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>Alle Daten löschen</button>
+      <Card id="pa-wipe" danger title={tr('Alle Daten auf diesem Gerät löschen', 'Delete all data on this device')}
+        hint={tr('Alle Kinder mit ihren Spielständen, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen und die Eltern-PIN. Danach startet Tolubi wie beim ersten Mal.',
+          'All children with their progress, all pictures in Art Studio including the coloring pages made from photos, the settings, and the parent PIN. Tolubi then starts like the very first time.')}>
+        <button className="px-btn px-btn--red px-btn--md" onClick={wipeAll}>{tr('Alle Daten löschen', 'Delete all data')}</button>
       </Card>
     </>
   )
@@ -732,20 +751,24 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   // plain pages next to the app (no other server)
   const legalPage = () => (
     <>
-      <nav aria-label="Rechtliches" className="pa-list" style={{ marginBottom:14 }}>
+      <nav aria-label={tr('Rechtliches', 'Legal')} className="pa-list" style={{ marginBottom:14 }}>
         {LEGAL.map(([file, label]) => (
           <a key={file} href={legalHref(file)} onClick={openLegal} className="pa-item">{label}</a>
         ))}
       </nav>
       <Card>
+        {/* (the English app sells nothing on the web, components/FullVersionPanel.jsx) */}
         <div style={{ ...SMALL, marginBottom:10 }}>
           {paywallOn()
-            ? 'Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'
-            : 'Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.'}
+            ? tr('Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.',
+              'Tolubi saves everything on this device only: no account, no ads, no tracking. Only a code for the full version is checked with our license server, when you enter it and then about once a month.')
+            : tr('Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.',
+              'Tolubi saves everything on this device only and sends nothing to other servers: no account, no ads, no tracking.')}
         </div>
         {paywallOn() && (
           <div style={{ ...SMALL, marginBottom:10 }}>
-            Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.
+            {tr('Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.',
+              'If you bought a code on our website, the terms and customer information apply. They also explain your right of withdrawal. Under “Withdraw from contract” you can withdraw from that purchase online. The form there sends your name, the details of the contract, and your email address to our server. For a purchase in the Android app, Google Play handles refunds.')}
           </div>
         )}
       </Card>
@@ -757,20 +780,20 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     report: reportPage, games: gamesPage, profile: profilePage, time: timePage, sound: soundPage,
     full: fullPage, pin: pinPage, data: dataPage, why: () => <LearningWhy />, legal: legalPage,
   }[current?.id]?.() ?? home
-  const title = current ? current.title(name) : 'Elternbereich'
+  const title = current ? current.title(name) : tr('Elternbereich', 'Parent area')
 
   return (
     <>
       <motion.div ref={dialogRef} initial={{scale:0.97,y:16}} animate={{scale:1,y:0}}
-        role="dialog" aria-modal="true" aria-label="Elternbereich" className="pa-shell">
+        role="dialog" aria-modal="true" aria-label={tr('Elternbereich', 'Parent area')} className="pa-shell">
 
         {/* the title of the page, back to the overview, close */}
         <div className="pa-head">
           {current && (
-            <button className="pa-head-btn" onClick={back} aria-label="Zurück zur Übersicht"><span className="pa-back" aria-hidden="true">›</span></button>
+            <button className="pa-head-btn" onClick={back} aria-label={tr('Zurück zur Übersicht', 'Back to the overview')}><span className="pa-back" aria-hidden="true">›</span></button>
           )}
           <h2 ref={titleRef} tabIndex={-1} data-autofocus className="pa-title">{title}</h2>
-          <button className="pa-head-btn" onClick={onClose} aria-label="Elternbereich schließen">
+          <button className="pa-head-btn" onClick={onClose} aria-label={tr('Elternbereich schließen', 'Close the parent area')}>
             <PxIcon name="close" size={20} color="var(--px-ink)" />
           </button>
         </div>
@@ -779,9 +802,10 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
         <div ref={bodyRef} className="pa-body" data-parent-scroll data-area={current?.id ?? 'home'} style={{ overflow:'auto' }}>
           {state._saveFailed && (
             <div role="alert" className="px-panel pa-card" style={{ background:'#ffe3c2' }}>
-              <h3 style={H3}>⚠️ Speichern klappt nicht</h3>
-              <p style={{ ...SMALL, margin:'4px 0 10px' }}>Tolubi kann gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte eine Sicherung herunterladen.</p>
-              <button className="px-btn px-btn--gold px-btn--sm" onClick={exportSave}>Sicherung herunterladen</button>
+              <h3 style={H3}>⚠️ {tr('Speichern klappt nicht', 'Saving is not working')}</h3>
+              <p style={{ ...SMALL, margin:'4px 0 10px' }}>{tr('Tolubi kann gerade nichts speichern (Speicher voll oder gesperrt). Nach dem Schließen wäre der Fortschritt weg. Bitte eine Sicherung herunterladen.',
+                'Tolubi can’t save anything right now (storage full or blocked). When you close the app, the progress would be gone. Please download a backup.')}</p>
+              <button className="px-btn px-btn--gold px-btn--sm" onClick={exportSave}>{tr('Sicherung herunterladen', 'Download backup')}</button>
             </div>
           )}
           {content}
@@ -791,7 +815,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
       {confirm && (
         <ConfirmDialog danger
           title={confirm.title} text={confirm.text}
-          noLabel="Abbrechen" yesLabel={confirm.yesLabel}
+          noLabel={tr('Abbrechen', 'Cancel')} yesLabel={confirm.yesLabel}
           onNo={() => setConfirm(null)}
           onYes={() => { const c = confirm; setConfirm(null); c.onYes() }}
         />
@@ -833,7 +857,7 @@ export default function ParentScreen({ onClose, focus = null }) {
       // element (its ref would stay with the gate's focus trap)
       <div key="gate" className="px-backdrop" onClick={onClose}>
         <motion.div ref={gateRef} initial={{scale:0.85,y:20}} animate={{scale:1,y:0}}
-          role="dialog" aria-modal="true" aria-label="Elternbereich öffnen"
+          role="dialog" aria-modal="true" aria-label={tr('Elternbereich öffnen', 'Open the parent area')}
           onClick={e => e.stopPropagation()}
           className="px-panel"
           style={{ padding: sideways ? '12px 18px' : '22px 18px', maxWidth: sideways ? 600 : 360, width:'100%', maxHeight:'94dvh', overflowY:'auto' }}>

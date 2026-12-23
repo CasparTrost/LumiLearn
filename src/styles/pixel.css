@@ -194,6 +194,11 @@
 @media (min-width: 521px) {
   .hud-only-sm { display: none; }
 }
+/* at 320 px the game's picture pushed the help button off the bar: the name
+   of the game was on the tile just tapped, the help is needed */
+@media (max-width: 350px) {
+  .hud-hide-xs { display: none !important; }
+}
 
 /* Hints about keys are no use on a tablet */
 @media (hover: none), (pointer: coarse) {

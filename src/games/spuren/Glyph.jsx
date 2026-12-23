@@ -3,6 +3,7 @@ import { Art } from '../../components/play/index.js'
 import { bodyOf } from './alive.js'
 import { WORD } from './words.js'
 import { INK } from '../px.js'
+import { tr } from '../../lib/lang.js'
 
 /**
  * Buchstaben-Spuren: how a glyph is drawn once it is traced — on the board,
@@ -91,7 +92,7 @@ const DOTS = [
 /** A digit's picture: a card with that many dots (none on the card of the 0). */
 export function Dots({ n, color, size }) {
   return (
-    <svg viewBox="0 0 44 44" width={size} height={size} role="img" aria-label={`${n} ${n === 1 ? 'Punkt' : 'Punkte'}`}
+    <svg viewBox="0 0 44 44" width={size} height={size} role="img" aria-label={tr(`${n} ${n === 1 ? 'Punkt' : 'Punkte'}`, `${n} ${n === 1 ? 'dot' : 'dots'}`)}
       style={{ display: 'block', flexShrink: 0 }}>
       <rect x={3} y={5} width={38} height={38} rx={8} fill="rgba(42,27,61,0.25)" />
       <rect x={3} y={2} width={38} height={38} rx={8} fill="#FFFDF7" stroke={INK} strokeWidth={2.6} />

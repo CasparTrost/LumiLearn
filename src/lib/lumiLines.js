@@ -1,3 +1,6 @@
+import { EN } from './lang.js'
+import { LINES_EN, FILE_EN } from './en/lines.js'
+
 /**
  * Lumi's recorded sentences: the menus, praise, "geschafft", the journey,
  * the movement break and the help of every game, spoken by the cloned Lumi
@@ -11,7 +14,7 @@
  * Change a text here and the recording no longer fits: make it again.
  * The text is also what the browser voice says if the file can't be played.
  */
-export const LINES = {
+const LINES_DE = {
   // menue
   'menue/hallo': 'Hallo, ich bin Tolubi! Tippe auf den gelben Knopf, dann geht es los.',
   'menue/welches-tier': 'Welches Tier möchtest du sein? Tippe auf ein Bild.',
@@ -1271,6 +1274,9 @@ export const LINES = {
   'gestalt/roboter': 'Schau mal, ich bin jetzt ein Roboter!',
 }
 
+/** The lines of the app's language. The English ones: lib/en/lines.js. */
+export const LINES = EN ? LINES_EN : LINES_DE
+
 /**
  * Sentences written but not recorded yet (the narrator skips them while
  * their file is missing; tests/unit/lumiLines.test.js lets them wait). None now.
@@ -1281,7 +1287,7 @@ export const RECORD_LATER = /(?!)/
 export function line(key) {
   const text = LINES[key]
   if (text === undefined) throw new Error('unknown Lumi line: ' + key)
-  return { src: `audio/lumi/${key}.mp3`, text }
+  return { src: EN ? `audio/lumi/en/${FILE_EN(key)}.mp3` : `audio/lumi/${key}.mp3`, text }
 }
 
 /** The line of a game's tile ("Zahlen entdecken. Zähle Dinge …"). */

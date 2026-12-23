@@ -6,6 +6,7 @@ import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { sfx } from '../sfx.js'
 import { playAnimal } from '../lib/animalSounds.js'
+import { named } from '../lib/en/names.js'
 import { Art, useBursts, useJuice, HintHand } from '../components/play/index.js'
 import { useLater } from './zahlen/stage.jsx'
 import { pxCard } from './px.js'
@@ -61,7 +62,7 @@ import { gasp, lampOn, wakeSound } from './schatten/sound.js'
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const optional = key => (LINES[key] ? line(key) : null)
 const wordOf = e => optional(THINGS[e]?.say) ?? optional(THINGS[e]?.word)
-const nameOf = e => THINGS[e]?.name ?? 'Katze'
+const nameOf = e => THINGS[e]?.name ?? named('Katze')
 // the focus: a bright rim round its black outline (the shape stays the one to read)
 const FOCUS_RIM = 'brightness(0) drop-shadow(0 0 2px #fff6c0) drop-shadow(0 0 2px #fff6c0) drop-shadow(0 0 9px #ffc93c)'
 let seq = 0

@@ -14,6 +14,7 @@
  */
 
 import { asset, BASE } from './lib/assets.js'
+import { tr } from './lib/lang.js'
 
 let seq      = 0      // wird bei jedem Abbruch erhöht; veraltete Schritte steigen aus
 let audioEl  = null
@@ -63,17 +64,17 @@ export function cleanText(text) {
     .replace(/[\u{1F300}-\u{1FFFF}]/gu, '')
     // Rechen- und Maßzeichen in Wörter, bevor der Zeichenfilter sie löscht:
     // aus "20× ihre Körpergröße" wurde sonst "20 ihre Körpergröße"
-    .replace(/\s*[×✕]\s*/g, ' mal ')
-    .replace(/km\/h/g, 'Kilometer pro Stunde')
+    .replace(/\s*[×✕]\s*/g, tr(' mal ', ' times '))
+    .replace(/km\/h/g, tr('Kilometer pro Stunde', 'kilometers per hour'))
     .replace(/(\d)\s*\+\s*(\d)/g, '$1 plus $2')
     .replace(/(\d)\s*[−]\s*(\d)/g, '$1 minus $2')
-    .replace(/(\d)\s*=\s*/g, '$1 ist ')
-    .replace(/(\d)\s*%/g, '$1 Prozent')
+    .replace(/(\d)\s*=\s*/g, tr('$1 ist ', '$1 is '))
+    .replace(/(\d)\s*%/g, tr('$1 Prozent', '$1 percent'))
     // Ein Gedankenstrich ist eine Atempause. Er wurde vorher ersatzlos
     // gelöscht, und die Stimme las "Hilfe holen das ist eine gute Idee" in
     // einem Zug durch.
     .replace(/\s*[—–]\s*/g, ', ')
-    .replace(/[^\w\säöüÄÖÜß.,!?-]/g, '')
+    .replace(/[^\w\säöüÄÖÜß.,!?'’-]/g, '')
     // Wörter in Großbuchstaben buchstabieren deutsche Stimmen gern — aus der
     // Silbe "KRO" wird "K-R-O". In den Spielen stehen Silben und Wörter oft
     // groß da; gesprochen werden sollen sie als Wort. Ein einzelner
@@ -152,7 +153,7 @@ export function stopNarration() {
  * verstummt. Der Zurück-Knopf ruft weiter stopNarration() und stoppt sofort.
  */
 export function leaveGame() {
-  if (running && lastKey && lastKey.includes('audio/lumi/rueckmeldung/')) return
+  if (running && lastKey && /audio\/lumi\/(en\/)?rueckmeldung\//.test(lastKey)) return
   stopNarration()
 }
 
@@ -311,7 +312,7 @@ export function narrate(parts, { onEnd, skipIfSame = false, priority = 'normal' 
     u.rate  = rate
     u.volume = voiceVolume
     u.pitch = p.pitch ?? 1.05
-    u.lang  = p.lang || (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'de-DE')
+    u.lang  = p.lang || tr('de-DE', 'en-US')
     u.addEventListener('end', hand, { once: true })
     u.addEventListener('error', hand, { once: true })
     window.speechSynthesis.speak(u)

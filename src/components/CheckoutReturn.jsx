@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../AppContext.jsx'
 import { PxIcon } from './PixelUI.jsx'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
+import { tr } from '../lib/lang.js'
 import { checkoutSessionFromUrl, withoutCheckoutParam, completeCheckout, hasCode, CHECKOUT_DONE_TEXT, checkoutFailText } from '../lib/fullVersion.js'
 
 /**
@@ -55,7 +56,7 @@ export default function CheckoutReturn() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!note) return null
-  const title = note.busy ? 'Einen Moment …' : note.ok ? 'Freigeschaltet' : 'Noch nicht freigeschaltet'
+  const title = note.busy ? tr('Einen Moment …', 'One moment…') : note.ok ? tr('Freigeschaltet', 'Unlocked') : tr('Noch nicht freigeschaltet', 'Not unlocked yet')
   return (
     <div className="px-backdrop" style={{ zIndex: 3000 }} onClick={note.busy ? undefined : close}>
       <div ref={ref} className="px-panel" role="alertdialog" aria-modal="true" aria-label={title} aria-busy={!!note.busy}
@@ -68,9 +69,10 @@ export default function CheckoutReturn() {
         )}
         <div style={{ fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--px-ink)' }}>{title}</div>
         <div role="status" style={{ fontFamily: 'var(--font-body)', fontSize: 17, fontWeight: 600, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-          {note.busy ? 'Für die Eltern: Der Einkauf wird geprüft. Das dauert nur ein paar Sekunden.' : note.text}
+          {note.busy ? tr('Für die Eltern: Der Einkauf wird geprüft. Das dauert nur ein paar Sekunden.',
+            'For parents: We are checking the purchase. This only takes a few seconds.') : note.text}
         </div>
-        <button className="px-btn px-btn--green px-btn--md" onClick={close}>{note.busy ? 'Schließen' : 'Alles klar'}</button>
+        <button className="px-btn px-btn--green px-btn--md" onClick={close}>{note.busy ? tr('Schließen', 'Close') : tr('Alles klar', 'Got it')}</button>
       </div>
     </div>
   )

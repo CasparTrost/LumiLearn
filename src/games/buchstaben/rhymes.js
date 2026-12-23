@@ -1,5 +1,7 @@
 import { LINES, line } from '../../lib/lumiLines.js'
 import { slug } from './voice.js'
+import { EN } from '../../lib/lang.js'
+import { GROUPS as GROUPS_EN, SCENES as SCENES_EN, VERSES as VERSES_EN } from '../../lib/en/rhymes.js'
 
 /**
  * What the Reim-Theater plays with: the rhyming words, the little scenes a
@@ -21,7 +23,7 @@ export const wordVoice = w => {
 export const voiced = w => !!wordVoice(w)
 
 // ── The rhyme ──────────────────────────────────────────────────────────────
-const VOWELS = 'aeiouäöüy'
+const VOWELS = 'aeiouäöüy' // i18n-ok: a rule, not a text
 // vowel groups of a word: [start, end) of each run of vowels ("ie", "au", "ei")
 function vowelGroups(w) {
   const low = w.toLowerCase(), out = []
@@ -60,7 +62,7 @@ export function rimeOf(w) {
 // where Lumi says it (the word on the stage, Ja/Nein, odd one out) or where
 // the verse makes it clear. The pan is drawn empty: with an egg in it, it
 // was a "Spiegelei" and stood next to the Spiegel.
-export const RHYME_GROUPS = [
+const GROUPS_DE = [
   { v: 'au', words: [['Maus', '🐭'], ['Haus', '🏠']] },
   { v: 'o',  words: [['Hose', '👖'], ['Rose', '🌹'], ['Dose', '🥫']] },
   { v: 'u',  words: [['Hund', '🐕'], ['Mund', '👄', true]] },
@@ -80,7 +82,12 @@ export const RHYME_GROUPS = [
   { v: 'a',  words: [['Hand', '✋'], ['Strand', '🏖️', true]] },
   { v: 'u',  words: [['Wurm', '🪱'], ['Turm', '🗼']] },
   { v: 'a',  words: [['Wal', '🐋'], ['Schal', '🧣']] },
-].map(g => ({ ...g, words: g.words.map(([w, e, said]) => ({ w, e, said: !!said, rime: rimeOf(w) })) }))
+]
+// English rhymes are written down with each word (lib/en/rhymes.js): "bear"
+// and "chair" rhyme, their spelling does not say so.
+export const RHYME_GROUPS = EN
+  ? GROUPS_EN.map(g => ({ ...g, words: g.words.map(([w, e, rime, said]) => ({ w, e, said: !!said, rime })) }))
+  : GROUPS_DE.map(g => ({ ...g, words: g.words.map(([w, e, said]) => ({ w, e, said: !!said, rime: rimeOf(w) })) }))
 
 /** The groups as far as Lumi can say them: only words with a recording. */
 export const playableGroups = () => RHYME_GROUPS
@@ -139,13 +146,29 @@ const P = {
   handStrand:   { how: 'beside', at: [0.16, 0.3], size: 0.38, act: 'wave' },
   wurmTurm:     { how: 'on',     at: [0, -0.53], size: 0.42, act: 'bounce' },
   schalWal:     { how: 'wear',   at: [-0.12, 0.06], size: 0.5, act: 'wobble' },
+  // the English pairs
+  hatOn:        { how: 'wear',   at: [0, -0.56], size: 0.56, act: 'bounce' },
+  onHead:       { how: 'on',     at: [-0.12, -0.56], size: 0.5, act: 'bounce' },
+  onTop:        { how: 'on',     at: [0, -0.56], size: 0.52, act: 'bounce' },
+  onLow:        { how: 'on',     at: [0, -0.5],  size: 0.62, act: 'bounce' },
+  onSeat:       { how: 'on',     at: [0, -0.2],  size: 0.56, act: 'bounce' },
+  onSwing:      { how: 'on',     at: [0, 0.12],  size: 0.36, act: 'wobble' },
+  onMoon:       { how: 'on',     at: [0.1, -0.52], size: 0.5, act: 'wave' },
+  inTree:       { how: 'wear',   at: [0.1, -0.2], size: 0.3, act: 'bounce' },
+  inBoat:       { how: 'in',     at: [0.12, 0.1], size: 0.46, rim: 0.25, act: 'sink' },
+  inBed:        { how: 'on',     at: [0.05, -0.12], size: 0.42, act: 'bounce' },
+  inBox:        { how: 'in',     at: [0, -0.46], size: 0.62, rim: -0.28, act: 'sink' },
+  inPot:        { how: 'in',     at: [0, -0.5],  size: 0.62, rim: -0.3, act: 'sink' },
+  holds:        { how: 'wear',   at: [-0.34, 0.16], size: 0.4, act: 'bounce' },
+  wearsCoat:    { how: 'wear',   at: [0.08, 0.16], size: 0.56, act: 'wobble' },
+  rainOver:     { how: 'on',     at: [0, -0.62], size: 0.8, act: 'wave' },
 }
 
 // The little scene a pair plays: nonsense, because that is what children
 // love about rhymes. `first`/`second` are the words in the order of the
 // line (its recording is reim/szene-<first>-<second>); `mover` is the one
 // that moves, `place` where it goes.
-export const SCENES = [
+const SCENES_DE = [
   { line: 'Die Maus im Haus!',               first: 'Maus',     second: 'Haus',    mover: 'Maus',     place: P.mausHaus },
   { line: 'Die Rose in der Hose!',           first: 'Rose',     second: 'Hose',    mover: 'Rose',     place: P.inHose },
   { line: 'Die Hose in der Dose!',           first: 'Hose',     second: 'Dose',    mover: 'Hose',     place: P.hoseInDose },
@@ -173,7 +196,10 @@ export const SCENES = [
   { line: 'Die Hand am Strand!',             first: 'Hand',     second: 'Strand',  mover: 'Hand',     place: P.handStrand },
   { line: 'Der Wurm auf dem Turm!',          first: 'Wurm',     second: 'Turm',    mover: 'Wurm',     place: P.wurmTurm },
   { line: 'Der Wal mit dem Schal!',          first: 'Wal',      second: 'Schal',   mover: 'Schal',    place: P.schalWal },
-].map(s => ({ ...s, key: `reim/szene-${slug(s.first)}-${slug(s.second)}` }))
+]
+export const SCENES = (EN
+  ? SCENES_EN.map(([first, second, line, mover, place]) => ({ line, first, second, mover, place: P[place] }))
+  : SCENES_DE).map(s => ({ ...s, key: `reim/szene-${slug(s.first)}-${slug(s.second)}` }))
 
 const pairKey = (a, b) => [a, b].sort().join('|')
 const SCENE_BY_PAIR = Object.fromEntries(SCENES.map(s => [pairKey(s.first, s.second), s]))
@@ -185,7 +211,7 @@ export const sceneOf = (a, b) => SCENE_BY_PAIR[pairKey(a, b)] ?? null
 // words that would finish the sentence well without rhyming ("Der Hase hat
 // eine rote … Rose"); they are never offered for this verse. `mover` and
 // `place`: the verse's own picture.
-export const VERSES = [
+const VERSES_DE = [
   { line: 'Die Maus wohnt in einem …',        base: 'Maus',    answer: 'Haus',     mover: 'Maus',     place: P.mausHaus,
     not: ['Boot', 'Turm', 'Schuh', 'Tanne', 'Dose', 'Vase', 'Kanne', 'Stein'] },
   { line: 'Die Kuh trägt einen …',            base: 'Kuh',     answer: 'Schuh',    mover: 'Schuh',    place: P.schuhAnKuh,
@@ -216,7 +242,10 @@ export const VERSES = [
     not: ['Tanne', 'Stein', 'Tisch', 'Haus', 'Boot', 'Schuh', 'Rakete'] },
   { line: 'Die Rose wächst in einer …',       base: 'Rose',    answer: 'Dose',     mover: 'Rose',     place: P.roseGrows,
     not: ['Vase', 'Kanne', 'Schuh', 'Pfanne', 'Boot', 'Tanne'] },
-].map(v => ({ ...v, slug: slug(v.base) }))
+]
+export const VERSES = (EN
+  ? VERSES_EN.map(([base, line, answer, mover, place, not]) => ({ line, base, answer, mover, place: P[place], not }))
+  : VERSES_DE).map(v => ({ ...v, slug: slug(v.base) }))
 
 /** A verse can be played once its two recordings and its answer's word exist. */
 export const verseReady = v => !!LINES[`reim/vers-${v.slug}`] && !!LINES[`reim/vers-${v.slug}-ganz`] && voiced(v.answer)

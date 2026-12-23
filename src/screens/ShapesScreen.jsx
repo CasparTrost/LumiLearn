@@ -11,6 +11,7 @@ import { asset } from '../lib/assets.js'
 import { narrate, stopNarration, afterNarration } from '../narrator.js'
 import { sfx } from '../sfx.js'
 import { LINES, line } from '../lib/lumiLines.js'
+import { tr } from '../lib/lang.js'
 import { lumiPose, figureLayers } from '../lib/wardrobe.js'
 
 /**
@@ -192,14 +193,14 @@ export default function ShapesScreen() {
       style={{ height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden', overscrollBehavior: 'contain',
         background: 'radial-gradient(ellipse at 50% 70%, #fff6d6 0%, #ffe2a6 45%, #e9b873 100%)' }}>
       <HudBar style={{ position: 'relative', zIndex: 10, minHeight: hud }}>
-        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label="Zur Startseite"><PxIcon name="back" size={20} color="#fff" /></button>
+        <button className="px-btn px-btn--wood px-btn--icon" onClick={home} aria-label={tr('Zur Startseite', 'To the home screen')}><PxIcon name="back" size={20} color="#fff" /></button>
         {/* who Lumi is now */}
         <motion.span key={current ?? 'none'} initial={poof ? { scale: 0.3 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }} data-hud-lumi>
           <LumiFigure size={44} style={{ display: 'block' }} />
         </motion.span>
-        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tolubi verwandelt sich</span>
+        <span className="px-title hud-hide-sm" style={{ flex: 1, minWidth: 0, fontSize: 'clamp(18px,3vw,28px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('Tolubi verwandelt sich', 'Change Tolubi')}</span>
         <span className="hud-only-sm" style={{ flex: 1 }} />
-        <span className="px-chip" aria-label={`${stars} Sterne`} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
+        <span className="px-chip" aria-label={tr(`${stars} Sterne`, `${stars} ${stars === 1 ? 'star' : 'stars'}`)} style={{ fontFamily: 'var(--font-heading)', flexShrink: 0 }}>
           <PxStar size={22} /> {stars}
         </span>
         <MusicButton />
@@ -369,7 +370,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   return (
     <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
       <div ref={ringRef} data-ring={frontShape.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; turn(0) }}
-        role="group" aria-roledescription="Karussell" aria-label="Tolubis Figuren"
+        role="group" aria-roledescription={tr('Karussell', 'carousel')} aria-label={tr('Tolubis Figuren', "Tolubi's characters")}
         style={{ position: 'relative', height: stageH, marginTop: sideways ? 4 : 12, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'grab', overflow: 'visible' }}>
         {/* the turntable */}
         <div aria-hidden="true" style={{
@@ -402,7 +403,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {upright && <Arrow side="right" onClick={() => turn(1)} top={ACTION / 2} sideways />}
         <AnimatePresence mode="wait">
           {(k === 'free' || k === 'owned') && (
-            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={`${frontShape.name}: so soll Tolubi aussehen`} data-confirm={frontShape.id}
+            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={tr(`${frontShape.name}: so soll Tolubi aussehen`, `${frontShape.name}: make Tolubi look like this`)} data-confirm={frontShape.id}
               initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} exit={{ scale: 0, transition: { duration: 0.12 } }}
               transition={{ scale: { duration: 1.2, repeat: Infinity, delay: 0.3 } }} whileTap={{ scale: 0.9 }}
               style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: 76, height: 76, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -421,7 +422,7 @@ function Arrow({ side, onClick, top, sideways }) {
   const left = side === 'left'
   return (
     <motion.button type="button" onClick={onClick} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
-      aria-label={left ? 'Nach links drehen' : 'Nach rechts drehen'} data-turn={side} whileTap={{ scale: 0.88 }}
+      aria-label={left ? tr('Nach links drehen', 'Turn left') : tr('Nach rechts drehen', 'Turn right')} data-turn={side} whileTap={{ scale: 0.88 }}
       style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'absolute', top: top - 32, [side]: sideways ? 14 : 'clamp(8px, 2.5vw, 28px)', zIndex: 250,
         width: 64, height: 64, borderRadius: '50%', background: '#ffc93c', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.35)',
         display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -454,7 +455,8 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   return (
     <motion.div data-ring-item={i} data-shape={shape.id} data-kind={kind} data-front={front ? '1' : undefined} ref={innerRef}
       data-src={shapeSrc(shape.id === CHICK ? null : shape.id, lumiPose(mood))}
-      aria-label={shadow ? `Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}` : `${shape.name}${kind === 'current' ? ', das ist Tolubi' : ''}`}
+      aria-label={shadow ? tr(`Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}`, `Present${coming?.step ? `, ${coming.step} stars` : ''}`)
+        : `${shape.name}${kind === 'current' ? tr(', das ist Tolubi', ', this is Tolubi') : ''}`}
       style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, x, y, scale, zIndex, transformOrigin: '50% 100%', cursor: front ? 'default' : 'pointer' }}>
       <motion.div key={front ? `f${reduce ? i : ''}` : 'b'} initial={reduce && front ? { opacity: 0 } : false} animate={reduce ? { opacity: 1 } : undefined}
         style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -536,12 +538,12 @@ function StarsNeeded({ c, stars }) {
   const n = c.step - stars
   const share = Math.max(0, Math.min(1, (stars - c.from) / Math.max(1, c.step - c.from)))
   if (c.waits) return (
-    <span role="img" aria-label="Nach dem nächsten Spiel" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <span role="img" aria-label={tr('Nach dem nächsten Spiel', 'After the next game')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <span style={{ width: 34, height: 34, borderRadius: '50%', background: '#5cc45a', border: '3px solid var(--px-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><PxIcon name="play" size={16} color="#fff" /></span>
     </span>
   )
   if (n > 5 || !c.next) return (
-    <span role="img" aria-label={`Noch ${n} Sterne`} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, lineHeight: '24px', color: 'var(--px-ink)', whiteSpace: 'nowrap' }}>
+    <span role="img" aria-label={tr(`Noch ${n} Sterne`, `${n} more ${n === 1 ? 'star' : 'stars'}`)} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 20, lineHeight: '24px', color: 'var(--px-ink)', whiteSpace: 'nowrap' }}>
       <span style={{ display: 'block', width: 64, height: 12, borderRadius: 6, background: '#fff', overflow: 'hidden', border: '2px solid var(--px-ink)' }}>
         <span style={{ display: 'block', height: '100%', width: `${(c.next ? share : 0) * 100}%`, background: 'linear-gradient(90deg, #ffe680, #ffc93c)' }} />
       </span>
@@ -549,7 +551,7 @@ function StarsNeeded({ c, stars }) {
     </span>
   )
   return (
-    <span role="img" aria-label={`Noch ${n} Sterne`} style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
+    <span role="img" aria-label={tr(`Noch ${n} Sterne`, `${n} more ${n === 1 ? 'star' : 'stars'}`)} style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
       {Array.from({ length: n }, (_, i) => (
         <svg key={i} viewBox="0 0 24 24" width={24} height={24} style={{ display: 'block' }}>
           <path d="M12 2l3 6.3 6.9.9-5 4.8 1.3 6.8L12 17.5l-6.2 3.3 1.3-6.8-5-4.8 6.9-.9z" fill="#fff" stroke="#2a1b3d" strokeWidth="2" strokeLinejoin="round" />

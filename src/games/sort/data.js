@@ -2,6 +2,8 @@
 // and what every level brings on the belt. The basket monsters collect
 // things: everything hops into a basket, nothing is eaten.
 import { LINES, line } from '../../lib/lumiLines.js'
+import { EN, tr } from '../../lib/lang.js'
+import { enName } from '../../lib/en/names.js'
 
 // Monster tints: a light face plate (bg) and a darker weave (ring)
 export const TINT = {
@@ -22,43 +24,46 @@ export const TINT = {
 // Every thing belongs to its group without an "it depends": no tomato as a
 // vegetable, no scooter among the vehicles when there are toys, no duck on
 // the farm, no corn among the vegetables (a grain), no matryoshka for a doll.
-const group = (label, tint, things, opts = {}) => ({ label, tint, things, ...opts })
+// In English each thing has its name from lib/en/names.js, without an article.
+const things = list => (EN ? list.map(([art, name]) => [art, enName(name)]) : list)
+const group = (label, tint, list, opts = {}) => ({ label, tint, things: things(list), ...opts })
 
+// i18n-ok: labels with tr(), names go through things()
 export const GROUPS = {
-  tiere: group('Tiere', 'green', [
+  tiere: group(tr('Tiere', 'Animals'), 'green', [
     ['🐕', 'der Hund'], ['🐱', 'die Katze'], ['🐘', 'der Elefant'],
     ['🦁', 'der Löwe'], ['🐸', 'der Frosch'], ['🐧', 'der Pinguin'], ['🐯', 'der Tiger'], ['🐢', 'die Schildkröte'],
     ['🦋', 'der Schmetterling'], ['🐰', 'der Hase'], ['🦔', 'der Igel'], ['🦆', 'die Ente'], ['🐴', 'das Pferd'],
     ['🐷', 'das Schwein'], ['🐮', 'die Kuh'], ['🐒', 'der Affe'], ['🦒', 'die Giraffe'], ['🦊', 'der Fuchs'], ['🐼', 'der Panda']]),
-  essen: group('Essen', 'orange', [
+  essen: group(tr('Essen', 'Food'), 'orange', [
     ['🍕', 'die Pizza'], ['🍎', 'der Apfel'], ['🍞', 'das Brot'],
     ['🥨', 'die Brezel'], ['🍰', 'der Kuchen'], ['🍌', 'die Banane'], ['🥕', 'die Möhre'], ['🍉', 'die Melone'],
     ['🍓', 'die Erdbeere'], ['🧀', 'der Käse'], ['🥐', 'das Hörnchen'], ['🍔', 'der Hamburger'], ['🧇', 'die Waffel'],
     ['🥚', 'das Ei'], ['🍝', 'die Nudeln']]),
-  fahrzeuge: group('Fahrzeuge', 'blue', [
+  fahrzeuge: group(tr('Fahrzeuge', 'Things that go'), 'blue', [
     ['🚗', 'das Auto'], ['✈️', 'das Flugzeug'], ['🚂', 'die Lok'],
     ['🚕', 'das Taxi'], ['🚢', 'das Schiff'], ['🚁', 'der Hubschrauber'], ['🚌', 'der Bus'], ['🚒', 'die Feuerwehr'],
     ['⛵', 'das Segelboot'], ['🚑', 'der Krankenwagen'], ['🚤', 'das Boot']]),
-  spielzeug: group('Spielzeug', 'lilac', [
+  spielzeug: group(tr('Spielzeug', 'Toys'), 'lilac', [
     ['🧸', 'der Teddy'], ['🎲', 'der Würfel'], ['🪀', 'das Jo-Jo'],
     ['🪁', 'der Drachen'], ['⚽', 'der Ball'], ['🎈', 'der Luftballon'], ['🧩', 'das Puzzle'],
     ['🤖', 'der Roboter']]),
-  obst: group('Obst', 'red', [
+  obst: group(tr('Obst', 'Fruit'), 'red', [
     ['🍎', 'der Apfel'], ['🍌', 'die Banane'], ['🍓', 'die Erdbeere'],
     ['🍇', 'die Traube'], ['🍊', 'die Orange'], ['🍒', 'die Kirsche'], ['🍐', 'die Birne'], ['🍑', 'der Pfirsich'],
     ['🍋', 'die Zitrone'], ['🍍', 'die Ananas'], ['🥝', 'die Kiwi'], ['🍉', 'die Melone'], ['🫐', 'die Heidelbeere']]),
-  gemuese: group('Gemüse', 'green', [
+  gemuese: group(tr('Gemüse', 'Vegetables'), 'green', [
     ['🥕', 'die Möhre'], ['🥦', 'der Brokkoli'], ['🥒', 'die Gurke'],
     ['🫑', 'die Paprika'], ['🥔', 'die Kartoffel'], ['🧅', 'die Zwiebel'], ['🥬', 'der Salat'], ['🍆', 'die Aubergine'],
     ['🧄', 'der Knoblauch']]),
-  suesses: group('Süßes', 'pink', [
+  suesses: group(tr('Süßes', 'Sweets'), 'pink', [
     ['🍫', 'die Schokolade'], ['🍬', 'das Bonbon'], ['🍩', 'der Donut'],
     ['🍪', 'der Keks'], ['🧁', 'das Törtchen'], ['🍭', 'der Lutscher'], ['🍦', 'das Eis'], ['🍯', 'der Honig']]),
-  hof: group('Bauernhof', 'yellow', [
+  hof: group(tr('Bauernhof', 'Farm'), 'yellow', [
     ['🐄', 'die Kuh'], ['🐖', 'das Schwein'], ['🐑', 'das Schaf'],
     ['🐓', 'der Hahn'], ['🐴', 'das Pferd'], ['🐐', 'die Ziege'], ['🐔', 'das Huhn'], ['🫏', 'der Esel'],
     ['🦃', 'der Truthahn'], ['🪿', 'die Gans']]),
-  wild: group('Wilde Tiere', 'green', [
+  wild: group(tr('Wilde Tiere', 'Wild animals'), 'green', [
     ['🦁', 'der Löwe'], ['🐘', 'der Elefant'], ['🐒', 'der Affe'],
     ['🐯', 'der Tiger'], ['🐻', 'der Bär'], ['🐺', 'der Wolf'], ['🦓', 'das Zebra'], ['🦒', 'die Giraffe'],
     ['🦊', 'der Fuchs'], ['🐊', 'das Krokodil'], ['🦍', 'der Gorilla'], ['🦘', 'das Känguru'], ['🐍', 'die Schlange'],
@@ -67,27 +72,27 @@ export const GROUPS = {
   // shape first; big and small draw their things big and small, on the
   // sign, on the belt and in the basket (`size`), so the child sees the
   // size instead of knowing it.
-  rund: group('Rund', 'blue', [
+  rund: group(tr('Rund', 'Round'), 'blue', [
     ['🔵', 'der Kreis'], ['⚽', 'der Ball'], ['🍪', 'der Keks'],
     ['🏐', 'der Volleyball'], ['🪙', 'die Münze'], ['🕐', 'die Uhr'], ['🌕', 'der Mond'], ['🍊', 'die Orange'],
     ['🍩', 'der Donut']]),
-  eckig: group('Eckig', 'orange', [
+  eckig: group(tr('Eckig', 'With corners'), 'orange', [
     ['🟧', 'das Viereck'], ['📦', 'das Paket'], ['🧱', 'der Ziegelstein'],
     ['🖼️', 'das Bild'], ['🎁', 'das Geschenk'], ['📺', 'der Fernseher'], ['🧊', 'der Eiswürfel'], ['🚪', 'die Tür'],
     ['📱', 'das Handy']]),
-  gross: group('Groß', 'pink', [
+  gross: group(tr('Groß', 'Big'), 'pink', [
     ['🐘', 'der Elefant'], ['🦒', 'die Giraffe'],
     ['🐋', 'der Wal'], ['🦏', 'das Nashorn'], ['🦛', 'das Nilpferd'], ['🐪', 'das Kamel'], ['🐻', 'der Bär'],
     ['🦍', 'der Gorilla'], ['🐊', 'das Krokodil']], { signs: 2, signScale: 1, size: 1 }),
-  klein: group('Klein', 'blue', [
+  klein: group(tr('Klein', 'Small'), 'blue', [
     ['🐭', 'die Maus'], ['🐜', 'die Ameise'],
     ['🐞', 'der Käfer'], ['🐝', 'die Biene'], ['🦋', 'der Schmetterling'], ['🐛', 'die Raupe'], ['🐌', 'die Schnecke'],
     ['🐤', 'das Küken'], ['🕷️', 'die Spinne']], { signs: 2, signScale: 0.65, size: 0.5 }),
-  lebt: group('Lebt', 'green', [
+  lebt: group(tr('Lebt', 'Alive'), 'green', [
     ['🌳', 'der Baum'], ['🐕', 'der Hund'], ['🌸', 'die Blume'],
     ['🐟', 'der Fisch'], ['🍄', 'der Pilz'], ['🐝', 'die Biene'], ['🐌', 'die Schnecke'], ['🌵', 'der Kaktus'],
     ['🌷', 'die Tulpe'], ['🌻', 'die Sonnenblume'], ['🐸', 'der Frosch'], ['🐱', 'die Katze'], ['🦋', 'der Schmetterling']]),
-  lebtnicht: group('Lebt nicht', 'grey', [
+  lebtnicht: group(tr('Lebt nicht', 'Not alive'), 'grey', [
     ['🪑', 'der Stuhl'], ['🔑', 'der Schlüssel'], ['🪨', 'der Stein'],
     ['📦', 'das Paket'], ['🚗', 'das Auto'], ['🧲', 'der Magnet'], ['🧱', 'der Ziegelstein'], ['⏰', 'der Wecker'],
     ['📱', 'das Handy'], ['🎁', 'das Geschenk'], ['⚽', 'der Ball'], ['🧸', 'der Teddy'], ['🤖', 'der Roboter']]),
@@ -97,10 +102,11 @@ export const GROUPS = {
 // plainly rubbish (no clothes, nothing that could still be used). The
 // pictures starting with "rubbish:" are drawn in sort/parts.jsx; all of
 // them stink (wavy lines).
-export const RUBBISH = [
+// i18n-ok: names go through things()
+export const RUBBISH = things([
   ['rubbish:graete', 'die Gräte'], ['rubbish:papier', 'das Papier'], ['rubbish:dose', 'die Dose'],
   ['rubbish:tasse', 'die Scherben'], ['🦴', 'der Knochen'],
-]
+])
 
 // The ten levels. `sets`: the groups to choose from (one set per play);
 // `need`: bites until a monster is full; `rubbish`: things for the bin;
@@ -165,7 +171,7 @@ export function planLevel(level, rng = Math.random) {
   })
   if (cfg.rubbish) {
     const ti = targets.length
-    targets.push({ key: 'muell', kind: 'bin', label: 'Müll', tint: TINT.grey, sign: [], signScale: 1, need: cfg.rubbish, look: 0 })
+    targets.push({ key: 'muell', kind: 'bin', label: tr('Müll', 'Trash'), tint: TINT.grey, sign: [], signScale: 1, need: cfg.rubbish, look: 0 })
     shuffle(RUBBISH, rng).slice(0, cfg.rubbish).forEach(([art, name]) => things.push({ art, name, to: ti, rubbish: true, size: 1 }))
   }
   // Mixed, but the first two things are for two different monsters and are

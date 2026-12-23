@@ -6,6 +6,7 @@ import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { usePaused } from '../lib/pause.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { numberWord } from '../lib/words.js'
+import { tr } from '../lib/lang.js'
 import { Art, Critter, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import { voice, KEY } from './woerter/voice.js'
 import Finale from './woerter/Finale.jsx'
@@ -646,13 +647,13 @@ export default function MemoryGame({ level = 1, onComplete }) {
     <div style={{ display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
       {juice.hud}
       {/* the child's tries: Memo's own rating comes from them */}
-      <div aria-label={`${game.tries} Versuche`} style={{ ...pxCard(), padding: `1px ${8 * ui}px`, fontFamily: 'var(--font-heading)', fontSize: 17 * ui, color: INK, display: 'flex', alignItems: 'center', gap: 3, borderRadius: 999 }}>
+      <div aria-label={tr(`${game.tries} Versuche`, `${game.tries} ${game.tries === 1 ? 'try' : 'tries'}`)} style={{ ...pxCard(), padding: `1px ${8 * ui}px`, fontFamily: 'var(--font-heading)', fontSize: 17 * ui, color: INK, display: 'flex', alignItems: 'center', gap: 3, borderRadius: 999 }}>
         <TurnedCards s={18 * ui} />{game.tries}
       </div>
     </div>
   )
   const timer = phase === 'preview' && (
-    <motion.div key={game.countdown} aria-label={`noch ${game.countdown} Sekunden`}
+    <motion.div key={game.countdown} aria-label={tr(`noch ${game.countdown} Sekunden`, `${game.countdown} ${game.countdown === 1 ? 'second' : 'seconds'} left`)}
       initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
       style={{
         display: 'flex', flexShrink: 0, alignItems: 'center', gap: 2,
@@ -699,8 +700,10 @@ export default function MemoryGame({ level = 1, onComplete }) {
       style={wide
         ? { width: side, flexShrink: 0, alignSelf: 'flex-end', maxHeight: `calc(100% - ${sunTop}px)`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 8px 6px' }
         : { height: strip, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '4px 10px' }}>
+      {/* i18n-ok: a name, the same in both languages */}
       {!wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Tolubi" shadow={false} />}
       <Pile items={piles.lumi} max={cfg.pairs} dir={wide ? 'v' : 'h'} rootRef={rootRef} length={pileLength} />
+      {/* i18n-ok: a name, the same in both languages */}
       {wide && <Critter art="lumi" size={lumiS} mood={lumiMood} label="Tolubi" shadow={false} />}
     </Side>
   )
@@ -720,7 +723,7 @@ export default function MemoryGame({ level = 1, onComplete }) {
             const lumiPeek = peek === 'lumi' && !face
             return (
               <motion.div key={card.id} ref={el => { cardRefs.current[card.id] = el }}
-                role="button" tabIndex={-1} aria-label={face ? (card.joker ? 'Joker' : card.name) : 'Karte'} data-pair={card.pairKey} data-card={card.id}
+                role="button" tabIndex={-1} aria-label={face ? (card.joker ? tr('Joker', 'Magic card') : card.name) : tr('Karte', 'Card')} data-pair={card.pairKey} data-card={card.id}
                 onClick={() => reveal(card.id, 'child')}
                 whileHover={canTap ? { scale: 1.05, rotate: -2 } : {}}
                 whileTap={canTap ? { scale: 0.9, rotate: 3 } : {}}
@@ -810,7 +813,7 @@ export default function MemoryGame({ level = 1, onComplete }) {
       {/* only for a child who plays with the keys */}
       {usingKeys && (
         <p style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontFamily: 'var(--font-heading)', fontSize: 14, color: '#2a1b3d', margin: 0, opacity: 0.75, pointerEvents: 'none' }}>
-          ⌨️ Pfeiltasten: wählen · Enter oder Leertaste: umdrehen
+          {tr('⌨️ Pfeiltasten: wählen · Enter oder Leertaste: umdrehen', '⌨️ Arrow keys: choose · Enter or space bar: turn over')}
         </p>
       )}
       <HintHand key={handCard?.id ?? 'none'} to={handCard ? { current: cardRefs.current[handCard.id] } : null}

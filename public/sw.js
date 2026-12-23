@@ -30,7 +30,9 @@ const MEDIA_DIRS = ['sprites/', 'images/', 'audio/'].map(d => SCOPE + d)
 // checks the list against public/fonts and the pages in public/.
 const FONTS = ['fonts.css', 'fredoka-latin.woff2', 'fredoka-latin-ext.woff2', 'nunito-latin.woff2', 'nunito-latin-ext.woff2']
   .map(f => SCOPE + 'fonts/' + f)
-const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css'].map(f => SCOPE + f)
+const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css',
+  'en/legal-notice.html', 'en/privacy.html', 'en/terms.html', 'en/withdrawal.html',
+  'lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html', 'info.css'].map(f => SCOPE + f)
 // the app's own server passes these on (the licence check, the withdrawal
 // form of widerruf.html): never answered or saved here
 const API = SCOPE + 'api/'

@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:e2e:en": "node tests/e2e/english.mjs",
     "build:android": "vite build --mode android && cap sync android",
     "android:bundle": "npm run build:android && node scripts/android-release.mjs"
   },

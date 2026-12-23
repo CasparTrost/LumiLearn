@@ -5,10 +5,11 @@
 // AirDrop …) is not offered: the buttons are the child's, and a way out of
 // the app to other people belongs behind the parent gate (App Store 1.3,
 // Google Families), not on a button a child taps.
+import { tr } from '../../lib/lang.js'
 
 export const pictureName = () => {
   const d = new Date(), pad = n => String(n).padStart(2, '0')
-  return `Mal-Atelier-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`
+  return `${tr('Mal-Atelier', 'Art-Studio')}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`
 }
 
 import { saveNative, printNative } from '../../lib/nativeFiles.js'
@@ -82,7 +83,7 @@ export async function preparePrint(src) {
 export async function printPicture(src) {
   const root = await preparePrint(src)
   // the Android app: its print bridge, which returns when the print screen closes
-  if (await printNative('Tolubi Mal-Atelier').catch(() => null)) { root.remove(); return }
+  if (await printNative(tr('Tolubi Mal-Atelier', 'Tolubi Art Studio')).catch(() => null)) { root.remove(); return }
   const done = () => { root.remove(); window.removeEventListener('afterprint', done) }
   window.addEventListener('afterprint', done)
   window.print()
