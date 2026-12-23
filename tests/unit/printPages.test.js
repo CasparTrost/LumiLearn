@@ -44,6 +44,13 @@ describe('the pages with the printable sheets', () => {
       for (const f of Object.values(PDFS[lang])) expect(statSync(join(PUBLIC, 'druck', f)).size, f).toBeLessThan(1.5e6)
     }
   })
+  it('the links to one sheet lead to a page the file has', () => {
+    for (const lang of ['de', 'en']) for (const kind of ['letters', 'coloring']) {
+      const files = Object.fromEntries(TEXT[lang][kind].files.map(([f, , n]) => [PDFS[lang][f], n]))
+      const links = [...html(kind, lang).matchAll(/druck\/([\w-]+\.pdf)#page=(\d+)/g)].map(m => [m[1], +m[2]])
+      for (const [file, n] of Object.entries(files)) expect(links.filter(l => l[0] === file).map(l => l[1]), file).toEqual(Array.from({ length: n }, (_, i) => i + 1))
+    }
+  })
   it('says what the app has: 24 coloring pages, the Mal-Atelier free, five free activities', () => {
     expect(readdirSync(join(PUBLIC, 'images', 'coloring')).filter(f => f.endsWith('.png')).length).toBe(24)
     expect(FREE_GAMES).toContain('coloring')

@@ -1,0 +1,100 @@
+/* The pages for parents (scripts/info-pages.mjs, scripts/print/pages.mjs), on
+   top of rechtliches.css: a bar to get around, bands across the whole width,
+   and inside them the content side by side as soon as there is room for it. */
+body { hyphens: manual; -webkit-hyphens: manual; }
+main { max-width: none; padding: 0; }
+.innen { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+.leiste { background: var(--paper); border-bottom: 3px solid var(--ink); }
+.leiste .innen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding-top: 8px; padding-bottom: 8px; }
+.marke { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 700 24px/1 'Fredoka', 'Nunito', sans-serif; color: var(--ink); text-decoration: none; }
+.marke img { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 12px; }
+.leiste nav { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.leiste nav a { display: inline-flex; align-items: center; min-height: 40px; font: 600 16px/1.2 'Fredoka', 'Nunito', sans-serif; color: var(--ink); text-decoration: none; border-bottom: 4px solid transparent; }
+.leiste nav a:hover { border-color: var(--border); }
+.leiste nav a[aria-current] { border-color: var(--gold); }
+
+.band { padding: 40px 0; }
+.band:not([class*=' ']) + .band:not([class*=' ']) { padding-top: 0; } /* two on the same ground */
+.himmel { background: #cdeaff; border-bottom: 3px solid var(--ink); }
+.hell { background: var(--paper); border-block: 2px solid var(--border); }
+.band h2 { font-size: 28px; margin: 0 0 16px; }
+
+/* the top (blue): what it is and where to get it on the left, how it looks on the right */
+.kopf { display: grid; gap: 28px 56px; align-items: center; }
+.himmel h1 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.1; margin: 0 0 14px; text-wrap: balance; }
+.lead { font-size: 19px; margin: 0 0 20px; max-width: 36em; }
+.kopf .stand { margin: 12px 0 0; }
+.dateien { display: grid; gap: 14px; max-width: 460px; }
+.datei { display: flex; justify-content: space-between; margin: 0; padding: 12px 18px; font-size: 21px; line-height: 1.25; }
+.datei small { display: block; font: 600 15px/1.35 'Nunito', sans-serif; }
+.datei svg { flex: none; width: 30px; height: 30px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.knoepfe .back { margin: 0; font-size: 19px; padding: 10px 20px; }
+.back.weiss { background: var(--paper); }
+.back:hover { filter: brightness(1.04); }
+
+/* the sheets: the first one large enough to read, the others next to it */
+.blaetter { --g: 14px; display: grid; gap: var(--g); max-width: 560px; }
+.blaetter img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 8px; background: #fff; }
+.blaetter.n1 { max-width: 400px; }
+.blaetter.n2 { grid-template-columns: 1fr 1fr; max-width: 620px; }
+.blaetter.n3 { grid-template-columns: 1fr calc((100% - 1.7 * var(--g)) / 3); }
+.blaetter.n4 { grid-template-columns: 1fr calc((100% - 2.4 * var(--g)) / 4); }
+.blaetter .rest { display: flex; flex-direction: column; justify-content: space-between; }
+/* three screens of the app */
+.schirme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.schirme img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 14px; }
+
+/* straight to one sheet */
+.wahl { display: grid; gap: 20px 48px; }
+.wahl h3 { margin: 0 0 8px; }
+.felder { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.felder li { margin: 0; }
+.felder a { display: flex; align-items: center; justify-content: center; width: 46px; min-height: 46px; font: 600 21px/1.1 'Fredoka', 'Nunito', sans-serif; color: var(--ink); text-decoration: none; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; }
+.felder.worte a { width: auto; padding: 4px 16px; font-size: 18px; }
+.felder a:hover { background: var(--gold); }
+.wahl + .stand { margin: 14px 0 0; }
+
+/* cards side by side */
+.raster { display: grid; gap: 18px; }
+.raster > .card { margin: 0; padding: 18px 20px; }
+.raster .card > h2, .raster .card > h3 { font-size: 21px; margin: 0 0 10px; }
+.raster .card > :last-child { margin-bottom: 0; }
+.raster ul { padding-left: 20px; }
+.raster li { margin-bottom: 8px; }
+.ganz { grid-column: 1 / -1; }
+.idee { background: #fff1c2; border-radius: 8px; padding: 10px 12px; }
+.spiele { list-style: none; display: grid; gap: 12px; margin: 0; }
+.raster .spiele { padding: 0; }
+.spiele li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.35; }
+.raster .spiele li { margin: 0; }
+.spiele img { flex: none; width: 48px; height: 48px; }
+.fragen { display: grid; gap: 22px 48px; }
+.fragen h3 { margin: 0 0 6px; font-size: 19px; }
+.fragen p { margin: 0; }
+.vorlage { display: flex; gap: 16px; align-items: center; color: var(--ink); text-decoration: none; line-height: 1.4; }
+.vorlage img { flex: none; width: 92px; height: auto; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
+.vorlage strong { font: 600 20px/1.25 'Fredoka', 'Nunito', sans-serif; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.vorlage:hover { background: #fff1c2; }
+.zu { margin: 18px 0 0; }
+
+.wiese { background: #bfe6ff url('images/welcome/wiese-quer.webp') center 78% / cover no-repeat; border-block: 3px solid var(--ink); padding: 48px 0; }
+.wiese .card { max-width: 600px; margin: 0 auto; padding: 20px 24px 24px; }
+.fuss { padding-top: 24px; padding-bottom: 40px; }
+.fuss p { margin: 0 0 6px; }
+
+@media (min-width: 640px) {
+  .zwei, .drei { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) {
+  .leiste nav { margin-left: auto; gap: 0 22px; }
+  .leiste nav a { font-size: 17px; }
+  .band { padding: 56px 0; }
+  .kopf { grid-template-columns: 1fr minmax(0, 1.05fr); }
+  .kopf .blaetter { justify-self: end; width: 100%; }
+  .wahl.zwei { grid-template-columns: 13fr 7fr; }
+  .drei { grid-template-columns: repeat(3, 1fr); }
+  .wiese { padding: 96px 0; }
+  .wiese .card { max-width: clamp(420px, 36vw, 600px); } /* leaves the animals in sight */
+}

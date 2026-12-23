@@ -32,7 +32,7 @@ const FONTS = ['fonts.css', 'fredoka-latin.woff2', 'fredoka-latin-ext.woff2', 'n
   .map(f => SCOPE + 'fonts/' + f)
 const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css',
   'en/legal-notice.html', 'en/privacy.html', 'en/terms.html', 'en/withdrawal.html',
-  'lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html', 'info.css'].map(f => SCOPE + f)
+  'lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html', 'eltern.css'].map(f => SCOPE + f)
 // short addresses that only lead on to a page (scripts/print/pages.mjs, SHORT)
 const SHORT = ['druckvorlagen', 'printables', 'en/printables', 'en'].map(f => SCOPE + f)
 // the app's own server passes these on (the licence check, the withdrawal
