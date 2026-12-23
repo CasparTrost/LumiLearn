@@ -10,6 +10,7 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { PRINT, PDFS } from './words.mjs'
+import { LETTERS, DIGITS } from '../../src/games/traceStrokes.js'
 
 const PLAY = 'https://play.google.com/store/apps/details?id=de.brozilla.tolubi'
 const SITE = 'https://tolubi.com/'
@@ -21,13 +22,20 @@ export const PAGES = {
   check: { de: 'vorschule-checkliste.html', en: 'en/preschool-checklist.html' },
 }
 
+/** The bar at the top of every page for parents (also scripts/info-pages.mjs). */
+const NAV = {
+  de: [['letters', 'Buchstaben'], ['cards', 'Gefühlskarten'], ['coloring', 'Ausmalbilder'], ['check', 'Checkliste']],
+  en: [['letters', 'Letters'], ['cards', 'Feelings cards'], ['coloring', 'Coloring pages'], ['check', 'Checklist']],
+}
+const ABOUT = { de: ['lern-app-fuer-kinder.html', 'Die App'], en: ['learning-app-for-kids.html', 'The app'] }
+
 const RIGHTS = {
   de: ['Dürfen wir die Blätter in der Kita oder Schule benutzen?', 'Ja, gern. Ihr dürft sie ausdrucken und kopieren, so oft ihr wollt. Bitte verkauft sie nicht und stellt die Datei nicht selbst online. Verlinkt dafür lieber diese Seite.'],
   en: ['May we use the sheets at preschool or in class?', 'Yes, please do. Print and copy them as often as you like. Please don’t sell them, and don’t put the file online yourself. Link to this page instead.'],
 }
 export const COMMON = {
   de: {
-    print: 'Zum Ausdrucken', faq: 'Häufige Fragen', more: 'Mehr zum Ausdrucken', all: 'Alle Druckvorlagen', note: 'Kostenlos und ohne Anmeldung. Format A4.',
+    print: 'Zum Ausdrucken', faq: 'Häufige Fragen', more: 'Mehr zum Ausdrucken', menu: 'Seiten für Eltern', one: 'Direkt zu einem Blatt', oneNote: 'Auf dem Handy öffnet sich oft die ganze Datei. Dann blättert ihr einfach zum passenden Blatt.', note: 'Kostenlos und ohne Anmeldung. Format A4.',
     app: 'Und wenn es mal Bildschirmzeit ist',
     appText: 'Tolubi ist unsere Lern-App für Kinder bis 8 Jahre, mit 24 Übungen zu Zahlen, Buchstaben, Formen, Gefühlen und Farben. Sie hat keine Werbung und kein Abo. Fünf Übungen sind dauerhaft kostenlos und laufen direkt im Browser.',
     start: 'Tolubi ausprobieren', startHref: './?lang=de', store: 'Bei Google Play laden', about: ['lern-app-fuer-kinder.html', 'Mehr über Tolubi'],
@@ -35,7 +43,7 @@ export const COMMON = {
     other: 'This page in English', legal: [['impressum.html', 'Impressum'], ['datenschutz.html', 'Datenschutz']],
   },
   en: {
-    print: 'Print it', faq: 'Questions', more: 'More to print', all: 'All printables', note: 'Free, no sign-up. US Letter size.',
+    print: 'Print it', faq: 'Questions', more: 'More to print', menu: 'Pages for parents', one: 'Go straight to one sheet', oneNote: 'On a phone the whole file often opens. Then just scroll to the sheet you want.', note: 'Free, no sign-up. US Letter size.',
     app: 'And when it’s screen time',
     appText: 'Tolubi is our learning app for kids up to age 8, with 24 activities about numbers, letters, shapes, feelings, and colors. It has no ads and no subscription. Five activities are free for good and run right in your browser.',
     start: 'Try Tolubi', startHref: '../?lang=en', store: 'Get it on Google Play', about: ['learning-app-for-kids.html', 'More about Tolubi'],
@@ -108,7 +116,6 @@ export const TEXT = {
       pictures: [['coloring', 1, 'Ausmalbild mit zwei Dinos, einer Palme und einem Vulkan'], ['coloring', 2, 'Ausmalbild mit einem Einhorn über dem Regenbogen'], ['coloring', 3, 'Ausmalbild: Tolubi fliegt mit einer Rakete durch den Weltraum']],
       files: [['coloring', 'Zehn Ausmalbilder', 10]],
       sections: [
-        ['Diese Bilder sind drin', [`${Object.values(PRINT.de.coloring).slice(0, -1).join(', ')} und ${Object.values(PRINT.de.coloring).at(-1)}.`]],
         ['Ideen für mehr als nur Ausmalen', [
           'Erzählt euch beim Malen, was auf dem Bild gerade passiert und was als Nächstes kommt.',
           'Malt nach Ansage: Der Dino bekommt drei grüne Punkte, die Wolke wird rosa.',
@@ -204,7 +211,6 @@ export const TEXT = {
       pictures: [['coloring', 1, 'Coloring page with two dinosaurs, a palm tree, and a volcano'], ['coloring', 2, 'Coloring page with a unicorn above a rainbow'], ['coloring', 3, 'Coloring page: Tolubi flies through space in a rocket']],
       files: [['coloring', 'Ten coloring pages', 10]],
       sections: [
-        ['The pictures', [`${Object.values(PRINT.en.coloring).slice(0, -1).join(', ')}, and ${Object.values(PRINT.en.coloring).at(-1)}.`]],
         ['Ideas beyond coloring', [
           'While you color, tell each other what is happening in the picture and what comes next.',
           'Color by instruction: the dinosaur gets three green spots, the cloud turns pink.',
@@ -240,22 +246,105 @@ export const TEXT = {
   },
 }
 
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const mail = s => esc(s).replace('hallo@tolubi.com', '<a href="mailto:hallo@tolubi.com">hallo@tolubi.com</a>')
+export const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const mail = s => esc(s).replace('hallo@tolubi.com', '<a href="mailto:hallo@tolubi.com">hallo@tolubi.com</a>')
+const here = f => f.replace(/^en\//, '')
+const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>'
+
+export function bar(lang, file) {
+  const up = lang === 'en' ? '../' : ''
+  const links = [[here(PAGES.overview[lang]), TEXT[lang].overview.nav], ...NAV[lang].map(([k, name]) => [here(PAGES[k][lang]), name]), ABOUT[lang]]
+  return `<header class="leiste">
+  <div class="innen">
+    <a class="marke" href="${ABOUT[lang][0]}"><img src="${up}icons/icon-192.png" width="44" height="44" alt="" />Tolubi</a>
+    <nav aria-label="${esc(COMMON[lang].menu)}">
+${links.map(([to, name]) => `      <a href="${to}"${to === here(file) ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('\n')}
+    </nav>
+  </div>
+</header>`
+}
+/** Side by side: two, three or two rows, so that no row ends with a gap. */
+const side = n => (n % 3 === 0 ? 'drei' : 'zwei')
+export const questions = (title, list) => `<section class="band hell">
+  <div class="innen">
+    <h2>${esc(title)}</h2>
+    <div class="fragen ${side(list.length)}">
+${list.map(([q, a]) => `      <div>\n        <h3>${esc(q)}</h3>\n        <p>${mail(a)}</p>\n      </div>`).join('\n')}
+    </div>
+  </div>
+</section>`
+/** Links to the single sheets of a file: PDF viewers open at #page. */
+const SHEETS = {
+  letters: lang => [['letters', LETTERS], ['digits', DIGITS]].map(([f, list]) => [f, TEXT[lang].letters.files.find(([k]) => k === f)[1], list]),
+  coloring: lang => [['coloring', null, Object.values(PRINT[lang].coloring)]],
+}
 
 export function html(kind, lang) {
   const t = TEXT[lang][kind], c = COMMON[lang], other = lang === 'de' ? 'en' : 'de', up = lang === 'en' ? '../' : ''
-  const file = PAGES[kind][lang], here = f => f.replace(/^en\//, ''), height = lang === 'de' ? 792 : 725
+  const file = PAGES[kind][lang], height = lang === 'de' ? 792 : 725
   const store = PLAY + (lang === 'en' ? '&hl=en' : '')
   const kinds = Object.keys(PAGES).filter(k => k !== 'overview' && k !== kind)
+  const picture = ([f, n, alt]) => `<img src="${up}druck/bilder/${f}-${n}-${lang}.webp" width="560" height="${height}" alt="${esc(alt)}" />`
   const data = {
     '@context': 'https://schema.org', '@type': kind === 'overview' ? 'CollectionPage' : 'LearningResource', name: t.h1, description: t.description, url: SITE + file, inLanguage: lang,
     ...(kind === 'overview' ? {} : { learningResourceType: kind === 'check' ? 'checklist' : 'worksheet', image: `${SITE}druck/bilder/teilen-${kind}-${lang}.jpg`, associatedMedia: t.files.map(([f, name]) => ({ '@type': 'MediaObject', name, encodingFormat: 'application/pdf', contentUrl: `${SITE}druck/${PDFS[lang][f]}` })) }),
     isAccessibleForFree: true, author: { '@type': 'Organization', name: 'Caspar Trost & Tim Josse GbR – Brozilla', url: SITE },
   }
-  const cards = `  <div class="vorlagen">
-${kinds.map(k => `    <a class="card vorlage" href="${here(PAGES[k][lang])}"><img src="${up}druck/bilder/${k}-1-${lang}.webp" width="560" height="${height}" alt="" loading="lazy" /><span><strong>${esc(TEXT[lang][k].nav)}</strong><br />${esc(TEXT[lang][k].teaser)}</span></a>`).join('\n')}
-  </div>`
+  const cards = `    <div class="raster ${side(kinds.length)}">
+${kinds.map(k => `      <a class="card vorlage" href="${here(PAGES[k][lang])}"><img src="${up}druck/bilder/${k}-1-${lang}.webp" width="560" height="${height}" alt="" loading="lazy" /><span><strong>${esc(TEXT[lang][k].nav)}</strong><br />${esc(TEXT[lang][k].teaser)}</span></a>`).join('\n')}
+    </div>`
+  const text = `    <div>
+      <h1>${esc(t.h1)}</h1>
+      <p class="lead">${esc(t.lead)}</p>`
+  const top = t.files.length ? `<section class="band himmel">
+  <div class="innen kopf">
+${text}
+      <div class="dateien">
+${t.files.map(([f, name, n]) => `        <a class="back datei" href="${up}druck/${PDFS[lang][f]}" type="application/pdf"><span>${esc(name)}<small>${count(n, lang === 'de')}</small></span>${DOWN}</a>`).join('\n')}
+      </div>
+      <p class="stand">${esc(c.note)}</p>
+    </div>
+    <div class="blaetter n${t.pictures.length}">
+      ${t.pictures.length > 2 ? `${picture(t.pictures[0])}\n      <div class="rest">\n${t.pictures.slice(1).map(p => `        ${picture(p)}`).join('\n')}\n      </div>` : t.pictures.map(picture).join('\n      ')}
+    </div>
+  </div>
+</section>` : `<section class="band himmel">
+  <div class="innen">
+${text}
+    </div>
+${cards}
+  </div>
+</section>`
+  const sheets = SHEETS[kind]?.(lang)
+  const one = sheets ? `
+<section class="band">
+  <div class="innen">
+    <h2>${esc(c.one)}</h2>
+    <div class="wahl${sheets.length > 1 ? ' zwei' : ''}">
+${sheets.map(([f, name, list]) => `      <div>
+${name ? `        <h3>${esc(name)}</h3>\n` : ''}        <ul class="felder${name ? '' : ' worte'}">
+${list.map((g, i) => `          <li><a href="${up}druck/${PDFS[lang][f]}#page=${i + 1}" type="application/pdf">${esc(String(g))}</a></li>`).join('\n')}
+        </ul>
+      </div>`).join('\n')}
+    </div>
+    <p class="stand">${esc(c.oneNote)}</p>
+  </div>
+</section>` : ''
+  // a list with a heading for each point goes across the whole width, below the others
+  const titled = ([, items]) => Array.isArray(items[0])
+  const sections = [...t.sections.filter(s => !titled(s)), ...t.sections.filter(titled)]
+  const parts = sections.length ? `
+<section class="band">
+  <div class="innen">
+    <div class="raster ${side(sections.filter(s => !titled(s)).length)}">
+${sections.map(([h, items, idea]) => `      <section class="card${titled([h, items]) ? ' ganz' : ''}">
+        <h2>${esc(h)}</h2>
+${titled([h, items]) ? `        <div class="fragen drei">\n${items.map(([a, b]) => `          <div>\n            <h3>${esc(a)}</h3>\n            <p>${esc(b)}</p>\n          </div>`).join('\n')}\n        </div>`
+      : items.length > 1 ? `        <ul>\n${items.map(s => `          <li>${esc(s)}</li>`).join('\n')}\n        </ul>` : `        <p>${esc(items[0])}</p>`}${idea ? `\n        <p class="idee">${esc(idea)}</p>` : ''}
+      </section>`).join('\n')}
+    </div>
+  </div>
+</section>` : ''
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -280,46 +369,38 @@ ${kinds.map(k => `    <a class="card vorlage" href="${here(PAGES[k][lang])}"><im
   <link rel="icon" type="image/png" href="${up}favicon.png" />
   <link rel="stylesheet" href="${up}fonts/fonts.css" />
   <link rel="stylesheet" href="${up}rechtliches.css" />
-  <link rel="stylesheet" href="${up}info.css" />
+  <link rel="stylesheet" href="${up}eltern.css" />
   <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
 <!-- written by scripts/print/pages.mjs: change the texts there -->
-<header class="wiese">
-  <img src="${up}icons/icon-192.png" width="112" height="112" alt="Tolubi" />
-  <h1>${esc(t.h1)}</h1>
-</header>
+${bar(lang, file)}
 <main>
-  <p class="lead">${esc(t.lead)}</p>
-${t.files.length ? `  <p class="knoepfe">
-${t.files.map(([f, name, n]) => `    <a class="back" href="${up}druck/${PDFS[lang][f]}" type="application/pdf">${esc(name)} <span class="klein">(${count(n, lang === 'de')})</span></a>`).join('\n')}
-  </p>
-  <p class="stand">${esc(c.note)}</p>
-  <div class="bilder blaetter" tabindex="0" role="group" aria-label="${esc(c.print)}">
-${t.pictures.map(([f, n, alt], i) => `    <img src="${up}druck/bilder/${f}-${n}-${lang}.webp" width="560" height="${height}" alt="${esc(alt)}"${i > 1 ? ' loading="lazy"' : ''} />`).join('\n')}
-  </div>` : cards}
-${t.sections.map(([h, items, idea]) => `
-  <h2>${esc(h)}</h2>
-${items.length > 1 ? `  <ul>\n${items.map(s => `    <li>${Array.isArray(s) ? `<strong>${esc(s[0])}</strong><br />${esc(s[1])}` : esc(s)}</li>`).join('\n')}\n  </ul>` : `  <p>${esc(items[0])}</p>`}${idea ? `\n  <p class="card idee">${esc(idea)}</p>` : ''}`).join('\n')}
-
-  <h2>${esc(c.faq)}</h2>
-${t.faq.map(([q, a]) => `  <h3>${esc(q)}</h3>\n  <p>${mail(a)}</p>`).join('\n')}
-${t.files.length ? `
-  <h2>${esc(c.more)}</h2>
+${top}${one}${parts}
+${questions(c.faq, t.faq)}
+${t.files.length ? `<section class="band">
+  <div class="innen">
+    <h2>${esc(c.more)}</h2>
 ${cards}
-  <p><a href="${here(PAGES.overview[lang])}">${esc(c.all)}</a></p>
-` : ''}
-  <section class="card">
-    <h2>${esc(c.app)}</h2>
-    <p>${esc(c.appText)} <a href="${c.about[0]}">${esc(c.about[1])}</a></p>
-    <p class="knoepfe">
-      <a class="back" href="${c.startHref}">${esc(c.start)}</a>
-      <a class="back hell" href="${esc(store)}" rel="noopener">${esc(c.store)}</a>
-    </p>
-  </section>
+  </div>
+</section>
+` : ''}<section class="wiese">
+  <div class="innen">
+    <div class="card">
+      <h2>${esc(c.app)}</h2>
+      <p>${esc(c.appText)} <a href="${c.about[0]}">${esc(c.about[1])}</a></p>
+      <p class="knoepfe">
+        <a class="back" href="${c.startHref}">${esc(c.start)}</a>
+        <a class="back weiss" href="${esc(store)}" rel="noopener">${esc(c.store)}</a>
+      </p>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="innen fuss">
   <p>${mail(c.from)}</p>
   <p class="stand"><a href="${lang === 'en' ? '../' + PAGES[kind].de : PAGES[kind].en}" hreflang="${other}" lang="${other}">${esc(c.other)}</a> · ${c.legal.map(([f, n]) => `<a href="${f}">${esc(n)}</a>`).join(' · ')}</p>
-</main>
+</footer>
 </body>
 </html>
 `
