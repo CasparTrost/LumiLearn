@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import vm from 'node:vm'
-import { PAGES } from '../../scripts/print/pages.mjs'
+import { PAGES, SHORT } from '../../scripts/print/pages.mjs'
 import { PDFS } from '../../scripts/print/words.mjs'
 
 const code = readFileSync(join(import.meta.dirname, '..', '..', 'public', 'sw.js'), 'utf8')
@@ -32,5 +32,8 @@ describe('the service worker and opened addresses', () => {
   it('leaves the printable sheets and their pages to the network', async () => {
     const files = [...Object.values(PAGES).flatMap(p => [p.de, p.en]), ...Object.values(PDFS.de).map(f => 'druck/' + f), 'sitemap.xml']
     for (const f of files) expect(await open('/' + f), f).toEqual({ answered: false, saved: [] })
+  })
+  it('leaves the short addresses that lead to them to the network too', async () => {
+    for (const p of Object.keys(SHORT)) for (const f of [p, p + '/']) expect(await open('/' + f), f).toEqual({ answered: false, saved: [] })
   })
 })

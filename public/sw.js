@@ -33,6 +33,8 @@ const FONTS = ['fonts.css', 'fredoka-latin.woff2', 'fredoka-latin-ext.woff2', 'n
 const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'widerruf.html', 'rechtliches.css',
   'en/legal-notice.html', 'en/privacy.html', 'en/terms.html', 'en/withdrawal.html',
   'lern-app-fuer-kinder.html', 'en/learning-app-for-kids.html', 'info.css'].map(f => SCOPE + f)
+// short addresses that only lead on to a page (scripts/print/pages.mjs, SHORT)
+const SHORT = ['druckvorlagen', 'printables', 'en/printables', 'en'].map(f => SCOPE + f)
 // the app's own server passes these on (the licence check, the withdrawal
 // form of widerruf.html): never answered or saved here
 const API = SCOPE + 'api/'
@@ -130,9 +132,9 @@ self.addEventListener('fetch', event => {
     // app's page, the network first; saved under their own name, never as index.html (the app
     // would start offline as the Impressum)
     event.respondWith(page(req, url.pathname))
-  } else if (req.mode === 'navigate' && url.pathname !== INDEX && /\.\w+$/.test(url.pathname)) {
+  } else if (req.mode === 'navigate' && url.pathname !== INDEX && (/\.\w+$/.test(url.pathname) || SHORT.includes(url.pathname.replace(/\/$/, '')))) {
     // any other file opened on its own (the printable sheets, their pages, a
-    // picture): straight from the network. Saved below it would become the
+    // picture) and the short addresses: straight from the network. Saved below it would become the
     // app's page, and the app would start offline as a PDF
     return
   } else if (req.mode === 'navigate' && url.pathname.startsWith(SCOPE)) {
