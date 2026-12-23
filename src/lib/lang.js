@@ -41,6 +41,14 @@ function start() {
   const lang = pickLanguage({ search, chosen, usedBefore, device: navigator.languages?.[0] ?? navigator.language ?? 'de' })
   if (lang !== chosen) { try { localStorage.setItem(LANG_KEY, lang) } catch { /* storage blocked */ } }
   document.documentElement.lang = lang
+  // i18n-ok: index.html is written in German, these are its English texts
+  if (lang === 'en') {
+    document.title = 'Tolubi: learning app for kids up to age 8'
+    document.querySelector?.('meta[name="description"]')?.setAttribute('content',
+      'Numbers, letters, shapes, feelings, and art: 24 learning games for kids up to age 8. No ads, no account, no subscription. Five games are free.')
+    const manifest = document.querySelector?.('link[rel="manifest"]')
+    if (manifest) manifest.href = manifest.href.replace(/manifest\.webmanifest$/, 'manifest-en.webmanifest')
+  }
   return lang
 }
 

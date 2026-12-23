@@ -165,7 +165,7 @@ export default function GameScreen() {
         >
           <PxIcon name="back" size={20} color="#fff" />
         </button>
-        <TileArt mod={mod} size={44} />
+        <span className="hud-hide-xs" style={{ display: 'flex', flexShrink: 0 }}><TileArt mod={mod} size={44} /></span>
         <span className="px-title hud-hide-sm" style={{ fontSize: 'clamp(16px,3vw,28px)', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {mod.title}
         </span>

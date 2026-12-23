@@ -8,8 +8,21 @@
          es nicht mehr gibt, und kein Spiel lädt mehr. Die Dateien selbst
          dürfen gern zwischengespeichert bleiben — nur diese Seite nicht. -->
     <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
-    <title>Tolubi 🌟</title>
-    <meta name="description" content="Tolubi: Lernspiele für Kinder bis 8 Jahre" />
+    <title>Tolubi: Lern-App für Kinder bis 8 Jahre</title>
+    <meta name="description" content="Zahlen, Buchstaben, Formen, Gefühle und Malen: 24 Lernspiele für Kinder bis 8 Jahre. Ohne Werbung, ohne Konto, ohne Abo. Fünf Spiele sind kostenlos." />
+    <!-- In English the app puts its own title and description here (lib/lang.js).
+         The pages for parents (scripts/info-pages.mjs) carry the texts search
+         engines and shared links need; this page is the app itself. -->
+    <link rel="alternate" hreflang="de" href="https://tolubi.com/?lang=de" />
+    <link rel="alternate" hreflang="en" href="https://tolubi.com/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://tolubi.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tolubi" />
+    <meta property="og:title" content="Tolubi: Lern-App für Kinder bis 8 Jahre" />
+    <meta property="og:description" content="24 Lernspiele in fünf Bereichen, ohne Werbung, ohne Konto und ohne Abo." />
+    <meta property="og:url" content="https://tolubi.com/" />
+    <meta property="og:image" content="https://tolubi.com/images/info/teilen-de.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The fonts come with the app (public/fonts): LumiLearn asks no other
          server for anything. The build adds a Content-Security-Policy that
          holds it to that (vite.config.js, contentSecurityPolicy). -->
@@ -27,6 +40,10 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p>Tolubi braucht JavaScript. <a href="./lern-app-fuer-kinder.html">Was Tolubi ist, steht hier.</a></p>
+      <p lang="en">Tolubi needs JavaScript. <a href="./en/learning-app-for-kids.html">Read about Tolubi here.</a></p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

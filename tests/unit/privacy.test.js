@@ -271,7 +271,8 @@ describe('no other server', () => {
     expect(existsSync(join(ROOT, 'public/fonts/OFL-Nunito.txt'))).toBe(true)
     const index = read('index.html')
     expect(index).toContain('href="/fonts/fonts.css"')
-    expect(index).not.toMatch(/googleapis|gstatic|https?:\/\//)
+    // its own address is for search engines and shared links, nothing is loaded from it
+    expect(index.replaceAll('https://tolubi.com/', '')).not.toMatch(/googleapis|gstatic|https?:\/\//)
   })
   it('the service worker saves the fonts and the pages, and knows no other server', () => {
     const sw = read('public/sw.js')

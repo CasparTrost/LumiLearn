@@ -26,6 +26,8 @@ import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 const URL = process.env.URL ?? 'http://localhost:4173/LumiLearn/'
 const SIZES = { phone: [360, 740], tablet: [1024, 768], desktop: [1440, 900] }
 const save = { version: 2, language: 'de', activeProfileId: 'p1', settings: { parentPin: '1234', pinIsDefault: true },
+  // the full version: 19 of the 24 games are locked without it (section 9 takes it out again, freeSave)
+  fullVersion: { key: 'K', instanceId: 'i', activatedAt: '2026-12-01T10:00:00Z', lastCheck: Date.now(), lastTry: Date.now() },
   profiles: { p1: { id: 'p1', name: 'Mia', age: 7, avatar: '🦊', progress: {}, streak: { count: 0, lastDate: null },
     dailyMission: { date: null, missions: [], completedIds: [] }, lastPlayed: null,
     // Lumi chosen (the chick): the free first choice would open by itself
@@ -46,7 +48,7 @@ const problems = []
 
 // paywall: this device turns the paywall on (the free and the full version's runs)
 async function newPage([w, h], seed, { paywall = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000 })
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, locale: 'de-DE' })
   await ctx.addInitScript(mute)
   if (paywall) await ctx.addInitScript(() => localStorage.setItem('lumilearn_paywall', '1'))
   if (seed) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lumilearn_save', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(seed))

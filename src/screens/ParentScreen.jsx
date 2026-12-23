@@ -52,7 +52,7 @@ export const PAGES = [
   { id: 'full',    title: () => tr('Vollversion', 'Full version'), paywall: true },
   { id: 'pin',     title: () => tr('Eltern-PIN', 'Parent PIN') },
   { id: 'data',    title: () => tr('Sicherung und Daten', 'Backup and data') },
-  { id: 'why',     title: () => tr('So lernt dein Kind', 'How your child learns') },
+  { id: 'why',     title: () => tr('So lernt dein Kind', 'How kids learn') },
   { id: 'legal',   title: () => tr('Rechtliches', 'Legal') },
 ]
 export const shownPages = () => PAGES.filter(p => !p.paywall || paywallOn())
