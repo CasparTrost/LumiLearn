@@ -24,6 +24,7 @@
       <li>Es gibt <strong>kein Konto</strong>, keine Anmeldung, <strong>keine Werbung</strong>, <strong>kein Tracking</strong>, keine Analyse-Dienste und <strong>keine Cookies</strong>.</li>
       <li>Die App lädt nur von ihrem eigenen Server, auch die Schriften. Zwei Ausnahmen gibt es, beide nur für Eltern und nur mit der Vollversion: Gekauft wird auf einer Seite des Zahlungsdienstes Stripe (auf Wunsch mit PayPal), und der Code der Vollversion wird über unseren Server bei unserem Lizenzserver geprüft (Abschnitt 7).</li>
       <li>In der <strong>Android-App</strong> aus Google Play steckt die ganze App schon im Download; gekauft wird dort über Google Play (Abschnitt 8).</li>
+      <li>In den <strong>USA</strong> schickt die Android-App gar nichts an uns, auch nicht für die Vollversion (Abschnitt 13).</li>
       <li>Ein eigenes Foto im Mal-Atelier gibt es nur nach dem Elterntor. Es wird auf dem Gerät in eine Linienzeichnung umgewandelt und nirgends hochgeladen.</li>
       <li>Löschen kannst du alles selbst, im Elternbereich.</li>
     </ul>
@@ -34,6 +35,7 @@
     Caspar Trost &amp; Tim Josse GbR – Brozilla<br />
     vertreten durch die Gesellschafter Caspar Trost und Tim Josse<br />
     Albert-Einstein-Straße 47, 02977 Hoyerswerda, Deutschland<br />
+    Telefon: 0911 98397722<br />
     E-Mail: <a href="mailto:info@brozillattv.de">info@brozillattv.de</a>
   </p>
   <p>Weitere Angaben stehen im <a href="impressum.html">Impressum</a>.</p>
@@ -69,7 +71,7 @@
       <tr>
         <td>Lokaler Speicher, weitere kleine Einträge (<code>lumi…</code>)</td>
         <td>Die Sprache der App, Musik an oder aus und ihre Lautstärke, wie oft Tolubi schon begrüßt hat, welche Geschichten im
-          Gefühlsdetektiv zuletzt dran waren, die Wartezeit des Elterntors nach falschen Antworten.</td>
+          Gefühlsdetektiv zuletzt dran waren, die Wartezeit des Elterntors nach falschen Antworten, in der Android-App außerdem das Land deines Google-Play-Kontos (Abschnitt 8).</td>
       </tr>
       <tr>
         <td>Browser-Datenbank (<code>IndexedDB</code>) <code>lumilearn-album</code></td>
@@ -243,7 +245,9 @@
       (Google Ireland Limited) Daten zu deinem Google-Konto und Gerät in eigener Verantwortung, nach der
       Datenschutzerklärung von Google (https://policies.google.com/privacy). Google Play zeigt uns zusammengefasste Statistiken (etwa wie oft die App
       installiert wurde) und, wenn jemand Android erlaubt hat, Diagnosedaten an Google zu senden, Absturzberichte ohne
-      Angaben zur Person. Mehr bekommen wir von Google Play nicht.</li>
+      Angaben zur Person. Zu Käufen gibt uns Google Play außerdem Verkaufsberichte für unsere Buchhaltung: Bestellnummer,
+      Datum, Produkt, Betrag sowie Land, Bundesland, Ort und Postleitzahl des Käufers. Name, E-Mail-Adresse und Angaben zu
+      deinem Kind stehen nicht darin. Mehr bekommen wir von Google Play nicht.</li>
     <li><strong>Keine Ladevorgänge vom Server:</strong> Programm, Bilder, Töne und Schriften stecken in der App selbst.
       Sie lädt beim Start nichts von unserem Server; Abschnitt 6 gilt für sie nur bei der Prüfung der Vollversion.
       Einen Offline-Speicher (Service Worker) braucht sie deshalb nicht.</li>
@@ -256,8 +260,15 @@
     <li><strong>Berechtigungen:</strong> Die App verlangt nur den Zugang zum Internet (für den Kauf und die Prüfung der
       Vollversion) und die Kauf-Funktion von Google Play. Sie greift nicht auf Kamera, Mikrofon, Standort, Kontakte oder
       Werbe-ID zu.</li>
+    <li><strong>Land:</strong> Die App fragt Google Play auf diesem Gerät, zu welchem Land dein Google-Play-Konto gehört,
+      und merkt sich das Land auf dem Gerät. Sie braucht es, weil in den USA andere Regeln für Kinder-Apps gelten.</li>
   </ul>
   <h3>Kauf in der Android-App über Google Play</h3>
+  <p>
+    <strong>In den USA ist das anders:</strong> Dort schickt die App nichts an unseren Lizenzserver, und es gibt keinen
+    Code. Was stattdessen gilt, steht in Abschnitt 13. Solange Google Play der App das Land nicht genannt hat, schickt sie
+    einen Kauf ebenfalls nicht an unseren Lizenzserver.
+  </p>
   <ul>
     <li><strong>Wie:</strong> In der Android-App kaufen Eltern die Vollversion im Elternbereich über Google Play,
       nicht über Stripe. Verkäufer ist dabei Google (Google Commerce Limited, 70 Sir John Rogerson’s Quay, Dublin 2,
@@ -330,6 +341,27 @@
     Tolubi ist für Kinder bis 8 Jahre gemacht und wird von den Eltern eingerichtet. Wir erheben keine Daten
     von Kindern: Was die App speichert, bleibt auf dem Gerät der Familie.
   </p>
+
+  <h2>13. Familien in den USA</h2>
+  <p>
+    Dieser Abschnitt gilt für die Android-App, wenn dein Google-Play-Konto zu den USA gehört. Wo er von den Abschnitten
+    oben abweicht, gilt dieser Abschnitt. Ausführlicher und auch für die Website steht das auf der
+    <a href="en/privacy.html">englischen Seite</a>.
+  </p>
+  <ul>
+    <li><strong>Die App schickt nichts an uns.</strong> Gekauft wird bei Google Play. Die App fragt Google Play auf dem
+      Gerät, ob dein Google-Konto die Vollversion gekauft hat, und speichert auf dem Gerät, dass sie freigeschaltet ist
+      und seit wann. Unseren Lizenzserver fragt sie nicht. Einen Code gibt es nicht. Auf einem weiteren Gerät mit
+      demselben Google-Konto wählst du „Kauf wiederherstellen“.</li>
+    <li><strong>Das Alter deines Google-Kontos:</strong> Einige Bundesstaaten, zum Beispiel Texas, verlangen, dass
+      App-Stores einer App die Altersspanne eines Kontos nennen und ob ein Elternteil zugestimmt hat. Deshalb fragt die App
+      Google Play beim Start und vor einem Kauf, ob so ein Gesetz für das Konto gilt, und wenn ja, nach dieser Auskunft.
+      Sie entscheidet damit nur, ob mit diesem Konto gekauft werden darf. Die Spiele laufen immer gleich. Die Auskunft
+      wird nicht gespeichert und an niemanden geschickt.</li>
+    <li><strong>Deine Rechte als Elternteil:</strong> Alles über dein Kind siehst und löschst du selbst auf dem Gerät. Wenn
+      du glaubst, dass wir doch etwas über dein Kind bekommen haben, melde dich bei uns (Abschnitt 1). Wir sagen dir, was
+      wir haben, und löschen es auf Wunsch. Wir verkaufen und teilen keine Daten über dein Kind.</li>
+  </ul>
 
   <p class="stand">Stand: Dezember 2026</p>
 

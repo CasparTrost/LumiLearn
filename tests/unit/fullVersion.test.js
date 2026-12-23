@@ -600,7 +600,7 @@ describe('without the paywall (the config before the launch)', () => {
   })
   it('the parent area\'s texts are the ones from before (the licence server and Stripe only with the paywall)', () => {
     const parent = read('src/screens/ParentScreen.jsx')
-    expect(parent).toMatch(/\{paywallOn\(\)\s+\? tr\('Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking\. Nur der Code der Vollversion wird[^']*Lizenzserver geprüft\. Gekauft wird beim Anbieter von Tolubi \(siehe Impressum\), bezahlt über Stripe\.',/)
+    expect(parent).toMatch(/: paywallOn\(\)\s+\? tr\('Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking\. Nur der Code der Vollversion wird[^']*Lizenzserver geprüft\. ' \+\s+\(native \? 'Gekauft und bezahlt wird über Google Play\.' : 'Gekauft wird beim Anbieter von Tolubi \(siehe Impressum\), bezahlt über Stripe\.'\),/)
     expect(parent).toContain(": tr('Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.',")
     expect(parent).toContain("{paywallOn() ? ', nicht die Eltern-PIN und nicht den Code der Vollversion' : ' und nicht die Eltern-PIN'}")
   })

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../hooks/useFocusTrap.js'
 import { tr } from '../lib/lang.js'
+import { isNativeApp } from '../lib/platform.js'
 
 /**
  * Impressum, Datenschutz, Lizenzen and the AGB inside the app.
@@ -27,7 +28,9 @@ import { tr } from '../lib/lang.js'
  * Content-Security-Policy allows no form (build/csp.js; the page has its
  * own). A link to it is an ordinary link everywhere, also in a page shown
  * here: the browser opens the page itself, and its "Zurück zu Tolubi" leads
- * back.
+ * back. In the Android app there is no server to send the form to (its own
+ * address is the phone itself): there the link opens the page on tolubi.com,
+ * in the browser (ownPageHref).
  */
 
 const BASE = import.meta.env.BASE_URL
@@ -35,6 +38,8 @@ const BASE = import.meta.env.BASE_URL
 export const PAGES = ['impressum.html', 'datenschutz.html', 'lizenzen.html', 'agb.html', 'en/legal-notice.html', 'en/privacy.html', 'en/terms.html']
 /** The pages the browser opens itself (a form that is really sent). */
 export const OWN_PAGES = ['widerruf.html', 'en/withdrawal.html']
+/** Where a link to one of OWN_PAGES leads: the page next to the app, from the Android app the one on tolubi.com. */
+export const ownPageHref = file => (isNativeApp() ? `https://tolubi.com/${file}` : `${BASE}${file}`)
 /** The file name of a link to one of `pages` on the app's own server, or null. */
 export function legalFile(href, pages = PAGES, here = window.location) {
   try {
@@ -126,7 +131,10 @@ function LegalView({ file, onGo, onClose }) {
         const own = legalFile(to, OWN_PAGES)
         // a page of its own: the address in full, whatever address the app
         // itself was opened with; the click is left to the browser (below)
-        if (own) a.setAttribute('href', `${BASE}${own}`)
+        if (own) {
+          a.setAttribute('href', ownPageHref(own))
+          if (isNativeApp()) { a.target = '_blank'; a.rel = 'noopener noreferrer' }
+        }
         else if (!pageOf(to) && /^https?:/i.test(to)) {
           a.target = '_blank'; a.rel = 'noopener noreferrer'
         }

@@ -27,6 +27,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TolubiDevicePlugin.class);
         // Google Play's rating dialog, asked for in the parent area only (src/lib/storeReview.js)
         registerPlugin(TolubiReviewPlugin.class);
+        // Google Play's age signals, in the USA only (src/lib/ageSignals.js)
+        registerPlugin(TolubiAgePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideSystemBars();

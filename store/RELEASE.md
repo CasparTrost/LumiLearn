@@ -129,3 +129,19 @@ Texte aus LISTING.md eintragen. Noch zu erstellen (nicht im Repository):
   `public/agb.html` dort ebenfalls nachziehen.
 - Die Telefonnummer fehlt weiterhin in AGB, Impressum und Bestätigungs-E-Mail (bestehender
   offener Punkt).
+
+## USA
+
+In den USA (Land des Google-Play-Kontos, `src/lib/storeRegion.js`) verhält sich die App anders:
+
+- Sie schickt nichts an unseren Server. Den Kauf prüft sie nur mit Google Play auf dem Gerät und
+  bestätigt ihn dort selbst. Es gibt keinen Code und keine Zählung der Geräte.
+- Vor dem Kauf fragt sie Google Play nach dem Alter des Kontos, wo ein Gesetz das verlangt
+  (Play Age Signals, `src/lib/ageSignals.js`, `TolubiAgePlugin.java`). Die Antwort wird nicht
+  gespeichert und nicht verschickt.
+- Die Tagesserie wird nicht gezeigt (`src/lib/dayStreak.js`).
+- „Vertrag widerrufen“ entfällt. In allen anderen Ländern öffnet der Link im Elternbereich das
+  Formular auf tolubi.com im Browser.
+
+Neue Version der Bibliothek `age-signals`: die Zahlenwerte in `ageSignals.js` gegen Googles Klassen
+prüfen (`javap -constants`), sie stehen dort als Zahlen.

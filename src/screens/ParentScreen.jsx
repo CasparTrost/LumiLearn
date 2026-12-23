@@ -19,12 +19,14 @@ import { albumDeleteProfile } from '../lib/album.js'
 import { wipeDevice } from '../lib/deviceData.js'
 import FullVersionPanel from '../components/FullVersionPanel.jsx'
 import { FULL_VERSION_CONFIG } from '../lib/fullVersionConfig.js'
-import { openLegal } from '../components/LegalView.jsx'
+import { openLegal, ownPageHref } from '../components/LegalView.jsx'
 import { deactivate, hasFullVersion, isFree, paywallOn, FREE_GAMES } from '../lib/fullVersion.js'
 import { isNativeApp } from '../lib/platform.js'
 import { playProduct } from '../lib/playBilling.js'
 import { saveNative } from '../lib/nativeFiles.js'
 import { maybeAskForReview } from '../lib/storeReview.js'
+import { useDayStreak } from '../lib/dayStreak.js'
+import { LOCAL_ONLY, useStoreCountry } from '../lib/storeRegion.js'
 import '../styles/parent.css'
 
 // The pages Impressum, Datenschutz, AGB and Lizenzen (public/*.html), next
@@ -38,7 +40,9 @@ const LEGAL = [
   ['widerruf.html', tr('Vertrag widerrufen', 'Withdraw from contract')],
   ['lizenzen.html', tr('Lizenzen (Schriften und Programmteile)', 'Licenses (fonts and software)')],
 ]
-const legalHref = f => `${import.meta.env.BASE_URL}${page(f)}`
+const legalHref = f => (f === 'widerruf.html' ? ownPageHref(page(f)) : `${import.meta.env.BASE_URL}${page(f)}`)
+// the Android app: that page is on tolubi.com and opens in the browser
+const outside = f => (f === 'widerruf.html' && isNativeApp() ? { target: '_blank', rel: 'noopener noreferrer' } : {})
 
 /**
  * The pages of the parent area. It opens on an overview (how the child is
@@ -322,6 +326,10 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const hiddenCount = MODULES.filter(m => hiddenGames.includes(m.id)).length
   const shownCount = MODULES.length - hiddenCount
   const full = hasFullVersion(state.fullVersion)
+  const streakShown = useDayStreak()
+  // the USA: nothing is sent to us, so there is no code and no form to send (lib/storeRegion.js)
+  const native = isNativeApp()
+  const usa = LOCAL_ONLY.has(useStoreCountry()) && native
   const setGameShown = (id, shown) => {
     dispatch({ type: 'SET_GAME_HIDDEN', payload: { id, hidden: !shown, profileId: view.id } })
     showToast(shown ? tr(`${moduleTitle(id)} wird wieder gezeigt`, `${moduleTitle(id)} is shown again`)
@@ -362,10 +370,11 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   // Everything of the family in this browser, then the app starts anew
   // (the welcome screen). The offline copy of the app stays: it holds no
   // data of the children (lib/deviceData.js).
+  const hasPurchase = paywallOn() && !!state.fullVersion?.key
   const wipeAll = () => setConfirm({
     title: tr('Alle Daten auf diesem Gerät löschen?', 'Delete all data on this device?'),
-    text: tr(`Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${paywallOn() && state.fullVersion?.key ? ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)' : ''}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
-      `This deletes all children (${profiles.length}) with their progress, stars, and stickers, all pictures in Art Studio including the coloring pages made from photos, the settings, the parent PIN, and the error log${paywallOn() && state.fullVersion?.key ? ', plus the code for the full version on this device (you can enter the code from your purchase again)' : ''}. Tolubi then starts like the very first time. This cannot be undone. A backup made beforehand keeps the progress.`),
+    text: tr(`Gelöscht werden alle Kinder (${profiles.length}) mit ihren Spielständen, Sternen und Stickern, alle Bilder im Mal-Atelier mit den eigenen Vorlagen aus Fotos, die Einstellungen, die Eltern-PIN und das Fehler-Log${!hasPurchase ? '' : state.fullVersion.local ? ', dazu die Freischaltung der Vollversion auf diesem Gerät (der Kauf bleibt bei Google Play)' : ', dazu der Code der Vollversion auf diesem Gerät (er lässt sich mit der Kauf-E-Mail wieder eingeben)'}. Danach startet Tolubi wie beim ersten Mal. Das lässt sich nicht rückgängig machen; eine Sicherung vorher bewahrt die Spielstände auf.`,
+      `This deletes all children (${profiles.length}) with their progress, stars, and stickers, all pictures in Art Studio including the coloring pages made from photos, the settings, the parent PIN, and the error log${!hasPurchase ? '' : state.fullVersion.local ? ', plus the full version on this device (Google Play keeps your purchase)' : ', plus the code for the full version on this device (you can enter the code from your purchase again)'}. Tolubi then starts like the very first time. This cannot be undone. A backup made beforehand keeps the progress.`),
     yesLabel: tr('Alles löschen', 'Delete everything'),
     onYes: async () => {
       // the code's activation on this device is let go first (best effort)
@@ -462,8 +471,8 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
               <div className="pa-stats">
                 <Stat value={tr(`${o.today} Min.`, `${o.today} min`)} label={tr('heute', 'today')} />
                 <Stat value={tr(`${o.week} Min.`, `${o.week} min`)} label={tr('letzte 7 Tage', 'last 7 days')} />
-                <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? tr('Tag', 'day') : tr('Tage', 'days')}` : '–'}
-                  label={o.streak ? tr('in Folge', 'in a row') : tr('keine Serie', 'no streak')} />
+                {streakShown && <Stat value={o.streak ? `${o.streak} ${o.streak === 1 ? tr('Tag', 'day') : tr('Tage', 'days')}` : '–'}
+                  label={o.streak ? tr('in Folge', 'in a row') : tr('keine Serie', 'no streak')} />}
               </div>
               {o.struggling.length > 0 && (
                 <div className="pa-note">
@@ -655,8 +664,8 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
     <>
       <FullVersionPanel onToast={showToast} onConfirm={setConfirm} />
       <p className="pa-intro">
-        {tr('Einen Kauf widerrufen:', 'To withdraw from a purchase on our website:')} <a href={legalHref('widerruf.html')} style={{ color:'var(--px-ink)', fontWeight:800 }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>.
-        {' '}{tr('Alle Rechtstexte stehen unter', 'You will find all legal texts under')} <button className="pa-link" onClick={() => open('legal')}>{tr('Rechtliches', 'Legal')}</button>.
+        {!usa && <>{native ? tr('Einen Kauf auf unserer Website widerrufen:', 'To withdraw from a purchase on our website:') : tr('Einen Kauf widerrufen:', 'To withdraw from a purchase on our website:')} <a href={legalHref('widerruf.html')} {...outside('widerruf.html')} style={{ color:'var(--px-ink)', fontWeight:800 }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>.{' '}</>}
+        {tr('Alle Rechtstexte stehen unter', 'You will find all legal texts under')} <button className="pa-link" onClick={() => open('legal')}>{tr('Rechtliches', 'Legal')}</button>.
       </p>
     </>
   )
@@ -752,20 +761,28 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
   const legalPage = () => (
     <>
       <nav aria-label={tr('Rechtliches', 'Legal')} className="pa-list" style={{ marginBottom:14 }}>
-        {LEGAL.map(([file, label]) => (
-          <a key={file} href={legalHref(file)} onClick={openLegal} className="pa-item">{label}</a>
+        {LEGAL.filter(([file]) => !usa || file !== 'widerruf.html').map(([file, label]) => (
+          <a key={file} href={legalHref(file)} {...outside(file)} onClick={openLegal} className="pa-item">{label}</a>
         ))}
       </nav>
       <Card>
         {/* (the English app sells nothing on the web, components/FullVersionPanel.jsx) */}
         <div style={{ ...SMALL, marginBottom:10 }}>
-          {paywallOn()
-            ? tr('Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.',
+          {usa
+            ? tr('Tolubi speichert alles nur auf diesem Gerät und schickt nichts an uns: kein Konto, keine Werbung, kein Tracking. Gekauft wird über Google Play; geprüft wird der Kauf nur mit Google Play auf diesem Gerät.',
+              'Tolubi saves everything on this device only and sends nothing to us: no account, no ads, no tracking. You buy through Google Play, and the purchase is checked with Google Play on this device only.')
+            : paywallOn()
+            ? tr('Tolubi speichert alles nur auf diesem Gerät: kein Konto, keine Werbung, kein Tracking. Nur der Code der Vollversion wird beim Freischalten und danach etwa einmal im Monat bei unserem Lizenzserver geprüft. ' +
+              (native ? 'Gekauft und bezahlt wird über Google Play.' : 'Gekauft wird beim Anbieter von Tolubi (siehe Impressum), bezahlt über Stripe.'),
               'Tolubi saves everything on this device only: no account, no ads, no tracking. Only a code for the full version is checked with our license server, when you enter it and then about once a month.')
             : tr('Tolubi speichert alles nur auf diesem Gerät und schickt nichts an andere Server: kein Konto, keine Werbung, kein Tracking.',
               'Tolubi saves everything on this device only and sends nothing to other servers: no account, no ads, no tracking.')}
         </div>
-        {paywallOn() && (
+        {usa ? (
+          <div style={{ ...SMALL, marginBottom:10 }}>
+            {tr('Für Käufe und Erstattungen gelten die Bedingungen von Google Play.', 'Google Play’s terms apply to purchases and refunds.')}
+          </div>
+        ) : paywallOn() && (
           <div style={{ ...SMALL, marginBottom:10 }}>
             {tr('Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server.',
               'If you bought a code on our website, the terms and customer information apply. They also explain your right of withdrawal. Under “Withdraw from contract” you can withdraw from that purchase online. The form there sends your name, the details of the contract, and your email address to our server. For a purchase in the Android app, Google Play handles refunds.')}

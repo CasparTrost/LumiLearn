@@ -2,6 +2,7 @@
 // src/lib/fullVersion.js redeemPlay) and what keeps the two builds apart
 // (src/lib/platform.js). The Play plugin is a stand-in; the licence server
 // is a stubbed fetch answering like training-optimizer's tolubiLicenses …/play.
+// All of it for a Google Play account in Germany; the USA is in usa.test.js.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -12,9 +13,12 @@ import { buy, restore, settle, setStoreForTests, PLAY_PURCHASED, PLAY_PENDING } 
 import { redeemPlay, revalidate, cleanFullVersion, activeConfig, instanceName, setPaywallForTests, PLAY_REASON_TEXT } from '../../src/lib/fullVersion.js'
 import { setNativeForTests, isNativeApp } from '../../src/lib/platform.js'
 import { setDeviceModelForTests, deviceModel } from '../../src/lib/deviceModel.js'
+import { setCountryForTests } from '../../src/lib/storeRegion.js'
 import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 import { AppContext, initialState } from '../../src/AppContext.jsx'
 import FullVersionPanel from '../../src/components/FullVersionPanel.jsx'
+import { ParentArea } from '../../src/screens/ParentScreen.jsx'
+import WelcomeScreen from '../../src/screens/WelcomeScreen.jsx'
 import { cspFor, CSP } from '../../build/csp.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -32,6 +36,7 @@ const purchase = (over = {}) => ({ productIdentifier: 'tolubi_vollversion', purc
 function fakeStore({ bought = purchase(), owned = [], fail } = {}) {
   return {
     configure: vi.fn(async () => {}),
+    getStorefront: vi.fn(async () => ({ countryCode: 'DE' })),
     getProduct: vi.fn(async () => ({ product: { title: 'Vollversion', priceString: '9,99 €' } })),
     purchaseProduct: vi.fn(async () => { if (fail) throw fail; return bought }),
     getPurchases: vi.fn(async () => ({ purchases: owned })),
@@ -39,8 +44,8 @@ function fakeStore({ bought = purchase(), owned = [], fail } = {}) {
   }
 }
 
-beforeEach(() => { setNativeForTests(true) })
-afterEach(() => { setNativeForTests(null); setDeviceModelForTests(null); setStoreForTests(null); setPaywallForTests(null) })
+beforeEach(() => { setNativeForTests(true); setCountryForTests('DE') })
+afterEach(() => { setNativeForTests(null); setCountryForTests(null); setDeviceModelForTests(null); setStoreForTests(null); setPaywallForTests(null) })
 
 describe('two builds, one source', () => {
   it('the web build is the web app unless built with --mode android', () => {
@@ -102,6 +107,28 @@ describe('the parent area of the Android app', () => {
     expect(html).toContain('data-play-code')
     expect(html).toContain(KEY)
     expect(html).toContain('Kauf wiederherstellen')
+  })
+})
+
+describe('"Vertrag widerrufen" in the Android app', () => {
+  // the form is sent to the server the page came from: inside the app that is the phone itself
+  const screen = (el, over = {}) => renderToStaticMarkup(createElement(AppContext.Provider,
+    { value: { state: { ...initialState, screen: 'parent', ...over }, dispatch: () => {} } }, el))
+  beforeEach(() => setPaywallForTests(true))
+  const legal = () => screen(createElement(ParentArea, { onClose: () => {}, initialPage: 'legal' }))
+  const full = () => screen(createElement(ParentArea, { onClose: () => {}, initialPage: 'full' }))
+  it('opens the page on tolubi.com from the parent area, and is not on the welcome screen', () => {
+    for (const html of [legal(), full()]) expect(html).toMatch(/<a [^>]*href="https:\/\/tolubi\.com\/widerruf\.html"[^>]*target="_blank"/)
+    expect(screen(createElement(WelcomeScreen, {}), { screen: 'welcome' })).not.toMatch(/data-withdraw|widerruf\.html/)
+  })
+  it('is not offered in the USA, where nothing was sold on the website', () => {
+    setCountryForTests('US')
+    expect(legal() + full()).not.toMatch(/widerruf\.html/)
+  })
+  it('stays the page next to the app on the web', () => {
+    setNativeForTests(false)
+    expect(legal()).toMatch(/href="[^":]*widerruf\.html"/)
+    expect(screen(createElement(WelcomeScreen, {}), { screen: 'welcome' })).toMatch(/data-withdraw/)
   })
 })
 
@@ -265,6 +292,8 @@ describe('the Android project', () => {
     const m = read('android/app/src/main/AndroidManifest.xml')
     expect([...m.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(x => x[1])).toEqual(['android.permission.INTERNET'])
     expect(m).toMatch(/android:allowBackup="false"/)
+    // and the web view sends Google no usage statistics
+    expect(m).toMatch(/android\.webkit\.WebView\.MetricsOptOut" android:value="true"/)
   })
   it('signs with an upload key from outside the repository, never one inside it', () => {
     const g = read('android/app/build.gradle')

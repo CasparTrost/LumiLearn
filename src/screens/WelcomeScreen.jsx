@@ -11,6 +11,7 @@ import { useSideways } from '../components/ParentGate.jsx'
 import { openLegal } from '../components/LegalView.jsx'
 import ParentInfo from '../components/ParentInfo.jsx'
 import { asset } from '../lib/assets.js'
+import { isNativeApp } from '../lib/platform.js'
 
 const HELLO = line('menue/hallo')
 const SIDEWAYS = '(orientation: landscape) and (max-height: 640px)'
@@ -185,7 +186,9 @@ export default function WelcomeScreen() {
           "Vertrag widerrufen" (§ 356a BGB: easy to reach, set apart from
           the rest) is a link of its own with a border, on a line of its own
           (sideways, where there is no room below: beside the others). It
-          opens the page itself, whose form the browser sends. Plain small
+          opens the page itself, whose form the browser sends. Not in the
+          Android app: purchases there are Google Play's, and the way out to
+          tolubi.com is behind the gate (ParentScreen).  Plain small
           text for the parents: no picture, no price, nothing about buying.
           On a short upright phone (320×568) the second line has room only
           with less air above: the gap shrinks below 624 px of height. */}
@@ -201,10 +204,10 @@ export default function WelcomeScreen() {
           {' · '}
           <a href={LEGAL_HREF('agb.html')} onClick={openLegal} style={LEGAL_LINK}>{tr('AGB', 'Terms')}</a>
         </span>
-        <a href={LEGAL_HREF('widerruf.html')} data-withdraw style={{
+        {!isNativeApp() && <a href={LEGAL_HREF('widerruf.html')} data-withdraw style={{
           ...LEGAL_TEXT, display: 'inline-flex', alignItems: 'center', minHeight: 24, padding: '0 12px',
           background: 'rgba(30, 40, 70, 0.32)', border: '2px solid rgba(255, 255, 255, 0.75)', borderRadius: 999,
-        }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>
+        }}>{tr('Vertrag widerrufen', 'Withdraw from contract')}</a>}
       </nav>
 
       {/* For the parents: a small button top left (the music button is top right), out of the child's way */}

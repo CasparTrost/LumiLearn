@@ -7,6 +7,7 @@ import { hasFullVersion, isFree, activate, deactivate, paywallOn, checkoutUrlWit
 import { openLegal } from './LegalView.jsx'
 import PlayShop from './PlayShop.jsx'
 import { isNativeApp } from '../lib/platform.js'
+import { LOCAL_ONLY, useStoreCountry } from '../lib/storeRegion.js'
 import { EN, tr } from '../lib/lang.js'
 
 /**
@@ -26,6 +27,8 @@ import { EN, tr } from '../lib/lang.js'
  * (components/PlayShop.jsx): no consent box, no Stripe, Play's price and
  * Play's purchase dialog, and "Kauf wiederherstellen". The code a Play
  * purchase was turned into is shown once unlocked, for further devices.
+ * In the USA a purchase has no code: Google Play alone holds it, and nothing
+ * is sent to us (lib/storeRegion.js). So nothing there speaks of a code.
  * The English app sells nothing here (lib/fullVersionConfig.js priceEn): no
  * consent box and no Stripe, only where the full version is sold (the
  * Android app) and the field for its code.
@@ -63,6 +66,8 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
   const [agreed, setAgreed] = useState(false)
   const shopOpen = !!FULL_VERSION_CONFIG.checkoutUrl
   const native = isNativeApp()
+  // the USA: no codes, nothing is sent to us
+  const noCodes = LOCAL_ONLY.has(useStoreCountry()) && native
   // the Android app: Play's price for this country, once Play has said it
   const [playPrice, setPlayPrice] = useState('')
 
@@ -115,7 +120,16 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               {tr('Vollversion aktiv seit', 'Full version active since')} {longDate(fv.activatedAt)}{fv.test ? tr(' (Test-Code)', ' (test code)') : ''}
             </span>
           </div>
-          {fv.playToken ? (
+          {fv.local ? (
+            <div data-play-local style={{ ...SMALL, marginBottom:10 }}>
+              {tr(`Alle ${MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet. ` +
+                'Gekauft über Google Play: auf einem weiteren Gerät mit demselben Google-Konto „Kauf wiederherstellen“ wählen. ' +
+                'Der Kauf wird nur mit Google Play auf diesem Gerät geprüft, an uns geht nichts.',
+                `All ${MODULES.length} games are open for every child on this device, even without the internet. ` +
+                'Bought through Google Play: on another device with the same Google account, choose “Restore purchase”. ' +
+                'The purchase is checked with Google Play on this device only. Nothing is sent to us.')}
+            </div>
+          ) : fv.playToken ? (
             <div style={{ ...SMALL, marginBottom:10 }}>
               {tr(`Alle ${MODULES.length} Spiele sind für alle Kinder auf diesem Gerät offen, auch ohne Internet. ` +
                 'Gekauft über Google Play: auf einem weiteren Gerät mit demselben Google-Konto „Kauf wiederherstellen“ wählen, ' +
@@ -133,14 +147,18 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
                 'On a new device, enter the code from your purchase here. A backup does not contain the code.')}
             </div>
           )}
-          <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>{tr('Code auf diesem Gerät entfernen', 'Remove code from this device')}</button>
+          {/* a local purchase has no code to take away: it is Google Play's */}
+          {!fv.local && <button className="px-btn px-btn--parch px-btn--sm" onClick={remove}>{tr('Code auf diesem Gerät entfernen', 'Remove code from this device')}</button>}
         </>
       ) : (
         <>
           {fv?.revokedAt && (
             <div role="status" style={{ ...SMALL, color:'var(--px-ink)', padding:'8px 10px', borderRadius:8, border:'2px solid var(--px-ink)', background:'#ffe3c2', marginBottom:10 }}>
-              {tr('Der Code der Vollversion gilt nicht mehr (zum Beispiel nach einer Erstattung). Die fünf freien Spiele bleiben offen.',
-                'The code for the full version is no longer valid (for example after a refund). The five free games stay open.')}
+              {noCodes
+                ? tr('Google Play nennt für dieses Gerät keinen Kauf der Vollversion mehr (zum Beispiel nach einer Erstattung oder mit einem anderen Google-Konto). Die fünf freien Spiele bleiben offen.',
+                  'Google Play no longer lists a purchase of the full version for this device (for example after a refund, or with a different Google account). The five free games stay open.')
+                : tr('Der Code der Vollversion gilt nicht mehr (zum Beispiel nach einer Erstattung). Die fünf freien Spiele bleiben offen.',
+                  'The code for the full version is no longer valid (for example after a refund). The five free games stay open.')}
             </div>
           )}
           <div style={{ ...SMALL, marginBottom:10 }}>
@@ -164,6 +182,9 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               <div style={{ ...SMALL, color:'var(--px-ink)' }}>
                 The full version is a one-time purchase in the Tolubi app for Android. After the purchase, the app shows you a code
                 in its parent area. Enter it below to open all games on this device too.
+              </div>
+              <div data-play-usa style={{ ...SMALL, color:'var(--px-ink)' }}>
+                In the United States, there is no code: the full version then works in the Android app only.
               </div>
               <a className="px-btn px-btn--gold px-btn--md" href={FULL_VERSION_CONFIG.playStoreUrlEn} target="_blank" rel="noopener noreferrer"
                 style={{ alignSelf:'flex-start', textDecoration:'none' }}>
@@ -227,8 +248,8 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
             ))}
           </div>
 
-          {/* the code from the order mail */}
-          <form onSubmit={e => { e.preventDefault(); unlock() }} style={{ display:'flex', flexDirection:'column', gap:6 }}>
+          {/* the code from the order mail (none in the USA) */}
+          {!noCodes && <form onSubmit={e => { e.preventDefault(); unlock() }} style={{ display:'flex', flexDirection:'column', gap:6 }}>
             <label htmlFor="fv-code" style={{ fontFamily:'var(--font-heading)', fontSize:16, fontWeight:700, color:'var(--px-ink)' }}>{tr('Code eingeben', 'Enter code')}</label>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
               <input id="fv-code" type="text" value={code} onChange={e => { setCode(e.target.value); setError('') }}
@@ -245,7 +266,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
                 'To unlock the games, this device needs the internet once. After that, everything works offline too.')}
               {TEST_CODE ? tr(` Entwicklung: Test-Code ${TEST_CODE}.`, ` Development: test code ${TEST_CODE}.`) : ''}
             </div>
-          </form>
+          </form>}
         </>
       )}
     </div>

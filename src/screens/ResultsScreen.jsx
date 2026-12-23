@@ -20,6 +20,7 @@ import { ITEM_BY_ID } from '../lib/wardrobe.js'
 import { asset } from '../lib/assets.js'
 import { ThingPic } from './WardrobeScreen.jsx'
 import { shapesOwed, shapesToCome } from '../lib/shapes.js'
+import { useDayStreak } from '../lib/dayStreak.js'
 import { ShapeFigure } from '../components/ShapeFigure.jsx'
 
 // One star means the level is done — the texts say so. Whether the next
@@ -71,7 +72,7 @@ export default function ResultsScreen() {
   const justCompleted  = gameResult?.justCompleted  ?? false
   const masteredWell   = gameResult?.masteredWell   ?? false
   const isFirstPass    = gameResult?.isFirstPass    ?? false
-  const streakCount    = gameResult?.streakCount ?? 0
+  const streakCount    = useDayStreak() ? gameResult?.streakCount ?? 0 : 0
   // this round's stars unlocked something in Lumi's wardrobe (lib/wardrobe.js)
   const newWear        = (gameResult?.newWear ?? []).map(id => ITEM_BY_ID[id]).filter(Boolean)
   // a new shape for Lumi may be won now (lib/shapes.js): it comes first,

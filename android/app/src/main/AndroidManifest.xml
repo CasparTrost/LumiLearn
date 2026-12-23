@@ -8,7 +8,8 @@
          No camera, microphone, location, contacts, storage or advertising id:
          saving goes through Android's "save as" screen (TolubiFilesPlugin).
          allowBackup="false": the children's progress stays on this device and
-         is not copied into a Google account (public/datenschutz.html § 8). -->
+         is not copied into a Google account (public/datenschutz.html § 8).
+         The web view sends no usage statistics to Google (MetricsOptOut). -->
 
     <application
         android:allowBackup="false"
@@ -32,6 +33,8 @@
             </intent-filter>
 
         </activity>
+
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

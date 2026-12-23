@@ -17,7 +17,7 @@ import {
 import { FULL_VERSION_CONFIG } from '../../src/lib/fullVersionConfig.js'
 import FullVersionPanel, { WAIVER_TEXT } from '../../src/components/FullVersionPanel.jsx'
 import WelcomeScreen from '../../src/screens/WelcomeScreen.jsx'
-import { PAGES as IN_APP, OWN_PAGES, legalFile } from '../../src/components/LegalView.jsx'
+import { PAGES as IN_APP, OWN_PAGES, legalFile, ownPageHref } from '../../src/components/LegalView.jsx'
 import { AppContext, initialState } from '../../src/AppContext.jsx'
 import { CSP } from '../../build/csp.js'
 
@@ -167,7 +167,8 @@ describe('where the two pages are linked', () => {
     expect(view).toMatch(/const next = pageOf\(a\.getAttribute\('href'\)\)\n\s*if \(next\) \{ e\.preventDefault\(\); onGo\(next\) \}/)
     expect(view.match(/preventDefault\(\)/g)).toHaveLength(2)
     // … and gives the link its full address, without a new window
-    expect(view).toMatch(/if \(own\) a\.setAttribute\('href', `\$\{BASE\}\$\{own\}`\)/)
+    expect(view).toMatch(/if \(own\) \{\s+a\.setAttribute\('href', ownPageHref\(own\)\)/)
+    expect(ownPageHref('widerruf.html')).toBe(`${import.meta.env.BASE_URL}widerruf.html`)
     // a form shown inside the app could not be sent (the app's policy)
     expect(view).not.toMatch(/<form|form-action/)
   })
@@ -199,7 +200,7 @@ describe('where the two pages are linked', () => {
     expect(parent).toContain("['agb.html', tr('AGB und Kundeninformationen', 'Terms and customer information')],")
     expect(parent).toContain("['widerruf.html', tr('Vertrag widerrufen', 'Withdraw from contract')],")
     // said only where there is something to buy
-    expect(parent).toMatch(/\{paywallOn\(\) && \(\s*<div[^>]*>\s*\{tr\('Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung\. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server\.',/)
+    expect(parent).toMatch(/\) : paywallOn\(\) && \(\s*<div[^>]*>\s*\{tr\('Für den Kauf gelten die AGB und Kundeninformationen mit der Widerrufsbelehrung\. Unter „Vertrag widerrufen“ lässt sich ein Kauf online widerrufen; das Formular dort schickt Name, Angaben zum Vertrag und E-Mail-Adresse an unseren Server\.',/)
   })
 
   it('the service worker saves both, and never answers for /api/', () => {

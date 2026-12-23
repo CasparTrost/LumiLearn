@@ -21,22 +21,39 @@
  *              acknowledges it (Play refunds a purchase nobody acknowledges
  *              within three days).
  *
- * The app NEVER acknowledges or consumes a purchase itself (the plugin is
- * configured so, capacitor.config.json): acknowledging before the licence
- * exists would take the money and could lose the purchase.
+ * With the licence server the app never acknowledges a purchase itself (the
+ * plugin is configured so, capacitor.config.json): acknowledging before the
+ * licence exists would take the money and could lose the purchase.
+ *
+ * WITHOUT THE LICENCE SERVER. In the USA, and as long as Play has not named
+ * the country, nothing is sent to us (lib/storeRegion.js): Play's word on
+ * this device is the licence ("local", lib/fullVersion.js). The app then
+ * acknowledges the purchase itself, right after unlocking, and again at the
+ * next start if that failed. Before the purchase it asks Play for the age of
+ * the account where a US law wants that (lib/ageSignals.js). There is no code
+ * and no count of devices: every device with the same Google account restores
+ * the purchase from Play. A local purchase ends when Play has not named it
+ * for MISSING_MS (refunded, or the Google account is gone from the device).
+ * Should the country turn out to be another one, the purchase is redeemed at
+ * the licence server like any other and gets its code.
  *
  * The plugin is @capgo/native-purchases (MPL-2.0, Play Billing Library,
  * no account at any third party). It is loaded only in the Android build
  * (lib/platform.js): the web bundle has no trace of it.
  */
 import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
-import { redeemPlay } from './fullVersion.js'
+import { redeemPlay, localFullVersion, isLocal, DAY_MS } from './fullVersion.js'
 import { isNativeApp } from './platform.js'
+import { refreshCountry, serverAllowed } from './storeRegion.js'
+import { checkAge } from './ageSignals.js'
 
 // Play's purchase states as the plugin reports them on Android (Purchase.PurchaseState)
 export const PLAY_PURCHASED = '1'
 export const PLAY_PENDING = '2'
 const INAPP = 'inapp'
+// how long Play may not name a local purchase before it ends: a Google
+// account taken off the device for an afternoon must not lock a child out
+export const MISSING_MS = 3 * DAY_MS
 
 let boxPromise = null
 let injected = null
@@ -83,9 +100,19 @@ export async function playProduct() {
   } catch { return null }
 }
 
-/** A purchase as Play reports it → the licence server's answer for this device. */
-async function redeemPurchase(purchase, { fetchImpl, now, instanceId } = {}) {
+/** Tells Play the purchase has been delivered. A failure is made up for at the next start (settle). */
+async function acknowledge(store, purchase) {
+  if (purchase.isAcknowledged === true) return
+  try { await store.acknowledgePurchase({ purchaseToken: purchase.purchaseToken }) } catch { /* settle() asks again */ }
+}
+
+/** A purchase as Play reports it → this device's full version: from the licence server, or from Play's word alone. */
+async function redeemPurchase(store, purchase, { fetchImpl, now, instanceId } = {}) {
   if (String(purchase.purchaseState ?? PLAY_PURCHASED) === PLAY_PENDING) return { ok: false, reason: 'pending' }
+  if (!serverAllowed()) {
+    await acknowledge(store, purchase)
+    return { ok: true, fullVersion: localFullVersion(now) }
+  }
   return redeemPlay(purchase.purchaseToken, { fetchImpl, now, instanceId })
 }
 
@@ -93,12 +120,17 @@ async function redeemPurchase(purchase, { fetchImpl, now, instanceId } = {}) {
  * Play's purchase dialog, then the licence.
  * → { ok: true, fullVersion } | { ok: false, reason }
  *   reason: 'cancelled' (the parent closed the dialog) | 'store' (no Play
- *   here) | 'offline' | redeemPlay's reasons
+ *   here) | 'offline' | 'age-…' (the USA, lib/ageSignals.js) | redeemPlay's reasons
  */
 export async function buy({ fetchImpl, now = Date.now(), online = true } = {}) {
   if (!online) return { ok: false, reason: 'offline' }
   const { store } = await loadStore()
   if (!store) return { ok: false, reason: 'store' }
+  await refreshCountry(store)
+  if (!serverAllowed()) {
+    const age = await checkAge()
+    if (!age.ok) return age
+  }
   let tx
   try {
     tx = await store.purchaseProduct({
@@ -116,7 +148,7 @@ export async function buy({ fetchImpl, now = Date.now(), online = true } = {}) {
     return { ok: false, reason: /USER_CANCELED|cancel/i.test(code) ? 'cancelled' : 'store' }
   }
   if (!ours(tx)) return { ok: false, reason: 'store' }
-  return redeemPurchase(tx, { fetchImpl, now })
+  return redeemPurchase(store, tx, { fetchImpl, now })
 }
 
 /** Our purchases among what Play holds for this Google account. */
@@ -133,12 +165,13 @@ export async function restore({ fetchImpl, now = Date.now(), online = true, inst
   if (!online) return { ok: false, reason: 'offline' }
   const { store } = await loadStore()
   if (!store) return { ok: false, reason: 'store' }
+  await refreshCountry(store)
   let owned
   try { owned = await ownedPurchases(store) } catch { return { ok: false, reason: 'store' } }
   if (!owned.length) return { ok: false, reason: 'none' }
   // a completed purchase before a pending one
   const done = owned.find(p => String(p.purchaseState ?? PLAY_PURCHASED) === PLAY_PURCHASED)
-  return redeemPurchase(done ?? owned[0], { fetchImpl, now, instanceId })
+  return redeemPurchase(store, done ?? owned[0], { fetchImpl, now, instanceId })
 }
 
 /**
@@ -146,24 +179,47 @@ export async function restore({ fetchImpl, now = Date.now(), online = true, inst
  *   fv        this device's full version (state.fullVersion)
  * → { ok: true, fullVersion } when a purchase was (re)redeemed and should be
  *   saved, else { ok: false, reason } — quietly: nothing here speaks to a
- *   child, and a failure leaves the device as it was.
+ *   child, and a failure leaves the device as it was. `fullVersion` with a
+ *   revokedAt: a local purchase has ended (MISSING_MS).
  */
 export async function settle(fv, { fetchImpl, now = Date.now(), online = true } = {}) {
   if (!online) return { ok: false, reason: 'offline' }
   const { store } = await loadStore()
   if (!store) return { ok: false, reason: 'store' }
+  await refreshCountry(store)
   let owned
   try { owned = await ownedPurchases(store) } catch { return { ok: false, reason: 'store' } }
   const done = owned.find(p => String(p.purchaseState ?? PLAY_PURCHASED) === PLAY_PURCHASED)
+  if (isLocal(fv)) return settleLocal(store, fv, done, { fetchImpl, now })
   if (!done) return { ok: false, reason: 'none' }
   const unlocked = !!(fv && typeof fv.key === 'string' && fv.key && !fv.revokedAt)
   // not unlocked yet: this purchase is what unlocks it
-  if (!unlocked) return redeemPurchase(done, { fetchImpl, now })
+  if (!unlocked) return redeemPurchase(store, done, { fetchImpl, now })
   // unlocked by this purchase, and Play still waits for the acknowledgement:
   // ask again with this device's place (the server acknowledges)
   if (fv.playToken === done.purchaseToken && done.isAcknowledged === false) {
-    return redeemPurchase(done, { fetchImpl, now, instanceId: fv.instanceId })
+    if (serverAllowed()) return redeemPurchase(store, done, { fetchImpl, now, instanceId: fv.instanceId })
+    await acknowledge(store, done)
   }
   // unlocked, nothing owed to Play (or unlocked by a typed code: left alone)
   return { ok: false, reason: 'done' }
 }
+
+/** settle() for a device unlocked by Play's word alone. `done`: the purchase as Play names it now, if it does. */
+async function settleLocal(store, fv, done, { fetchImpl, now }) {
+  if (!done) {
+    if (!fv.missingSince) return { ok: true, fullVersion: { ...fv, missingSince: now } }
+    if (now - fv.missingSince < MISSING_MS) return { ok: false, reason: 'none' }
+    return { ok: true, fullVersion: { revokedAt: new Date(now).toISOString() } }
+  }
+  // Play has named another country since: the purchase gets its code (once a
+  // day at most, and what the device has stays if that does not work)
+  if (serverAllowed() && now - (fv.lastTry || 0) >= DAY_MS) {
+    const r = await redeemPurchase(store, done, { fetchImpl, now })
+    return r.ok ? r : { ok: true, fullVersion: { ...withoutMissing(fv), lastTry: now } }
+  }
+  await acknowledge(store, done)
+  return fv.missingSince ? { ok: true, fullVersion: withoutMissing(fv) } : { ok: false, reason: 'done' }
+}
+
+const withoutMissing = ({ missingSince, ...fv }) => fv // eslint-disable-line no-unused-vars

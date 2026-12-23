@@ -6,6 +6,8 @@ import { updateSkill, nextLevel, ratioOf, journeyFor, nextStopIndex, journeyHasL
 import { isLocked, hasFullVersion, hasCode, cleanFullVersion, needsRevalidate, revalidate, paywallOn, FREE_GAMES } from './lib/fullVersion.js'
 import { settle as settlePlay } from './lib/playBilling.js'
 import { isNativeApp } from './lib/platform.js'
+import { inUsa, useStoreCountry } from './lib/storeRegion.js'
+import { checkAge } from './lib/ageSignals.js'
 import { stickerForDay } from './lib/stickers.js'
 import { ITEM_BY_ID, isUnlocked, unlockedBetween, unlockedItems, wardrobeStars, cleanOutfit, wearToggle, knownIds } from './lib/wardrobe.js'
 import { SHAPE_BY_ID, cleanShapes, cleanShape, drawnShape, freshShapes, shapesOwed, setCurrentShape } from './lib/shapes.js'
@@ -1007,7 +1009,9 @@ export function AppProvider({ children }) {
 
   // The full version: asked again at most once a month when online, quietly.
   // Only a clear "not valid" ends it (lib/fullVersion.js revalidate).
+  // In the Android app once Play has named the country (lib/storeRegion.js).
   const fv = state.fullVersion
+  const country = useStoreCountry()
   useEffect(() => {
     let live = true
     const check = () => {
@@ -1017,7 +1021,13 @@ export function AppProvider({ children }) {
     check()
     window.addEventListener('online', check)
     return () => { live = false; window.removeEventListener('online', check) }
-  }, [fv?.key, fv?.lastTry]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fv?.key, fv?.lastTry, country]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The USA: the age signal is asked for once at every start, as the law in
+  // some states wants it (lib/ageSignals.js). It changes nothing in the games.
+  useEffect(() => {
+    if (inUsa() && paywallOn()) checkAge().catch(() => {})
+  }, [country])
 
   // The Android app: what Google Play holds is settled at start and when the
   // app comes back to the front (lib/playBilling.js settle) — a purchase
@@ -1032,7 +1042,12 @@ export function AppProvider({ children }) {
       if (running || document.visibilityState === 'hidden') return
       running = true
       settlePlay(fvRef.current, { online: navigator.onLine !== false })
-        .then(r => { if (live && r.ok) dispatch({ type: 'FULL_VERSION_SET', payload: r.fullVersion }) })
+        .then(r => {
+          if (!live || !r.ok) return
+          // a purchase only Play knew of, and Play no longer names it
+          if (r.fullVersion.revokedAt) dispatch({ type: 'FULL_VERSION_CHECKED', payload: { key: fvRef.current?.key, outcome: 'revoked', fullVersion: r.fullVersion } })
+          else dispatch({ type: 'FULL_VERSION_SET', payload: r.fullVersion })
+        })
         .catch(() => {})
         .finally(() => { running = false })
     }

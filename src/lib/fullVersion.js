@@ -11,6 +11,8 @@
  * What is kept (state.fullVersion, saved in lumilearn_save, per device,
  * never in a backup file):
  *   { key, instanceId, activatedAt, lastCheck, lastTry, test? }  active
+ *   { key: LOCAL_KEY, local: true, missingSince?, … }           active, held by Google Play alone
+ *                                                               (the USA: no licence server, lib/storeRegion.js)
  *   { revokedAt }                                               refunded / disabled
  *   null                                                        free version
  *
@@ -41,6 +43,7 @@ import { FULL_VERSION_CONFIG } from './fullVersionConfig.js'
 import { tr } from './lang.js'
 import { isNativeApp } from './platform.js'
 import { deviceModel } from './deviceModel.js'
+import { inUsa, serverAllowed } from './storeRegion.js'
 
 /**
  * The shop settings this build uses. The Android app (lib/platform.js)
@@ -100,6 +103,15 @@ export const isLocked = (id, fv) => !isFree(id) && !hasFullVersion(fv)
 /** The games of a list that can be played with this entitlement. */
 export const playableOnly = (mods, fv) => (hasFullVersion(fv) ? mods : mods.filter(m => isFree(m.id)))
 
+/**
+ * A purchase only Google Play knows of (lib/playBilling.js): no code, no
+ * place at the licence server, nothing to send. `key` is a fixed word, so
+ * that everything asking for a code finds one.
+ */
+export const LOCAL_KEY = 'GOOGLE-PLAY'
+export const localFullVersion = now => ({ key: LOCAL_KEY, local: true, instanceId: null, activatedAt: new Date(now).toISOString(), lastCheck: now, lastTry: 0 })
+export const isLocal = fv => hasCode(fv) && fv.local === true
+
 /** A saved entitlement as it may be trusted (a save from elsewhere may say anything). */
 export function cleanFullVersion(raw) {
   if (!raw || typeof raw !== 'object') return null
@@ -113,6 +125,9 @@ export function cleanFullVersion(raw) {
     lastCheck: num(raw.lastCheck),
     lastTry: num(raw.lastTry),
     ...(raw.test ? { test: true } : {}),
+    ...(raw.local === true ? { local: true } : {}),
+    // Google Play no longer names the purchase, since when (a refund, or another Google account)
+    ...(raw.local === true && num(raw.missingSince) > 0 ? { missingSince: raw.missingSince } : {}),
     // bought through Google Play (Android app): the purchase, re-checked with Google monthly
     ...(typeof raw.playToken === 'string' && PLAY_TOKEN_RE.test(raw.playToken) ? { playToken: raw.playToken } : {}),
   }
@@ -120,7 +135,7 @@ export function cleanFullVersion(raw) {
 
 /** Whether to ask the licence server again now: a month after the last answer, a day after the last try. */
 export function needsRevalidate(fv, now) {
-  if (!paywallOn() || !hasCode(fv) || fv.test) return false
+  if (!paywallOn() || !hasCode(fv) || fv.test || fv.local || inUsa() || (fv.playToken && !serverAllowed())) return false
   return now - (fv.lastCheck || 0) >= REVALIDATE_MS && now - (fv.lastTry || 0) >= RETRY_MS
 }
 
@@ -128,6 +143,8 @@ export function needsRevalidate(fv, now) {
 export const cleanCode = s => String(s ?? '').replace(/\s+/g, '')
 
 async function post(path, fields, { fetchImpl, config }) {
+  // the one door to the licence server: shut in the USA (lib/storeRegion.js)
+  if (inUsa()) return { status: 0, data: null }
   const f = fetchImpl ?? globalThis.fetch
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null
   const timer = ctrl ? setTimeout(() => ctrl.abort(), TIMEOUT_MS) : null
@@ -190,7 +207,7 @@ export async function activate(code, { fetchImpl, now = Date.now(), online = tru
  * nothing clear) keeps the full version and only notes the try.
  */
 export async function revalidate(fv, { fetchImpl, now = Date.now(), config = activeConfig() } = {}) {
-  if (!hasCode(fv) || fv.test) return { outcome: 'valid', fullVersion: fv }
+  if (!hasCode(fv) || fv.test || fv.local) return { outcome: 'valid', fullVersion: fv }
   if (fv.playToken) return revalidatePlay(fv, { fetchImpl, now, config })
   const fields = { license_key: fv.key, ...(fv.instanceId ? { instance_id: fv.instanceId } : {}) }
   const { status, data } = await post('validate', fields, { fetchImpl, config })
@@ -388,6 +405,8 @@ export const PLAY_TOKEN_RE = /^[A-Za-z0-9._-]{20,2048}$/
  */
 export async function redeemPlay(token, { fetchImpl, now = Date.now(), instanceId = null, config = activeConfig() } = {}) {
   if (typeof token !== 'string' || !PLAY_TOKEN_RE.test(token)) return { ok: false, reason: 'invalid' }
+  // the country is not known, or it is the USA: nothing about the purchase or the device is sent
+  if (!serverAllowed()) return { ok: false, reason: 'network' }
   const model = await deviceModel()
   const fields = {
     purchase_token: token, product_id: config.playProductId, instance_name: instanceName(),
@@ -445,4 +464,13 @@ export const PLAY_REASON_TEXT = {
   product: tr('Dieser Kauf gehört nicht zur Tolubi-Vollversion.', 'This purchase is not for the full version of Tolubi.'),
   invalid: tr('Der Kauf konnte nicht freigeschaltet werden. Bitte „Kauf wiederherstellen“ wählen.',
     'The purchase could not be unlocked. Please choose “Restore purchase”.'),
+  // the USA: the age of the Google account (lib/ageSignals.js)
+  'age-verify': tr('Google Play muss zuerst das Alter dieses Google-Kontos prüfen. Bitte die App „Play Store“ öffnen, die Prüfung dort abschließen und dann noch einmal versuchen.',
+    'Google Play first needs to check the age of this Google account. Please open the Play Store app, finish the check there, and then try again.'),
+  'age-parent': tr('Bei Google Play fehlt noch die Zustimmung eines Elternteils zu diesem Google-Konto. Danach klappt der Kauf hier.',
+    'Google Play is still missing a parent’s approval for this Google account. After that, you can buy here.'),
+  'age-minor': tr('Dieses Google-Konto gehört laut Google Play jemandem unter 18. Bitte mit dem Google-Konto eines Elternteils kaufen.',
+    'According to Google Play, this Google account belongs to someone under 18. Please buy with a parent’s Google account.'),
+  'age-unknown': tr('Google Play hat gerade nicht beantwortet, ob mit diesem Google-Konto gekauft werden darf. Bitte die App „Play Store“ aktualisieren und später noch einmal versuchen.',
+    'Google Play could not tell us whether this Google account may buy here. Please update the Play Store app and try again later.'),
 }

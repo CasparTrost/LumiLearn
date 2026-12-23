@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../AppContext.jsx'
 import { buy, restore, playProduct } from '../lib/playBilling.js'
 import { PLAY_REASON_TEXT } from '../lib/fullVersion.js'
+import { LOCAL_ONLY, useStoreCountry } from '../lib/storeRegion.js'
+import { lastAge } from '../lib/ageSignals.js'
 import { openLegal } from './LegalView.jsx'
 import { tr, page } from '../lib/lang.js'
 
@@ -16,7 +18,9 @@ import { tr, page } from '../lib/lang.js'
  * Google Play is the seller of a purchase made here, with its own terms,
  * its own purchase dialog and its own rules on withdrawal and refunds
  * (public/agb.html section 1 says so); this section says that much and
- * leaves the binding step to Play's dialog. The price is Play's own,
+ * leaves the binding step to Play's dialog. In the USA it says that nothing
+ * goes to us, and says beforehand when this account may not buy
+ * (lib/ageSignals.js); the button asks Play again. The price is Play's own,
  * as Play shows it for the buyer's country.
  */
 const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, color:'var(--text-secondary)' }
@@ -24,7 +28,12 @@ const SMALL = { fontFamily:'var(--font-body)', fontSize:15, fontWeight:600, colo
 export default function PlayShop({ onToast, onPrice }) {
   const { dispatch } = useApp()
   const [busy, setBusy] = useState('')            // '' | 'buy' | 'restore'
-  const [note, setNote] = useState('')
+  const usa = LOCAL_ONLY.has(useStoreCountry())
+  // (no clear answer yet is no reason to warn: the button asks again)
+  const [note, setNote] = useState(() => {
+    const a = usa ? lastAge() : null
+    return a && !a.ok && a.reason !== 'age-unknown' ? PLAY_REASON_TEXT[a.reason] ?? '' : ''
+  })
 
   // Play's price for this country, for the price box above
   useEffect(() => {
@@ -73,6 +82,8 @@ export default function PlayShop({ onToast, onPrice }) {
           'Schon gekauft, auch auf einem anderen Gerät mit demselben Google-Konto? Dann „Kauf wiederherstellen“ wählen.',
           'You place your binding order only in Google Play’s purchase dialog. ' +
           'Already bought, maybe on another device with the same Google account? Then choose “Restore purchase”.')}
+        {usa && tr(' Der Kauf wird nur mit Google Play auf diesem Gerät geprüft. An uns geht nichts.',
+          ' The purchase is checked with Google Play on this device only. Nothing is sent to us.')}
       </div>
     </div>
   )
