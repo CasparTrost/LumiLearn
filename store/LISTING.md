@@ -76,8 +76,9 @@ Alles, was in der Play Console für **de.brozilla.tolubi** einzutragen ist, pass
   der App. Die Play Billing Library ist ein Google-SDK für Käufe.
 - **Käufe:** nur im Elternbereich, hinter dem Elterntor (`ParentGate.jsx`). Das Kind sieht
   keine Preise. Keine Käufe auf Kinderbildschirmen, keine Kaufaufforderungen in Spielen.
-- **Links nach draußen:** Impressum, Datenschutz, AGB und „Vertrag widerrufen“ sind Seiten in
-  der App. Es gibt keinen Link zu sozialen Netzen und keine Teilen-Funktion.
+- **Links nach draußen:** Impressum, Datenschutz und AGB sind Seiten in der App. „Vertrag
+  widerrufen“ steht nur im Elternbereich (nicht in den USA) und öffnet das Formular auf
+  tolubi.com im Browser. Es gibt keinen Link zu sozialen Netzen und keine Teilen-Funktion.
 - **Lehrer-geprüft („Teacher Approved“):** optional, wird von Google vergeben, nicht beantragbar.
 
 ## Inhaltseinstufung (IARC-Fragebogen)
