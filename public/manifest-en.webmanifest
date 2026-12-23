@@ -1,7 +1,7 @@
 {
   "name": "Tolubi",
   "short_name": "Tolubi",
-  "description": "Learning games with Tolubi for kids up to age 8",
+  "description": "Tolubi, the learning app for kids up to age 8",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

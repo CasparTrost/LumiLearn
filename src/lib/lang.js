@@ -45,7 +45,7 @@ function start() {
   if (lang === 'en') {
     document.title = 'Tolubi: learning app for kids up to age 8'
     document.querySelector?.('meta[name="description"]')?.setAttribute('content',
-      'Numbers, letters, shapes, feelings, and art: 24 learning games for kids up to age 8. No ads, no account, no subscription. Five games are free.')
+      'The learning app for kids up to age 8: 24 activities with numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five of them are free.')
     const manifest = document.querySelector?.('link[rel="manifest"]')
     if (manifest) manifest.href = manifest.href.replace(/manifest\.webmanifest$/, 'manifest-en.webmanifest')
   }

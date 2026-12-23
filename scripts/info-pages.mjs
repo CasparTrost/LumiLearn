@@ -20,7 +20,7 @@ export const FILES = { de: 'lern-app-fuer-kinder.html', en: 'en/learning-app-for
 export const TEXT = {
   de: {
     title: 'Tolubi: Lern-App für Kinder bis 8, ohne Werbung und ohne Abo',
-    description: '24 Lernspiele für Vorschule und Grundschule: Zahlen, Buchstaben, Formen, Gefühle und Malen. Ohne Werbung, ohne Konto, ohne Abo. Fünf Spiele sind kostenlos.',
+    description: '24 Übungen für Vorschule und Grundschule: Zahlen, Buchstaben, Formen, Gefühle und Malen. Ohne Werbung, ohne Konto, ohne Abo. Fünf davon sind kostenlos.',
     h1: 'Tolubi, die Lern-App für Kinder bis 8 Jahre',
     lead: 'Tolubi ist ein kleines Küken, mit dem Kinder zählen, Buchstaben entdecken, knobeln, malen und Gefühle erkennen. Es gibt 24 Übungen in fünf Bereichen. Wir sind zwei Väter und haben die App zuerst für unsere eigenen Kinder gebaut.',
     start: 'Im Browser starten', startHref: '../?lang=de', store: 'Bei Google Play laden',
@@ -90,7 +90,7 @@ export const TEXT = {
   },
   en: {
     title: 'Tolubi: learning app for kids up to 8, no ads, no subscription',
-    description: '24 learning games for preschool and early grade school: numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five games are free.',
+    description: '24 activities for preschool and early grade school: numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five of them are free.',
     h1: 'Tolubi, the learning app for kids up to age 8',
     lead: 'Tolubi is a little chick who counts, explores letters, solves puzzles, paints, and talks about feelings with your child. There are 24 activities in five areas. We are two dads, and we built the app for our own kids first.',
     start: 'Play in your browser', startHref: '../?lang=en', store: 'Get it on Google Play',
