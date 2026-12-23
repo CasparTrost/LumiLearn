@@ -60,6 +60,14 @@ async function newPage([w, h], seed, { paywall = false } = {}) {
   return page
 }
 
+// the parent gate's question
+async function answerGate(page) {
+  const q = await page.getByText(/Wie viel ist/).textContent()
+  const [, a, b] = q.match(/(\d+) × (\d+)/)
+  for (const d of String(+a * +b)) await page.keyboard.press(d)
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+}
+
 async function check(page, where) {
   const r = await measure(page)
   // something sliding in (a character entering the stage) is off screen for
@@ -905,7 +913,9 @@ async function playBruno(page) {
       await check(page, `${where}, home`)
       // a second child from the child picker
       await page.getByRole('button', { name: 'Profil wechseln' }).click(); await page.waitForTimeout(800)
-      await page.getByRole('button', { name: /Neues Kind|Kind hinzufügen|➕/ }).first().click(); await page.waitForTimeout(1500)
+      await page.getByRole('button', { name: /Neues Kind|Kind hinzufügen|➕/ }).first().click(); await page.waitForTimeout(600)
+      // a new child is the grown-ups' to add: the parent gate first
+      await answerGate(page); await page.waitForTimeout(1500)
       if (!(await page.locator('[data-shape-start]').count())) problems.push(`${where}: a second child does not start with the ring`)
       await page.locator('[data-confirm]').click({ force: true }); await page.waitForTimeout(2000)
       await page.getByRole('button', { name: '6', exact: true }).click()
@@ -998,10 +1008,7 @@ async function childSeesNoPrice(page, where) {
   if (m) problems.push(`${where}: the child's screen says "${m[0]}"`)
 }
 async function passGate(page) {
-  const q = await page.getByText(/Wie viel ist/).textContent()
-  const [, a, b] = q.match(/(\d+) × (\d+)/)
-  for (const d of String(+a * +b)) await page.keyboard.press(d)
-  await page.getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(400)
+  await answerGate(page); await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Später' }).click(); await page.waitForTimeout(900)
 }
 // 8b. The app as it ships, without the paywall: all 24 games play from the
@@ -1257,7 +1264,7 @@ for (const dim of [[844, 390], [740, 360], [667, 375]]) {
     await page.getByRole('navigation', { name: 'Rechtliches' }).getByText('Impressum').click(); await page.waitForTimeout(1200)
     const shown = () => page.evaluate(() => { const h = document.querySelector('[data-legal]'); return h ? h.dataset.legal + ':' + (h.shadowRoot?.querySelector('h1')?.textContent ?? '') : null })
     if (await shown() !== 'impressum.html:Impressum') problems.push(`${where}: Impressum not shown in the app (${await shown()}, ${page.url()})`)
-    await page.locator('[data-legal]').locator('a[href="datenschutz.html"]').click(); await page.waitForTimeout(1000)
+    await page.locator('[data-legal]').locator('a[href$="/datenschutz.html"]').click(); await page.waitForTimeout(1000)
     if (await shown() !== 'datenschutz.html:Datenschutzerklärung') problems.push(`${where}: the link to the Datenschutz left the view (${await shown()}, ${page.url()})`)
     await check(page, `${where}, Datenschutz`)
     await page.getByRole('button', { name: '← Zurück', exact: true }).first().click(); await page.waitForTimeout(900)
