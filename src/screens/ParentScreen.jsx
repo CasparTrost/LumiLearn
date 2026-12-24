@@ -51,6 +51,7 @@ export const PAGES = [
   { id: 'time',    title: () => tr('Spielzeit am Tag', 'Daily playtime') },
   { id: 'sound',   title: () => tr('Musik und Stimme', 'Music and voice') },
   { id: 'full',    title: () => tr('Vollversion', 'Full version'), paywall: true },
+  { id: 'language', title: () => tr('Sprache', 'Language') },
   { id: 'pin',     title: () => tr('Eltern-PIN', 'Parent PIN') },
   { id: 'data',    title: () => tr('Sicherung und Daten', 'Backup and data') },
   { id: 'why',     title: () => tr('So lernt dein Kind', 'How kids learn') },
@@ -468,6 +469,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
           {paywallOn() && full && <Row page="full" icon="⭐" label={tr('Vollversion', 'Full version')} value={tr('aktiv', 'active')} onOpen={open} />}
         </Group>
         <Group title={tr('Gerät und Hilfe', 'Device and help')}>
+          <Row page="language" icon="🗣️" label={tr('Sprache', 'Language')} value={tr('Deutsch', 'English')} onOpen={open} />
           <Row page="pin" icon="🔑" label={tr('Eltern-PIN', 'Parent PIN')} value={pinIsDefault ? tr('nicht festgelegt', 'not set') : tr('festgelegt', 'set')} onOpen={open} />
           <Row page="data" icon="💾" label={tr('Sicherung und Daten', 'Backup and data')} onOpen={open} />
           <Row page="why" icon="💡" label={tr('So lernt dein Kind mit Tolubi', 'How your child learns')} onOpen={open} />
@@ -620,12 +622,19 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
         <input type="range" min={0.2} max={1} step={0.05} value={state.settings?.voiceVolume ?? 1} aria-label={tr('Lautstärke von Tolubis Stimme', 'Volume of Tolubi’s voice')}
           onChange={e => dispatch({ type: 'SET_SETTING', payload: { voiceVolume: parseFloat(e.target.value) } })} className="pa-range" />
       </Card>
-      <Card id="pa-lang" title={tr('Sprache', 'Language')} hint={tr('Tolubi startet dann neu. Alle Sterne bleiben.', 'Tolubi then starts again. All stars are kept.')}>
-        <select value={LANG} aria-label={tr('Sprache', 'Language')} style={INPUT} onChange={e => switchLanguage(e.target.value)}>
-          <option value="de">Deutsch</option>{/* i18n-ok: each language by its own name */}
-          <option value="en">English</option>
-        </select>
-      </Card>
+    </>
+  )
+
+  const languagePage = () => (
+    <>
+      <p className="pa-intro">{tr('In welcher Sprache soll Tolubi sprechen und schreiben?', 'Which language should Tolubi speak and write?')}</p>
+      <div role="radiogroup" aria-label={tr('Sprache', 'Language')} className="pa-chips" style={{ gridTemplateColumns:'1fr 1fr' }}>
+        {/* i18n-ok: each language by its own name */}
+        {[['de', 'Deutsch'], ['en', 'English']].map(([id, label]) => (
+          <button key={id} role="radio" aria-checked={LANG === id} lang={id} data-lang={id} className="pa-chip" style={{ gridColumn:'auto' }} onClick={() => switchLanguage(id)}>{label}</button>
+        ))}
+      </div>
+      <p className="pa-intro">{tr('Tolubi startet dann neu. Alle Sterne bleiben.', 'Tolubi then starts again. All stars are kept.')}</p>
     </>
   )
 
@@ -756,7 +765,7 @@ export function ParentArea({ onClose, focus = null, initialPage = null, dialogRe
 
   const current = pages.find(p => p.id === page)
   const content = {
-    report: reportPage, games: gamesPage, profile: profilePage, time: timePage, sound: soundPage,
+    report: reportPage, games: gamesPage, profile: profilePage, time: timePage, sound: soundPage, language: languagePage,
     full: fullPage, pin: pinPage, data: dataPage, why: () => <LearningWhy />, legal: legalPage,
   }[current?.id]?.() ?? home
   const title = current ? current.title(name) : tr('Elternbereich', 'Parent area')
