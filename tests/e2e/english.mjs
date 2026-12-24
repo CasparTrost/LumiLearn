@@ -137,10 +137,10 @@ for (const [size, dim] of Object.entries(SIZES)) for (const [kind, seed] of [['f
     }
     if (kind === 'full') {
       const before = await page.evaluate(() => JSON.parse(localStorage.getItem('lumilearn_save')).profiles.p1.name)
-      const select = page.locator('select[aria-label="Language"]')
-      for (const id of rows) { if (await select.count()) break; await page.locator(`[data-page="${id}"]`).first().click(); await page.waitForTimeout(300); if (!(await select.count())) { await page.getByRole('button', { name: /Back to (the )?overview/i }).click(); await page.waitForTimeout(200) } }
+      const german = page.locator('[data-area="language"] [data-lang="de"]')
+      await page.locator('[data-page="language"]').first().click(); await page.waitForTimeout(300)
       at = `${base} switch`
-      await select.selectOption('de'); await page.waitForTimeout(2500)
+      await german.click(); await page.waitForTimeout(2500)
       if (!(await page.getByRole('button', { name: 'Elternbereich', exact: true }).count())) problems.add(`${base}: does not switch to German`)
       await page.evaluate(() => localStorage.setItem('lumi_lang', 'en')); await page.reload(); await page.waitForTimeout(2000)
       const after = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('lumilearn_save')); return s.fullVersion && s.profiles.p1.name })

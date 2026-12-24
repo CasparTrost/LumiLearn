@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { verifyPin, hashPin, hasOwnPin } from '../lib/pin.js'
-import { tr } from '../lib/lang.js'
+import { tr, switchLanguage } from '../lib/lang.js'
 import { readLock, noteFail, clearLock, waitLeft } from '../lib/gateLock.js'
 
 // The parent gate: the parents' PIN, or (no own PIN yet, or a forgotten
@@ -97,7 +97,9 @@ export function makeQuestion() {
  *   onCancel   closed
  *   quizOnly   a game where a grown-up helps: without an own PIN the
  *              question is enough (no PIN to set up there); with one, the
- *              PIN is asked as in the parent area
+ *              PIN is asked as in the parent area. Without quizOnly (the
+ *              parent area's own gate) the language can be changed here:
+ *              whoever can't read it should not have to pass the gate first
  *   sideways   a phone held sideways: the number pad beside the question
  */
 export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = false }) {
@@ -180,7 +182,16 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
   return (
     <div style={{ display:'flex', flexDirection: sideways ? 'row' : 'column', alignItems: sideways ? 'center' : undefined, gap: sideways ? 20 : 0, justifyContent:'center' }}>
     <div style={{ textAlign:'center', display:'flex', flexDirection:'column', gap: sideways ? 10 : 14 }}>
-      <div style={{ fontSize: sideways ? 30 : 42 }}>{wait ? '⏳' : '🔐'}</div>
+      <div style={{ position:'relative', fontSize: sideways ? 30 : 42, ...(sideways && { display:'flex', alignItems:'center', justifyContent:'center', gap:12 }) }}>
+        {wait ? '⏳' : '🔐'}
+        {/* the other language, in that language (as on the start screen); beside the lock, so it is never below the edge of a small screen */}
+        {!quizOnly && mode !== 'set' && (
+          <button className="px-btn px-btn--parch px-btn--sm" onClick={() => switchLanguage(tr('en', 'de'))} lang={tr('en', 'de')} data-language
+            style={{ ...(!sideways && { position:'absolute', top:0, right:0 }), minHeight:44, fontSize:14 }}>
+            {tr('English', 'Deutsch')}
+          </button>
+        )}
+      </div>
       <div style={{ fontFamily:'var(--font-heading)', fontSize:23, fontWeight:700, color:'var(--px-ink)' }}>{title}</div>
       <div role={wait ? 'status' : undefined} data-gate-wait={wait ? seconds : undefined}
         style={{ ...SMALL, fontSize: mode === 'quiz' && !wait ? 20 : 15, color: mode === 'quiz' || wait ? 'var(--px-ink)' : SMALL.color }}>{hint}</div>
