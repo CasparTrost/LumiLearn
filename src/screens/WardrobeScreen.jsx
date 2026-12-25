@@ -4,9 +4,11 @@ import { useApp, profileWardrobeStars } from '../AppContext.jsx'
 import { HudBar, PxIcon, PxStar } from '../components/PixelUI.jsx'
 import MusicButton from '../components/MusicControls.jsx'
 import LumiFigure from '../components/LumiFigure.jsx'
+import { useLumiShape } from '../components/ShapeFigure.jsx'
+import { preloadFigure } from '../lib/figurePictures.js'
 import { Critter, Art, useMood, useBursts } from '../components/play/index.js'
 import { asset } from '../lib/assets.js'
-import { SLOTS, WARDROBE, ITEM_BY_ID, isUnlocked, cleanOutfit, wearToggle, tilePictures } from '../lib/wardrobe.js'
+import { SLOTS, WARDROBE, ITEM_BY_ID, isUnlocked, cleanOutfit, wearToggle, tilePictures, lumiPose } from '../lib/wardrobe.js'
 import { narrate, stopNarration } from '../narrator.js'
 import { sfx } from '../sfx.js'
 import { LINES, line } from '../lib/lumiLines.js'
@@ -102,8 +104,15 @@ export default function WardrobeScreen() {
   const [shake, setShake] = useState(null)
   // the tab of a thing that came off to make room for another wiggles
   const [tabWiggle, setTabWiggle] = useState(null)
-  // one thing off and then another on (a swap): the timer between them
+  // one thing off and then another on (a swap): the timer between them and
+  // the thing that is about to go on
   const swapping = useRef(null)
+  const endSwap = () => {
+    const s = swapping.current
+    clearTimeout(s?.timer)
+    swapping.current = null
+    return s?.item ?? null
+  }
   const [bursts, burst] = useBursts()
   const lumiRef = useRef(null)
   const wishTimer = useRef(null)
@@ -263,8 +272,23 @@ export default function WardrobeScreen() {
     // (the explanation only until the child has tried on a few things:
     // it knows the wardrobe then, and six seconds at every visit are too many)
     const t = setTimeout(() => { if (tried.length < 3) narrate([rec('schrank/willkommen')]) }, 500)
-    return () => { clearTimeout(t); clearTimeout(wishTimer.current); clearTimeout(swapping.current); stopNarration() }
+    return () => {
+      clearTimeout(t); clearTimeout(wishTimer.current); stopNarration()
+      // left in the middle of a swap: what the child chose is worn all the
+      // same (the mermaid's tail was off and the shoes never came)
+      const item = endSwap()
+      if (item) dispatch({ type: 'WARDROBE_WEAR', payload: item.id })
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lumi in what it wears in every pose, and in each thing on this shelf,
+  // loaded ahead: a tap shows it at once
+  const shape = useLumiShape()
+  const wearing = SLOTS.map(s => outfit[s] ?? '').join()
+  useEffect(() => { preloadFigure(shape, outfit) }, [shape, wearing]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    for (const t of open) if (outfit[tab] !== t.id) preloadFigure(shape, wearToggle(outfit, t), ['idle', lumiPose('hop')])
+  }, [shape, tab, wearing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // anything else Lumi says ends the comment (and what waited for it)
   const say = key => { commenting.current = 0; placeAfter.current = null; narrate([rec(key)]) }
@@ -311,23 +335,27 @@ export default function WardrobeScreen() {
     // a place said after Lumi's comment is old news once the child acts
     placeAfter.current = null
     if (!isUnlocked(item, stars)) return wrappedTap(item, item.id)
-    // (a swap under way: the next tap waits for it)
-    if (swapping.current) return
-    const on = outfit[item.slot] !== item.id
+    // (a swap under way: a double tap on the same thing is one tap; another
+    // thing tapped, the swap is done at once and this one follows)
+    if (swapping.current?.item === item) return
+    const late = endSwap()
+    if (late) putOn(late)
+    const wears = late ? wearToggle(outfit, late) : outfit
+    const on = wears[item.slot] !== item.id
     // Two things that cannot go together (shoes and a mermaid's tail): the
     // child asked for the new one, so it goes on, but first the other comes
     // off with the usual take-off show (a pop, a puff where it was, its tab
     // wiggles: that is where it went), then the new one goes on. A
     // five-year-old sees why the tail went: the shoes came. (Refusing the
     // shoes would need a rule it cannot read, and a way back it has to find.)
-    const off = on ? SLOTS.filter(s => s !== item.slot && outfit[s] && wearToggle(outfit, item)[s] !== outfit[s]) : []
+    const off = on ? SLOTS.filter(s => s !== item.slot && wears[s] && wearToggle(wears, item)[s] !== wears[s]) : []
     if (off.length) {
       for (const s of off) {
-        dispatch({ type: 'WARDROBE_WEAR', payload: outfit[s] })
+        dispatch({ type: 'WARDROBE_WEAR', payload: wears[s] })
         takeOffShow(s)
       }
       setTabWiggle({ slot: off[0], at: Date.now() })
-      swapping.current = setTimeout(() => { swapping.current = null; putOn(item) }, 520)
+      swapping.current = { item, timer: setTimeout(() => { swapping.current = null; putOn(item) }, 520) }
       return
     }
     if (on) return putOn(item)
@@ -361,8 +389,7 @@ export default function WardrobeScreen() {
   const undress = () => {
     setWish(null)
     // (a swap under way ends here: everything is off)
-    clearTimeout(swapping.current)
-    swapping.current = null
+    endSwap()
     dispatch({ type: 'WARDROBE_UNDRESS' })
     sfx.whoosh()
     setMood('wow', 900)

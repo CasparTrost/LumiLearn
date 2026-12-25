@@ -7,7 +7,8 @@ import { numberWord } from '../lib/words.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { useBursts, useJuice, HintHand } from '../components/play/index.js'
-import { useLater, DoneButton } from './zahlen/stage.jsx'
+import { DoneButton } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import {
   planDay, stepFor, handsFor, cardFor, minuteLabels, checksOnRelease, readingOptions,
   sameFace, offHand, callsFor, hourOf, minuteOf, towards, skyFix, DAWN,

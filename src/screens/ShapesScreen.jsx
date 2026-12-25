@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence, animate, useMotionValue, useTransform, useMotionValueEvent } from 'framer-motion'
+import { motion, animate, useMotionValue, useTransform, useMotionValueEvent, useAnimationControls } from 'framer-motion'
 import { useApp, profileWardrobeStars } from '../AppContext.jsx'
 import { HudBar, PxIcon, PxStar } from '../components/PixelUI.jsx'
 import MusicButton from '../components/MusicControls.jsx'
@@ -8,6 +8,7 @@ import { ShapeFigure } from '../components/ShapeFigure.jsx'
 import { Art, useBursts } from '../components/play/index.js'
 import { SHAPES, CHICK, shapeLayers, firstChoiceWear, cleanShapes, cleanShape, comingSteps, firstChoiceOwed, shapesOwed, offeredFirst, shapeSrc } from '../lib/shapes.js'
 import { asset } from '../lib/assets.js'
+import { preloadFigure } from '../lib/figurePictures.js'
 import { narrate, stopNarration, afterNarration } from '../narrator.js'
 import { sfx } from '../sfx.js'
 import { LINES, line } from '../lib/lumiLines.js'
@@ -141,22 +142,34 @@ export default function ShapesScreen() {
   const [mode, setMode] = useState(() => (first ? 'first' : owed > 0 ? 'choose' : 'place'))
   const coming = comingSteps(profile, stars)
 
+  // the free first choice, once made: this one is Lumi now, the others stay
+  // in colour until the screen goes home
+  const [taken, setTaken] = useState(null)
   const chosen = useRef(false)
+  const after = useChoiceTimers()
   const home = () => {
+    after.stop()
     stopNarration()
-    // the free first choice closed without choosing (counted: it stops opening by itself)
-    if (mode === 'first' && !chosen.current) dispatch({ type: 'SHAPE_OFFER_CLOSED' })
     dispatch({ type: 'NAVIGATE', payload: 'home' })
   }
+  const open = useRef(false)
   useEffect(() => {
+    open.current = true
     if (first && profile) offeredFirst.add(profile.id)
     const t = setTimeout(() => { if (mode !== 'place') narrate([rec('gestalt/aussuchen')]) }, 500)
-    return () => { clearTimeout(t); stopNarration() }
+    return () => {
+      clearTimeout(t); stopNarration()
+      open.current = false
+      // the free first choice left without choosing, by the button or by the
+      // phone's own back button (counted: it stops opening by itself; a
+      // moment later, as React's StrictMode closes and opens a screen once)
+      if (first) setTimeout(() => { if (!open.current && !chosen.current) dispatch({ type: 'SHAPE_OFFER_CLOSED' }) }, 0)
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // what a shape is on the ring now
   const kind = id => {
-    if (mode === 'first') return 'free'
+    if (mode === 'first') return id === taken ? 'current' : 'free'
     if (owned.includes(id)) return id === current ? 'current' : 'owned'
     return mode === 'choose' ? 'free' : 'shadow'
   }
@@ -166,21 +179,20 @@ export default function ShapesScreen() {
   const lock = useRef(0)
   const choose = id => {
     const k = kind(id)
-    if (k === 'current' || k === 'shadow' || Date.now() - lock.current < 1200) return
+    if (taken || k === 'current' || k === 'shadow' || Date.now() - lock.current < 1200) return
     lock.current = Date.now()
     stopNarration()
     chosen.current = true
-    if (mode === 'first') dispatch({ type: 'SHAPE_FIRST', payload: id })
+    // its clothes in all its poses, for the home screen and the games
+    preloadFigure(id, profile?.outfit ?? null)
+    if (mode === 'first') { setTaken(id); dispatch({ type: 'SHAPE_FIRST', payload: id }) }
     else if (k === 'free') dispatch({ type: 'SHAPE_CHOOSE', payload: id })
     else dispatch({ type: 'SHAPE_SET', payload: id })
     setPoof({ id, at: Date.now() })
     // the first choice: the chick is new, not "again" (gestalt/chick is for turning back)
     const say = mode === 'first' && id === CHICK && LINES['gestalt/kueken-neu'] ? 'gestalt/kueken-neu' : `gestalt/${id}`
-    setTimeout(() => {
-      narrate([rec(say)])
-      // the first choice goes home once the sentence is said (and the show seen)
-      if (mode === 'first') afterNarration(home, { minMs: 2350, maxMs: 7000 })
-    }, 450)
+    // the first choice goes home once the sentence is said (and the show seen)
+    after.say(rec(say), mode === 'first' ? { then: home, minMs: 2350, maxMs: 7000 } : null)
     if (mode === 'choose') setMode('place')
   }
 
@@ -209,13 +221,41 @@ export default function ShapesScreen() {
           The free first choice of a child from before the shapes, who may already dress the chick:
           every shape in those clothes (the chick is dressed everywhere else; undressed here it was
           not the child's Lumi, and the clothes stay whichever shape is chosen) */}
-      <Ring w={w} h={h - hud} start={start} kind={kind} coming={coming} stars={stars} poof={poof} onChoose={choose} outfit={profile?.outfit ?? null} dressAll={mode === 'first'} />
+      <Ring w={w} h={h - hud} start={start} kind={kind} coming={coming} stars={stars} poof={poof} onChoose={choose} outfit={profile?.outfit ?? null} dressAll={mode === 'first'} chosen={taken} onNext={home} />
     </div>
   )
 }
 
+/**
+ * What follows a choice: a moment later Lumi says who it is now, and then
+ * (`then`) the app goes on. All of it ends with the screen: a child that
+ * went back at once and started a game was thrown out of it seconds later,
+ * when the sentence of the ring would have ended.
+ */
+export function useChoiceTimers() {
+  const timer = useRef(null), wait = useRef(null)
+  const stop = () => { clearTimeout(timer.current); wait.current?.(); wait.current = null }
+  useEffect(() => stop, [])
+  return {
+    stop,
+    say(part, next = null) {
+      stop()
+      timer.current = setTimeout(() => {
+        narrate([part])
+        if (next) wait.current = afterNarration(next.then, { minMs: next.minMs, maxMs: next.maxMs })
+      }, 450)
+    },
+  }
+}
+
 // ── The turntable ───────────────────────────────────────────────────────────
-export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose, outfit, dressAll = false }) {
+// `chosen`: the choice is made and the app goes on by itself in a moment
+// (`onNext`). The ring then stands still: Lumi has its green ring and tick,
+// the arrows and the green tick are gone, and a button to go on at once
+// takes their place. (The ring used to stay as it was for up to seven
+// seconds. Nothing said that the choice was taken, children tapped the tick
+// again or turned on and "chose" a second one that was never saved.)
+export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose, outfit, dressAll = false, chosen = null, onNext }) {
   const sideways = w > h && h < 500
   const wide = !sideways && (w > h || w >= 700)
   const ACTION = 92
@@ -244,10 +284,14 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   const step = Math.max(80, R * 0.9)    // pixels of drag for one shape
 
   // the pictures a shape shows when it comes to the front, loaded at once
-  // (a shape arriving in front blinked away while its waving picture loaded)
+  // (a shape arriving in front blinked away while its waving picture loaded),
+  // plain and in the clothes it puts on when it is chosen
   useEffect(() => {
-    for (const s of SHAPES) for (const p of ['idle', 'wave', 'happy']) { const im = new Image(); im.src = asset(shapeSrc(s.id, p)) }
-  }, [])
+    for (const s of SHAPES) {
+      preloadFigure(s.id, null, ['idle', 'wave', 'happy'])
+      if (outfit && kind(s.id) !== 'shadow') preloadFigure(s.id, outfit, ['idle', 'wave', 'happy'])
+    }
+  }, [outfit]) // eslint-disable-line react-hooks/exhaustive-deps
   const rot = useMotionValue(start)
   const [at, setAt] = useState(start)        // the shape in front (index, endless)
   useMotionValueEvent(rot, 'change', v => { const r = Math.round(v); if (r !== at) setAt(r) })
@@ -255,18 +299,26 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   const frontShape = SHAPES[frontIdx]
   const reduce = reduceMotion()
 
-  const turnTo = target => {
-    sfx.pop()
+  // where the ring is turning to (a whole number: a shape in front). Every
+  // step counts from there, not from where the ring happens to be: of three
+  // quick taps on an arrow one was lost
+  const goal = useRef(start)
+  const turnTo = (target, quiet = false) => {
+    goal.current = target
+    if (!quiet) sfx.pop()
     if (reduce) { rot.set(target); return }
     animate(rot, target, { type: 'spring', stiffness: 170, damping: 22 })
   }
-  const turn = d => turnTo(Math.round(rot.get()) + d)
+  // touched while it was turning and let go again: on to where it was going
+  // (it stayed standing between two shapes)
+  const settle = () => { if (rot.get() !== goal.current) turnTo(goal.current, true) }
+  const turn = d => { if (!chosen && !drag.current?.moved) turnTo(goal.current + d) }
   // a shape at the side: the shortest way round to it
   const bring = i => {
-    const r = Math.round(rot.get())
-    let d = mod(i - r, N)
+    let d = mod(i - goal.current, N)
     if (d > N / 2) d -= N
-    if (d) turnTo(r + d)
+    if (d) turnTo(goal.current + d)
+    else settle()
   }
 
   // keys
@@ -283,15 +335,17 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   // quick swipe turns it by one, never more; a touch that hardly moves is a tap
   const drag = useRef(null)
   const ringRef = useRef(null)
+  // (one finger turns it: a second one on the ring, a resting hand, is not
+  // followed; the ring jumped to and fro between the two)
   const down = e => {
-    if (e.button !== undefined && e.button !== 0) return
-    drag.current = { x: e.clientX, y: e.clientY, r: rot.get(), t: Date.now(), moved: false, trail: [{ x: e.clientX, t: Date.now() }] }
+    if (chosen || drag.current || (e.button !== undefined && e.button !== 0)) return
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, r: rot.get(), t: Date.now(), moved: false, trail: [{ x: e.clientX, t: Date.now() }] }
     rot.stop()
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const move = e => {
     const d = drag.current
-    if (!d) return
+    if (!d || d.id !== e.pointerId) return
     const dx = e.clientX - d.x
     if (Math.abs(dx) > 8) d.moved = true
     if (d.moved) rot.set(d.r - dx / step)
@@ -302,15 +356,14 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   }
   const up = e => {
     const d = drag.current
+    if (!d || d.id !== e.pointerId) return
     drag.current = null
-    if (!d) return
     if (!d.moved) {
       const item = hitRingItem(ringRef.current, d.x, d.y)
-      if (item) {
-        const i = +item.dataset.ringItem
-        if (i === mod(Math.round(rot.get()), N)) frontTap(SHAPES[i].id)
-        else bring(i)
-      }
+      const i = item ? +item.dataset.ringItem : null
+      if (i != null && i !== mod(goal.current, N)) { bring(i); return }
+      settle()
+      if (i != null) frontTap(SHAPES[i].id)
       return
     }
     const dx = e.clientX - d.x
@@ -324,6 +377,14 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
     const quick = Math.abs(dx) > 30 && (now - d.t < 350 || speed > 0.6)
     if (quick) target = Math.round(d.r) - Math.sign(dx)
     turnTo(target)
+  }
+
+  // the touch was taken away (a call, the phone's own gesture)
+  const lost = e => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    turnTo(d.moved ? Math.round(rot.get()) : goal.current, true)
   }
 
   // the shape in front tapped: a shadow shakes and shows the missing stars
@@ -344,13 +405,22 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   useEffect(() => { setWish(null) }, [frontIdx])
 
   const [bursts, burst] = useBursts()
-  const frontRef = useRef(null)
   useEffect(() => {
     if (!poof) return
     sfx.whoosh()
-    const t = setTimeout(() => { sfx.sparkle(); burst(frontRef.current, 'stars', 14) }, 250)
+    // (the stars come from the shape chosen, looked up by its name: a ref
+    // handed from shape to shape stayed with the first one, and the stars
+    // flew from the chick at the side)
+    const t = setTimeout(() => { sfx.sparkle(); burst(ringRef.current?.querySelector(`[data-shape="${poof.id}"]`), 'stars', 14) }, 250)
     return () => clearTimeout(t)
   }, [poof]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the button to go on, a moment after the choice (a double tap on the tick must not hit it)
+  const [next, setNext] = useState(false)
+  useEffect(() => {
+    if (!chosen || !onNext) return
+    const t = setTimeout(() => setNext(true), 1200)
+    return () => clearTimeout(t)
+  }, [chosen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const k = kind(frontShape.id)
   // the tick confirms only on a tap that does not move (a drag that starts
@@ -362,6 +432,9 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
     press.current = null
     if (e.detail !== 0 && p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) return
     if (e.detail !== 0 && !p) return
+    // only the shape that stands in front (or is just arriving), never one
+    // that is passing by
+    if (frontIdx !== mod(goal.current, N) || drag.current?.moved) return
     onChoose(frontShape.id)
   }
   // the feet of the shape in front: the ring in the middle of its room
@@ -369,7 +442,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
   const base = Math.round(Math.min(stageH - below, (stageH + above - below) / 2))
   return (
     <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
-      <div ref={ringRef} data-ring={frontShape.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; turn(0) }}
+      <div ref={ringRef} data-ring={frontShape.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={lost} onLostPointerCapture={lost} data-chosen={chosen ?? undefined}
         role="group" aria-roledescription={tr('Karussell', 'carousel')} aria-label={tr('Tolubis Figuren', "Tolubi's characters")}
         style={{ position: 'relative', height: stageH, marginTop: sideways ? 4 : 12, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: 'grab', overflow: 'visible' }}>
         {/* the turntable */}
@@ -382,7 +455,7 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
         {SHAPES.map((s, i) => (
           <RingItem key={s.id} i={i} shape={s} rot={rot} R={R} fall={fall} lift={lift} size={front} base={base} cx={w / 2} reduce={reduce}
             front={i === frontIdx} kind={kind(s.id)} coming={coming[s.id]} stars={stars} shake={shake?.startsWith(s.id) ? shake : null}
-            poof={poof?.id === s.id ? poof.at : null} innerRef={i === frontIdx ? frontRef : null} outfit={outfit} dressAll={dressAll} />
+            poof={poof?.id === s.id ? poof.at : null} outfit={outfit} dressAll={dressAll} />
         ))}
         {/* the stars still missing, beside the shadow in front */}
         {wish && coming[wish]?.step && (
@@ -394,28 +467,40 @@ export function Ring({ w, h, start, kind, coming = {}, stars = 0, poof, onChoose
           </div>
         )}
         {/* the arrows beside the ring; on a phone held upright they sit in the row of the tick */}
-        {!upright && <Arrow side="left" onClick={() => turn(-1)} top={base - front * 0.55} sideways={sideways} />}
-        {!upright && <Arrow side="right" onClick={() => turn(1)} top={base - front * 0.55} sideways={sideways} />}
+        {!upright && !chosen && <Arrow side="left" onClick={() => turn(-1)} top={base - front * 0.55} sideways={sideways} />}
+        {!upright && !chosen && <Arrow side="right" onClick={() => turn(1)} top={base - front * 0.55} sideways={sideways} />}
       </div>
       {/* under the shape in front: the green tick, or nothing for Lumi now */}
       <div style={{ height: ACTION, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 20 }}>
-        {upright && <Arrow side="left" onClick={() => turn(-1)} top={ACTION / 2} sideways />}
-        {upright && <Arrow side="right" onClick={() => turn(1)} top={ACTION / 2} sideways />}
-        <AnimatePresence mode="wait">
-          {(k === 'free' || k === 'owned') && (
-            <motion.button key={`ok-${frontShape.id}`} type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={tr(`${frontShape.name}: so soll Tolubi aussehen`, `${frontShape.name}: make Tolubi look like this`)} data-confirm={frontShape.id}
-              initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} exit={{ scale: 0, transition: { duration: 0.12 } }}
+        {upright && !chosen && <Arrow side="left" onClick={() => turn(-1)} top={ACTION / 2} sideways />}
+        {upright && !chosen && <Arrow side="right" onClick={() => turn(1)} top={ACTION / 2} sideways />}
+        {/* one tick for whichever shape is in front, never one per shape taking
+            turns (AnimatePresence mode="wait"): after two quick taps on an
+            arrow the leaving tick stayed, the dino's under the unicorn, and
+            a tap on it chose the dino or nothing at all */}
+        {next && (
+            <motion.button key="next" type="button" onClick={onNext} aria-label={tr('Weiter', 'Next')} data-next
+              initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 18 }} whileTap={{ scale: 0.9 }}
+              style={{ ...ROUND, width: 76, height: 76, background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)' }}>
+              <PxIcon name="play" size={32} color="#fff" style={{ marginLeft: 6 }} />
+            </motion.button>
+        )}
+        {!chosen && (k === 'free' || k === 'owned') && (
+            <motion.button key="ok" type="button" onPointerDown={tickDown} onClick={tickClick} aria-label={tr(`${frontShape.name}: so soll Tolubi aussehen`, `${frontShape.name}: make Tolubi look like this`)} data-confirm={frontShape.id}
+              initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }}
               transition={{ scale: { duration: 1.2, repeat: Infinity, delay: 0.3 } }} whileTap={{ scale: 0.9 }}
-              style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', width: 76, height: 76, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              style={{ ...ROUND, width: 76, height: 76, background: 'radial-gradient(circle at 35% 30%, #8fe87e, #3aa63a 70%)', boxShadow: '0 5px 0 rgba(42,27,61,0.4)' }}>
               <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M4.5 12.5 L10 18 L19.5 6.5" stroke="#fff" strokeWidth="3.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </motion.button>
-          )}
-        </AnimatePresence>
+        )}
       </div>
       {bursts}
     </div>
   )
 }
+
+// the round buttons of the ring
+const ROUND = { all: 'unset', boxSizing: 'border-box', cursor: 'pointer', borderRadius: '50%', border: '4px solid var(--px-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center' }
 
 /** A big arrow that turns the ring by one. */
 function Arrow({ side, onClick, top, sideways }) {
@@ -423,9 +508,8 @@ function Arrow({ side, onClick, top, sideways }) {
   return (
     <motion.button type="button" onClick={onClick} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
       aria-label={left ? tr('Nach links drehen', 'Turn left') : tr('Nach rechts drehen', 'Turn right')} data-turn={side} whileTap={{ scale: 0.88 }}
-      style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', position: 'absolute', top: top - 32, [side]: sideways ? 14 : 'clamp(8px, 2.5vw, 28px)', zIndex: 250,
-        width: 64, height: 64, borderRadius: '50%', background: '#ffc93c', border: '4px solid var(--px-ink)', boxShadow: '0 5px 0 rgba(42,27,61,0.35)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      style={{ ...ROUND, position: 'absolute', top: top - 32, [side]: sideways ? 14 : 'clamp(8px, 2.5vw, 28px)', zIndex: 250,
+        width: 64, height: 64, background: '#ffc93c', boxShadow: '0 5px 0 rgba(42,27,61,0.35)' }}>
       <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
         <path d={left ? 'M15 4.5 L7.5 12 L15 19.5' : 'M9 4.5 L16.5 12 L9 19.5'} stroke="#2a1b3d" strokeWidth="3.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -434,7 +518,7 @@ function Arrow({ side, onClick, top, sideways }) {
 }
 
 /** One shape on the ring: placed by its angle, always upright, never mirrored. */
-function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front, kind, coming, stars, shake, poof, innerRef, outfit, dressAll }) {
+function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front, kind, coming, stars, shake, poof, outfit, dressAll }) {
   const ang = v => (i - v) * 2 * Math.PI / N
   const depth = v => (Math.cos(ang(v)) + 1) / 2              // 1 in front, 0 at the back
   const x = useTransform(rot, v => cx + Math.sin(ang(v)) * R - size / 2)
@@ -452,21 +536,29 @@ function RingItem({ i, shape, rot, R, fall, lift, size, base, cx, reduce, front,
   // its full size (the one in front leads), the hat reaches higher instead
   const shrink = wear ? Math.min(1, (shape.id === CHICK ? figureLayers(lumiPose(mood), wear) : shapeLayers(shape.id, lumiPose(mood), wear)).scale) : 1
   const S = size / shrink
+  // coming to the front it hops, tapped as a shadow it shakes, chosen it hops
+  // again (by controls, not by a new element: that drew all its pictures anew)
+  const body = useAnimationControls()
+  useEffect(() => {
+    if (front && !shadow && !reduce) body.start({ y: [0, -size * 0.1, 0, -size * 0.04, 0], rotate: 0, transition: { duration: 0.8, ease: 'easeOut' } })
+    else body.start({ y: 0, rotate: 0, transition: { duration: 0.15 } })
+  }, [front, shadow, poof]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (shake) body.start({ rotate: [0, -10, 9, -6, 4, 0], transition: { duration: 0.5, ease: 'easeOut' } })
+  }, [shake]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <motion.div data-ring-item={i} data-shape={shape.id} data-kind={kind} data-front={front ? '1' : undefined} ref={innerRef}
+    <motion.div data-ring-item={i} data-shape={shape.id} data-kind={kind} data-front={front ? '1' : undefined}
       data-src={shapeSrc(shape.id === CHICK ? null : shape.id, lumiPose(mood))}
       aria-label={shadow ? tr(`Geschenk${coming?.step ? `, ${coming.step} Sterne` : ''}`, `Present${coming?.step ? `, ${coming.step} stars` : ''}`)
         : `${shape.name}${kind === 'current' ? tr(', das ist Tolubi', ', this is Tolubi') : ''}`}
       style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, x, y, scale, zIndex, transformOrigin: '50% 100%', cursor: front ? 'default' : 'pointer' }}>
-      <motion.div key={front ? `f${reduce ? i : ''}` : 'b'} initial={reduce && front ? { opacity: 0 } : false} animate={reduce ? { opacity: 1 } : undefined}
+      <motion.div key={reduce && front ? 'f' : 'b'} initial={reduce && front ? { opacity: 0 } : false} animate={reduce ? { opacity: 1 } : undefined}
         style={{ width: '100%', height: '100%', position: 'relative' }}>
         {/* Lumi now: a green ring on the floor and a tick */}
         {kind === 'current' && (
           <span aria-hidden="true" style={{ position: 'absolute', left: '12%', right: '12%', bottom: '-3%', height: '13%', borderRadius: '50%', border: '5px solid #3aa63a', boxShadow: '0 0 0 3px #fff' }} />
         )}
-        <motion.div key={shake ?? (front ? 'front' : 'side')}
-          animate={shake ? { rotate: [0, -10, 9, -6, 4, 0] } : front && !shadow && !reduce ? { y: [0, -size * 0.1, 0, -size * 0.04, 0] } : {}}
-          transition={{ duration: shake ? 0.5 : 0.8, ease: 'easeOut' }}
+        <motion.div animate={body}
           style={{ width: '100%', height: '100%', transformOrigin: '50% 100%', filter: shadow ? 'none' : 'drop-shadow(0 4px 0 rgba(42,27,61,0.2))' }}>
           {shadow
             // a shape to come: a light grey shadow, smaller than the shapes owned

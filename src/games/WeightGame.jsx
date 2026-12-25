@@ -8,6 +8,8 @@ import { numberWord } from '../lib/words.js'
 import { tr } from '../lib/lang.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { playAnimal } from '../lib/animalSounds.js'
 import { Critter, Art, useMood, useBursts, useJuice, HintHand } from '../components/play/index.js'
 import { Stage, DoneButton, Finale } from './zahlen/stage.jsx'
@@ -127,6 +129,7 @@ function Play({ wide, level, onComplete }) {
   const [flyerMood, setFlyerMood] = useMood()
   const [showFlyer, setShowFlyer] = useState(true)
   const [aim, setAim] = useState(null)            // what the hand shows
+  const { afterSpeech } = useLater()
 
   const task = tasks[idx]
   const flyer = task.flyer
@@ -327,7 +330,7 @@ function Play({ wide, level, onComplete }) {
     sayTask()
     const intro = idx === 0 ? optional(INTRO[task.mode]) : null
     const num = task.mode === 'sum' ? numberWord(task.target) : null
-    afterNarration(() => narrate([intro, num && intro ? { ...num, gap: 300 } : num]))
+    afterSpeech(() => narrate([intro, num && intro ? { ...num, gap: 300 } : num]))
     S.lastInput = Date.now()
     go('aim')
   }
@@ -495,12 +498,12 @@ function Play({ wide, level, onComplete }) {
     if (S.firstMiss && v === 'order') {
       S.firstMiss = false
       const said = optional('wippe/tauschen')
-      if (said) afterNarration(() => narrate([said]))
+      if (said) afterSpeech(() => narrate([said]))
     }
     if (S.firstMiss && (v === 'low' || v === 'high')) {
       S.firstMiss = false
       const said = optional(v === 'low' ? 'wippe/zu-leicht' : 'wippe/zu-schwer')
-      if (said) afterNarration(() => narrate([said]))
+      if (said) afterSpeech(() => narrate([said]))
     }
   }
 
@@ -568,7 +571,6 @@ function Play({ wide, level, onComplete }) {
     S.stack = [...S.stack, id]
     setPlace(id, 'air')
     S.lastInput = Date.now()
-    const lift = s / 2 + (S.stack.length - 1) * (s - 6)
     const rest = gg.dropAt(s, -A, (S.stack.length - 1) * (s - 6))
     if (!fromDrag) {
       await Promise.all([
@@ -578,12 +580,16 @@ function Play({ wide, level, onComplete }) {
     } else {
       await Promise.all([tween(m.x, rest.x, { duration: 0.15 }), tween(m.y, rest.y, { duration: 0.2, ease: 'easeIn' })])
     }
-    attach.current.set(id, { along: gg.load, lift })
+    // (one under it may have been taken off in the meantime: it hung a storey
+    // too high, and the next one landed in the same spot)
+    const k = S.stack.indexOf(id)
+    if (k < 0) return
+    attach.current.set(id, { along: gg.load, lift: s / 2 + k * (s - 6) })
     follow()
     setPlace(id, 'plank')
     sfx.drum(true)
     // the prop holds: the plank only trembles
-    tween(ang, [-A, -A + 1.6, -A], { duration: 0.25 })
+    if (S.phase === 'aim') tween(ang, [-A, -A + 1.6, -A], { duration: 0.25 })
   }
 
   async function unloadParcel(id) {
@@ -934,6 +940,14 @@ function Play({ wide, level, onComplete }) {
 
   // ── Taps and drags ─────────────────────────────────────────────────────
   const drag = useRef(null)
+  const mine = useOneFinger()
+  // what was carried goes back to where it was: no answer
+  const putBack = d => {
+    if (!d?.moved) return
+    if (mode === 'order') { swapTo(d.id, -1); return }
+    setPlace(d.id, S.stack.includes(d.id) ? 'plank' : 'ground')
+    backHome(d.id)
+  }
   const toField = e => {
     const el = fieldRef.current, r = el.getBoundingClientRect()
     return { x: ((e.clientX - r.left) / r.width) * el.clientWidth, y: ((e.clientY - r.top) / r.height) * el.clientHeight }
@@ -954,7 +968,10 @@ function Play({ wide, level, onComplete }) {
     const el = e.target.closest?.('[data-item]')
     if (!el) return
     const id = el.getAttribute('data-item')
-    if (!canTouch(id)) return
+    // (one finger, one thing: the first one hung in the air for good, and
+    // when it was the right one the task had no end)
+    if (!canTouch(id) || !mine(e)) return
+    putBack(drag.current)
     const p = toField(e)
     const m = M(id)
     drag.current = { id, x0: p.x, y0: p.y, dx: m.x.get() - p.x, dy: m.y.get() - p.y, moved: false, pid: e.pointerId }
@@ -986,6 +1003,7 @@ function Play({ wide, level, onComplete }) {
     if (!d || d.pid !== e.pointerId) return
     drag.current = null
     if (!d.moved) { tap(d.id); return }
+    if (S.phase !== 'aim') { putBack(d); return }
     const gg = G.current, m = M(d.id), it = byId[d.id], s = sizeOf(it)
     const x = m.x.get(), y = m.y.get()
     if (mode === 'order') {
@@ -1000,7 +1018,9 @@ function Play({ wide, level, onComplete }) {
       return
     }
     if (nearDrop(gg, x, y, s)) {
-      setPlace(d.id, 'ground')
+      // (a parcel put back on the plank is on the plank: as 'ground' the next
+      // tap loaded it a second time, and it counted double)
+      setPlace(d.id, S.stack.includes(d.id) ? 'plank' : 'ground')
       if (mode === 'throw') throwThing(d.id, true)
       else if (S.stack.includes(d.id)) backHome(d.id)
       else loadParcel(d.id, true)
@@ -1009,6 +1029,13 @@ function Play({ wide, level, onComplete }) {
     if (mode === 'sum' && S.stack.includes(d.id)) { setPlace(d.id, 'plank'); unloadParcel(d.id); return }
     setPlace(d.id, 'ground')
     backHome(d.id)
+  }
+  // The system took the touch away (a call): it is no throw
+  const onCancel = e => {
+    const d = drag.current
+    if (!d || d.pid !== e.pointerId) return
+    drag.current = null
+    putBack(d)
   }
   async function backHome(id) {
     const m = M(id), h = homeOf(id)
@@ -1220,8 +1247,9 @@ function Play({ wide, level, onComplete }) {
                 style={{ all: 'unset', position: 'absolute', left: -(BLK + 2), top: -BLK * 5, width: BLK * 2 + 4, height: BLK * 5, x: stackMv.x, y: stackMv.y, rotate: stackMv.r, zIndex: 5, cursor: 'pointer', transformOrigin: '50% 100%' }}>
                 <div style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', display: 'flex', flexWrap: 'wrap-reverse', gap: 2, alignContent: 'flex-start', justifyContent: 'center' }}>
                   {Array.from({ length: Math.max(blocks, misses >= 2 ? task.need : 0) }, (_, i) => (
-                    <motion.div key={i} ref={i === blocks - 1 ? topBlockRef : undefined} initial={i < blocks ? { scale: 1.3 } : false} animate={{ scale: 1 }}>
-                      <Block size={BLK} ghost={i >= blocks} />
+                    <motion.div key={i} initial={i < blocks ? { scale: 1.3 } : false} animate={{ scale: 1 }}>
+                      {/* (on a plain div: a motion element keeps the ref it was born with) */}
+                      <div ref={i === blocks - 1 ? topBlockRef : undefined}><Block size={BLK} ghost={i >= blocks} /></div>
                     </motion.div>
                   ))}
                 </div>
@@ -1251,7 +1279,7 @@ function Play({ wide, level, onComplete }) {
   return (
     <div ref={juice.stage} data-game="wippe" data-mode={mode} data-phase={phase} data-task={idx} data-level={level}
       data-target={task.mode === 'balance' ? task.need : task.target} data-misses={misses} data-guests={guests.length}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
       style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       {field}
       {aim && (aim.tap

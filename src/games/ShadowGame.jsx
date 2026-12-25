@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, useAnimationFrame, useReducedMotion } from 'framer-motion'
-import { narrate, leaveGame, lockPreviews, afterNarration, isNarrating } from '../narrator.js'
+import { narrate, leaveGame, lockPreviews, isNarrating } from '../narrator.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
@@ -8,7 +8,8 @@ import { sfx } from '../sfx.js'
 import { playAnimal } from '../lib/animalSounds.js'
 import { named } from '../lib/en/names.js'
 import { Art, useBursts, useJuice, HintHand } from '../components/play/index.js'
-import { useLater } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { pxCard } from './px.js'
 import { THINGS, CAT, planLevel, levelConfig, tasksIn, tiltOf, glints } from './schatten/data.js'
 import { layoutFor } from './schatten/layout.js'
@@ -79,7 +80,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
   const total = useMemo(() => tasksIn(plan), [plan])
   const maxCards = Math.max(...plan.map(r => r.cards.length))
   const reduce = useReducedMotion()
-  const { later, paused } = useLater()
+  const { later, afterSpeech, paused } = useLater()
   const pausedRef = useRef(paused)
   pausedRef.current = paused
   const [bursts, burst] = useBursts()
@@ -160,7 +161,14 @@ export default function ShadowGame({ level = 1, onComplete }) {
     const old = W.current
     if (old && old.roomIdx === roomIdx) {
       const fx = RW / old.geo.W, fy = RH / old.geo.H
-      for (const s of old.shadows) { s.x *= fx; s.tx *= fx; s.y *= fy; s.ty *= fy }
+      for (const s of old.shadows) {
+        s.x *= fx; s.tx *= fx; s.y *= fy; s.ty *= fy
+        // (where a lit one floats, too: it was pulled out of the room)
+        if (s.slideTo != null) s.slideTo *= fx
+        if (s.liftTo != null) s.liftTo *= fy
+      }
+      for (const lp of old.lamps) lp.x *= fx
+      setLamps(l => l.map(lp => ({ ...lp, x: lp.x * fx })))
       old.geo = geo
       return
     }
@@ -361,9 +369,9 @@ export default function ShadowGame({ level = 1, onComplete }) {
     // them. Only the thing found last: after two quick finds the first one's
     // sound came after the second one's name, as if it were that one's.
     const mine = ++soundSeq.current
-    later(1250, () => afterNarration(() => {
+    later(1250, () => afterSpeech(() => {
       if (soundSeq.current === mine && !isNarrating() && s.move !== 'roll' && s.move !== 'hop') playAnimal(s.e)
-    }, { maxMs: 4000 }))
+    }, 0, 4000))
     later(reduce ? 1300 : 2300, () => climb(s))
   }
 
@@ -407,6 +415,9 @@ export default function ShadowGame({ level = 1, onComplete }) {
     w.lastInput = performance.now()
     if (w.demo) { w.demo = null; setDemo(false) }
   }
+  // Every finger in the room. The newest holds the torch; a thumb that only
+  // rests on the edge gives it back as soon as the other finger goes on.
+  const fingers = useRef(new Map())
   const onRoomDown = e => {
     wakeSound()
     mouse.current = e.pointerType === 'mouse'
@@ -414,6 +425,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
     if (!w || phaseRef.current !== 'play') return
     const touch = e.pointerType !== 'mouse'
     w.input = { id: e.pointerId, touch }
+    if (touch) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY })
     w.downAt = w.t
     // what is lit already when the finger comes down (see `fresh` in the clock)
     w.litAtDown = new Set(w.shadows.filter(x => x.state === 'caught').map(x => x.id))
@@ -431,12 +443,35 @@ export default function ShadowGame({ level = 1, onComplete }) {
     // the finger goes off the shadow it touched: the torch decides again
     if (w.pin && Math.hypot(e.clientX - w.pin.x, e.clientY - w.pin.y) > 24) w.pin = null
     if (e.pointerType === 'mouse') { w.beam.on = true; aim(e.clientX, e.clientY, false) }
-    else if (w.input?.id === e.pointerId) aim(e.clientX, e.clientY, true)
+    else {
+      const f = fingers.current.get(e.pointerId)
+      if (!f) return
+      f.x = e.clientX; f.y = e.clientY
+      if (w.input?.id !== e.pointerId) {
+        const o = fingers.current.get(w.input?.id)
+        const went = p => Math.hypot(p.x - p.x0, p.y - p.y0)
+        if (o && (went(f) < 24 || went(o) > 12)) return
+        w.input = { id: e.pointerId, touch: true }
+        w.pin = null
+        w.beam.on = true
+      }
+      aim(e.clientX, e.clientY, true)
+    }
   }
   const onRoomUp = e => {
+    fingers.current.delete(e.pointerId)
     const w = W.current
     if (!w) return
     if (w.input?.id === e.pointerId) {
+      const [next] = fingers.current
+      if (next && phaseRef.current === 'play') {
+        // another finger is still in the room: the light goes on with it
+        next[1].x0 = next[1].x; next[1].y0 = next[1].y
+        w.input = { id: next[0], touch: true }
+        w.pin = null
+        aim(next[1].x, next[1].y, true)
+        return
+      }
       w.input = null
       // a mouse goes on pointing; a finger's light fades where it was (the pin holds till it is out)
       if (e.pointerType === 'mouse') w.pin = null
@@ -469,6 +504,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
   // ── The cards: drag one onto a lit shadow, or tap it ──────────────────
 
   const press = useRef(null)
+  const mine = useOneFinger()
   const shadowAt = (cx, cy) => {
     const el = roomEl.current, w = W.current
     if (!el || !w) return null
@@ -485,7 +521,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
   const onCardDown = (ev, e) => {
     wakeSound()
     mouse.current = ev.pointerType === 'mouse'
-    if (phaseRef.current !== 'play' || busy.includes(e) || !W.current) return
+    if (phaseRef.current !== 'play' || busy.includes(e) || !W.current || !mine(ev)) return
     try { ev.currentTarget.setPointerCapture(ev.pointerId) } catch { /* not capturable */ }
     press.current = { e, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, moved: false }
   }
@@ -501,6 +537,13 @@ export default function ShadowGame({ level = 1, onComplete }) {
       const q = rootPoint(ev.clientX, ev.clientY)
       ghostRef.current.style.transform = `translate(${q.x}px, ${q.y}px) translate(-50%, -50%) scale(1.08)`
     }
+  }
+  // The system took the touch away (a call): no answer
+  const onCardCancel = ev => {
+    if (press.current?.id !== ev.pointerId) return
+    press.current = null
+    if (W.current) W.current.dragging = false
+    setDrag(null)
   }
   const onCardUp = ev => {
     const p = press.current
@@ -899,7 +942,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
           {/* The cards */}
           <Cards L={L} cards={room.cards} left={cardsLeft} busy={busy} drag={drag} help={helpS?.e} done={lit} boxRef={cardsBoxRef} cardEls={cardEls}
             wave={showCardHand && !demo ? (level <= 2 ? 2.5 : Math.min(4, cfg.hold - 1.5)) : null}
-            onDown={onCardDown} onMove={onCardMove} onUp={onCardUp} reduce={reduce} />
+            onDown={onCardDown} onMove={onCardMove} onUp={onCardUp} onCancel={onCardCancel} reduce={reduce} />
 
           {/* in the air: cards, the found ones climbing to the garland, the dragged card */}
           {flights.map(f => (
@@ -951,7 +994,7 @@ export default function ShadowGame({ level = 1, onComplete }) {
 // the cards hop one after the other, all alike ("one of us"). A hand gliding
 // from the middle of the cards to the shadow started on one card, usually a
 // wrong one, and looked like the answer.
-function Cards({ L, cards, left, busy, drag, help, done, wave = null, boxRef, cardEls, onDown, onMove, onUp, reduce }) {
+function Cards({ L, cards, left, busy, drag, help, done, wave = null, boxRef, cardEls, onDown, onMove, onUp, onCancel, reduce }) {
   const { size, cols: maxCols } = L.cards
   const cols = L.side ? L.cards.cols : Math.min(maxCols, cards.length)
   const rows = Math.ceil(cards.length / cols)
@@ -970,7 +1013,7 @@ function Cards({ L, cards, left, busy, drag, help, done, wave = null, boxRef, ca
         return (
           <motion.button key={e} type="button" data-card={e} aria-label={THINGS[e].name}
             ref={el => { cardEls.current[e] = el }}
-            onPointerDown={ev => onDown(ev, e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+            onPointerDown={ev => onDown(ev, e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
             data-wave={wave != null && help == null ? '1' : undefined}
             animate={help === e && !reduce ? { scale: [1, 1.1, 1], boxShadow: ['0 0 0 0px #ffc93c', '0 0 0 7px #ffc93c', '0 0 0 0px #ffc93c'] }
               : wave != null && help == null && !away && !reduce ? { scale: 1, y: [0, -size * 0.14, 0] } : { scale: 1, y: 0 }}

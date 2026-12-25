@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { afterNarration } from '../../narrator.js'
-import { usePaused } from '../../lib/pause.js'
+import { useLater } from '../../lib/later.js'
 import { tr } from '../../lib/lang.js'
 import { sfx } from '../../sfx.js'
 import { Critter, useBursts } from '../../components/play/index.js'
@@ -54,34 +53,6 @@ export function Stage({ wide = [760, 540], tall = [440, 700], max = 1.7, childre
   )
 }
 
-/**
- * Timers that hold still while the help or the quit question is open, and
- * end with the game. `later(ms, fn)` runs fn after ms (and after any pause);
- * `afterSpeech(fn, minMs)` once Lumi is done talking; `clear()` drops all.
- */
-export function useLater() {
-  const paused = usePaused()
-  const st = useRef({ paused, timers: new Set(), waits: new Set() })
-  st.current.paused = paused
-  const clear = useCallback(() => {
-    st.current.timers.forEach(clearTimeout); st.current.timers.clear()
-    st.current.waits.forEach(stop => stop()); st.current.waits.clear()
-  }, [])
-  useEffect(() => clear, [clear])
-  const later = useCallback(function run(ms, fn) {
-    const t = setTimeout(() => {
-      st.current.timers.delete(t)
-      if (st.current.paused) run(250, fn)
-      else fn()
-    }, ms)
-    st.current.timers.add(t)
-  }, [])
-  const afterSpeech = useCallback((fn, minMs = 0) => {
-    const stop = afterNarration(() => { st.current.waits.delete(stop); later(0, fn) }, { minMs })
-    st.current.waits.add(stop)
-  }, [later])
-  return { later, afterSpeech, clear, paused }
-}
 
 const round = (size, bg) => ({
   all: 'unset', boxSizing: 'border-box', width: size, height: size, borderRadius: '50%', flexShrink: 0,

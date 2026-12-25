@@ -5,12 +5,15 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import './index.css'
 import './styles/pixel.css'
 import { installErrorLog } from './lib/errorLog.js'
+import { steadyScreen } from './lib/steadyScreen.js'
 import { SAVE_KEY } from './AppContext.jsx'
 
 // errors outside drawing (tap handlers, timers, promises) go into the
 // parent area's error log too, named by the game on screen (GameScreen
 // marks itself with data-module)
 installErrorLog(() => document.querySelector('[data-module]')?.getAttribute('data-module') ?? 'app')
+// no zooming by accident, no menu when a finger rests on a picture
+steadyScreen()
 
 // The figures the children on this device have (the chick always): the
 // worker saves the clothes painted onto these only (sprites/wardrobe/worn/

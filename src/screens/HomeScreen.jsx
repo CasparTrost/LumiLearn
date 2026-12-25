@@ -88,6 +88,9 @@ export function nextIdea(journey) {
 // "Gefühlsdetek-tiv" and "Schattenrät-sel" of them.
 const JOINT = /^(Gefühls|Schatten|Buchstaben|Zahlen|Farben|Muster|Kuckucks|Hör)(?=[a-zäöü])/
 const tileTitle = title => title.replace(JOINT, '$1\u00ad')
+// "Buchstaben-" is a hair wider than a tile of a 360 px phone: a little
+// smaller there (it became "Buchstabe nwald")
+const titleSize = title => (tileTitle(title).split(/[\u00ad\s-]/).some(part => part.length > 9) ? 'clamp(12px, 3.6vw, 14px)' : 14)
 
 // ── A game tile ─────────────────────────────────────────────────────────────
 // All tiles the same size, in rows: the round picture says what the game is
@@ -134,7 +137,7 @@ function GameTile({ mod, p, index, onPlay, onLevels, locked }) {
         </div>
         {/* two lines' room for every title, so the rows line up */}
         <span style={{
-          fontFamily:'var(--font-heading)', fontWeight:700, fontSize:14, lineHeight:1.15, minHeight:'2.3em', hyphens:'manual', overflowWrap:'anywhere',
+          fontFamily:'var(--font-heading)', fontWeight:700, fontSize:titleSize(mod.title), lineHeight:1.15, minHeight:'2.3em', hyphens:'manual', overflowWrap:'anywhere',
           color:'var(--px-ink)', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center', opacity: locked ? 0.62 : 1,
         }}>{tileTitle(mod.title)}</span>
       </motion.button>
@@ -528,7 +531,7 @@ export default function HomeScreen() {
       {/* (the child's picture draws its figure larger than the frame, cut
           by it: the bar starts far enough in that the figure's box stays on
           the screen; 4 px are the button's own edge) */}
-      <HudBar style={{ position:'sticky', top:0, zIndex:20, ...(narrow ? { gap:6, paddingLeft: Math.max(8, childOverhang(activeProfile, 36) - 4), paddingRight:8 } : null) }}>
+      <HudBar className="hud-home" style={{ position:'sticky', top:0, zIndex:20, ...(narrow ? { gap:6, paddingLeft: Math.max(8, childOverhang(activeProfile, 36) - 4), paddingRight:8 } : null) }}>
         <button
           className="px-btn px-btn--parch"
           onClick={() => setShowSwitcher(true)}

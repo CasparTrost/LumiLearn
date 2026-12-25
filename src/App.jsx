@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AppProvider, useApp } from './AppContext.jsx'
 import MusicButton, { MusicProvider } from './components/MusicControls.jsx'
@@ -55,6 +55,13 @@ function useBackButton() {
   }, [dispatch])
 }
 
+// Every screen begins at its top: the window kept the scroll of the screen
+// before, and the album opened at its last, empty pages.
+function FromTop({ children }) {
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
+  return children
+}
+
 function Router() {
   const { state } = useApp()
   useBackButton()
@@ -82,7 +89,7 @@ function Router() {
           exit="exit"
           style={{ minHeight: '100dvh', width: '100%' }}
         >
-          {screens[state.screen] ?? <WelcomeScreen />}
+          <FromTop>{screens[state.screen] ?? <WelcomeScreen />}</FromTop>
         </motion.div>
       </AnimatePresence>
       {!HAS_HUD.has(state.screen) && (

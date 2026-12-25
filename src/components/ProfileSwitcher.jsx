@@ -56,7 +56,7 @@ export default function ProfileSwitcher({ onClose }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        onClick={onClose}
+        onClick={onClose} data-window
         style={{
           position: 'fixed', inset: 0,
           background: 'rgba(42,27,61,0.5)',
@@ -66,7 +66,7 @@ export default function ProfileSwitcher({ onClose }) {
 
       {/* Sheet */}
       <motion.div
-        key="sheet"
+        key="sheet" data-window
         ref={trapRef}
         role="dialog"
         aria-modal="true"

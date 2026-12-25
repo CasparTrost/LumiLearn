@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp, todayMs } from '../AppContext.jsx'
 import { useT } from '../i18n.js'
 import { tr } from '../lib/lang.js'
 import { PxIcon, uiSpr } from '../components/PixelUI.jsx'
-import { narrate, stopNarration, afterNarration } from '../narrator.js'
+import { narrate, stopNarration } from '../narrator.js'
 import { hearable } from '../lib/hearable.js'
 import { sayNumber } from '../tts.js'
 import { line } from '../lib/lumiLines.js'
 import { ChildLumi } from '../components/ShapeFigure.jsx'
-import { Ring } from './ShapesScreen.jsx'
+import { Ring, useChoiceTimers } from './ShapesScreen.jsx'
 import { LINES } from '../lib/lumiLines.js'
 import { GateDialog } from '../components/ParentGate.jsx'
 
@@ -36,35 +36,38 @@ const SAY_WHO  = line('menue/wer-spielt-heute')
 function ShapeStart({ onChosen, onCancel }) {
   const { w, h } = useViewport()
   const [poof, setPoof] = useState(null)
-  const lock = useRef(0)
+  // the one chosen: the ring stands still until the next page comes (whoever
+  // wants another one goes back to the ring from there)
+  const [taken, setTaken] = useState(null)
+  const after = useChoiceTimers()
   useEffect(() => {
     const id = setTimeout(() => narrate([SAY_SHAPE]), 400)
-    return () => clearTimeout(id)
+    return () => { clearTimeout(id); stopNarration() }
   }, [])
   const choose = id => {
-    if (Date.now() - lock.current < 1200) return
-    lock.current = Date.now()
+    if (taken) return
     stopNarration()
+    setTaken(id)
     setPoof({ id, at: Date.now() })
     // the shape's sentence is said to its end before the next screen speaks
-    setTimeout(() => {
-      narrate([SAY_SHAPE_IS(id)])
-      afterNarration(() => onChosen(id), { minMs: 900, maxMs: 6000 })
-    }, 400)
+    after.say(SAY_SHAPE_IS(id), { then: () => onChosen(id), minMs: 1500, maxMs: 6000 })
   }
   const top = w < 521 ? 64 : 76
   return (
     <div data-shape-start style={{ position:'fixed', inset:0, zIndex:5, display:'flex', flexDirection:'column', overflow:'hidden', overscrollBehavior:'contain',
       background:'radial-gradient(ellipse at 50% 70%, #fff6d6 0%, #ffe2a6 45%, #e9b873 100%)' }}>
-      <div style={{ height: top, display:'flex', alignItems:'center', justifyContent:'center', gap:10, padding:'0 12px', position:'relative' }}>
+      {/* (room for the music button on the right, on both sides so the title
+          stays in the middle: on a narrow phone its end lay under the button) */}
+      <div style={{ height: top, display:'flex', alignItems:'center', justifyContent:'center', gap:10, padding:'0 68px', position:'relative' }}>
         {onCancel && (
           <button className="px-btn px-btn--parch px-btn--icon" onClick={onCancel} aria-label={tr('Abbrechen', 'Cancel')} style={{ position:'absolute', left:12 }}>
             <PxIcon name="back" size={20} color="var(--px-ink)" />
           </button>
         )}
-        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', textAlign:'center' }}>{tr('Wie sieht dein Tolubi aus?', 'How should Tolubi look?')}</span>
+        <span className="px-title" style={{ fontSize:'clamp(20px,4.5vw,30px)', lineHeight:1.12, textAlign:'center', textWrap:'balance' }}>{tr('Wie sieht dein Tolubi aus?', 'How should Tolubi look?')}</span>
       </div>
-      <Ring w={w} h={h - top} start={0} kind={() => 'free'} poof={poof} onChoose={choose} outfit={null} />
+      <Ring w={w} h={h - top} start={0} kind={id => (id === taken ? 'current' : 'free')} poof={poof} onChoose={choose} outfit={null}
+        chosen={taken} onNext={() => onChosen(taken)} />
     </div>
   )
 }

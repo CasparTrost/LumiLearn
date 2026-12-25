@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx, pluckFreq } from '../../sfx.js'
-import { usePaused } from '../../lib/pause.js'
 
 /**
  * The band's conductor: plays a list of things that happen at beats (see
@@ -136,27 +135,6 @@ export function useVisible() {
   return visible
 }
 
-/**
- * Timers that hold still while the help or the quit question is open, and
- * end with the game: `later(ms, fn)`.
- */
-export function useLater() {
-  const paused = usePaused()
-  const st = useRef({ paused, timers: new Set() })
-  st.current.paused = paused
-  useEffect(() => {
-    const s = st.current
-    return () => { s.timers.forEach(clearTimeout); s.timers.clear() }
-  }, [])
-  return useCallback(function run(ms, fn) {
-    const t = setTimeout(() => {
-      st.current.timers.delete(t)
-      if (st.current.paused) run(250, fn)
-      else fn()
-    }, ms)
-    st.current.timers.add(t)
-  }, [])
-}
 
 /** The room an element has, in pixels. */
 export function useSize(ref) {

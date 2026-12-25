@@ -2,7 +2,12 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The app cannot be zoomed: small hands on a phone zoomed in by accident
+         (two fingers on the glass) and could not get back out. The buttons and
+         texts are large as they are. iPhones ignore part of this line: there
+         touch-action (src/index.css) and src/lib/steadyScreen.js do it. The
+         pages for parents (public/*.html) can be zoomed as before. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
     <!-- Diese Seite verweist auf Dateinamen mit Prüfsumme. Bleibt sie im
          Browser-Zwischenspeicher, zeigt sie nach einem Update auf Dateien, die
          es nicht mehr gibt, und kein Spiel lädt mehr. Die Dateien selbst

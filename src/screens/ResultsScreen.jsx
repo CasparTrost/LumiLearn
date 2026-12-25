@@ -190,6 +190,8 @@ export default function ResultsScreen() {
     stars >= 1 && levelBtn?.onClick && !/Nochmal|again/i.test(levelBtn.label) && { label: tr('Nochmal', 'Again'), icon: '🔄', onClick: () => go(level) },
     ideaBtn && ideaBtn !== main && ideaBtn,
   ].filter(Boolean)
+  // the lowest phones held sideways: one of them, the last row was below the edge
+  if (typeof window !== 'undefined' && window.innerHeight < 345 && window.innerWidth > window.innerHeight) secondary.splice(1)
 
   const [showButtons, setShowButtons] = useState(false)
   useEffect(() => {

@@ -70,15 +70,19 @@ export default function LockedGame({ moduleId, alt, onPlayAlt, onClose, onParent
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: flat ? 8 : 12, minWidth: 0 }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: flat ? 24 : 27, fontWeight: 700, color: 'var(--px-ink)', lineHeight: 1.15 }}>
+        {/* sideways it keeps clear of "Für Eltern" in the corner */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: flat ? 8 : 12, minWidth: 0, width: flat ? undefined : '100%', paddingTop: flat ? 36 : 0 }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: flat ? 24 : 'clamp(22px, 7vw, 27px)', fontWeight: 700, color: 'var(--px-ink)', lineHeight: 1.15 }}>
             {tr('Dieses Spiel schläft noch', 'This game is still asleep')}
           </div>
           {/* the one big way on: a game of the same world that is awake */}
           {alt ? (
             <button className="px-btn px-btn--green px-btn--lg" onClick={onPlayAlt} autoFocus
-              aria-label={tr(`${alt.title} spielen`, `Play ${alt.title}`)} style={{ width: flat ? 'auto' : '100%', gap: 10 }}>
-              <TileArt mod={alt} size={40} bare /> <PxIcon name="play" size={22} /> {alt.title}
+              aria-label={tr(`${alt.title} spielen`, `Play ${alt.title}`)} style={{ width: flat ? 'auto' : '100%', gap: 10, whiteSpace: 'normal', padding: '10px 12px' }}>
+              {/* the picture tells a child who can't read which game it is: it
+                  never shrinks (beside a long name on a phone it was gone) */}
+              <span style={{ flexShrink: 0, display: 'flex' }}><TileArt mod={alt} size={40} bare /></span>
+              <span style={{ flexShrink: 0, display: 'flex' }}><PxIcon name="play" size={22} /></span> {alt.title}
             </button>
           ) : null}
           <button className={`px-btn ${alt ? 'px-btn--parch px-btn--md' : 'px-btn--green px-btn--lg'}`} onClick={onClose} autoFocus={!alt}
