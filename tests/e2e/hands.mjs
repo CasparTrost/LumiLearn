@@ -264,6 +264,16 @@ await section('taps: a resting thumb, a quick stroke, a double tap', async () =>
     await back.tap({ force: true }); await page.waitForTimeout(500)
     if (ok(await asks(page).count() === 1, 'taps: the tap after a quick stroke is lost')) { await asks(page).tap({ force: true }); await page.waitForTimeout(600) }
   }
+  // back, and at once "Aufhören": meant, not a double tap
+  {
+    const from = await middle(back), quick = async at => { await touch(page, 'touchStart', at); await page.waitForTimeout(30); await touch(page, 'touchEnd') }
+    await quick(from); await page.waitForTimeout(700)
+    const to = await middle(page.getByRole('button', { name: 'Aufhören' }))
+    await asks(page).tap({ force: true }); await page.waitForTimeout(700)
+    await quick(from); await page.waitForTimeout(200); await quick(to); await page.waitForTimeout(1300)
+    ok(!(await page.locator('[data-module]').count()), 'taps: "Aufhören" right after the back arrow does nothing')
+    await page.goto(URL); await page.waitForTimeout(1300); await openGame(page, 'numbers')
+  }
   const [hx, hy] = await middle(page.getByRole('button', { name: 'Spielanleitung anzeigen' }).first())
   for (let i = 0; i < 2; i++) { await touch(page, 'touchStart', [hx, hy]); await page.waitForTimeout(40); await touch(page, 'touchEnd'); await page.waitForTimeout(110) }
   await page.waitForTimeout(700)

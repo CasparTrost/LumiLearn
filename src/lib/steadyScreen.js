@@ -15,8 +15,9 @@
  * The double tap: small fingers tap twice. The first tap on "back", "?" or a
  * level star opened a window, the second one landed on it: beside it (the
  * window was gone again at once, "nothing happens") or on one of its buttons
- * (a level nobody had chosen started). A tap on a window that was not there
- * yet at the tap before does nothing for a moment.
+ * (a level nobody had chosen started). A tap on the same spot, on a window
+ * that was not there yet at the tap before, does nothing for a moment. (Only
+ * there: whoever taps "back" and then quickly "Aufhören" means it.)
  */
 export const wantsMenu = target => !!target?.closest?.('input, textarea, select, a[href]')
 
@@ -141,15 +142,15 @@ export function tapHelper(doc) {
 }
 
 const WINDOW = '.px-backdrop, [data-window]'
-const DOUBLE_MS = 450
+const DOUBLE_MS = 450, DOUBLE_PX = 48
 /** Is this click the second half of a double tap, on a window the first half opened? */
 export function doubleTapGuard(doc) {
-  let seen = new WeakSet(), first = -Infinity
+  let seen = new WeakSet(), first = null
   return e => {
     if (!e.detail) return false             // the keyboard, a screen reader
     const win = e.target?.closest?.(WINDOW)
-    if (win && !seen.has(win) && e.timeStamp - first < DOUBLE_MS) return true
-    first = e.timeStamp
+    if (win && !seen.has(win) && first && e.timeStamp - first.t < DOUBLE_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) < DOUBLE_PX) return true
+    first = { t: e.timeStamp, x: e.clientX, y: e.clientY }
     seen = new WeakSet(doc.querySelectorAll(WINDOW))
     return false
   }

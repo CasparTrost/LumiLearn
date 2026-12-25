@@ -54,13 +54,20 @@ describe('steadyScreen', () => {
 describe('a double tap does not go through to the window it opened', () => {
   const win = {}
   const page = open => ({ querySelectorAll: () => (open.now ? [win] : []) })
-  const click = (t, on, detail = 1) => ({ detail, timeStamp: t, target: { closest: () => on } })
+  const click = (t, on, detail = 1, x = 40, y = 40) => ({ detail, timeStamp: t, clientX: x, clientY: y, target: { closest: () => on } })
   it('the second half is swallowed, a later tap counts', () => {
     const open = { now: false }, guard = doubleTapGuard(page(open))
     expect(guard(click(1000, null))).toBe(false)      // "?" is tapped ...
     open.now = true                                   // ... the help opens ...
     expect(guard(click(1180, win))).toBe(true)        // ... and the finger comes down again
     expect(guard(click(1700, win))).toBe(false)
+  })
+  it('a quick tap somewhere else on the new window is meant (back, then "Aufhören")', () => {
+    const open = { now: false }, guard = doubleTapGuard(page(open))
+    guard(click(1000, null))
+    open.now = true
+    expect(guard(click(1150, win, 1, 60, 55))).toBe(true)
+    expect(guard(click(1250, win, 1, 180, 420))).toBe(false)
   })
   it('a window that was open before, and the keyboard, are not held up', () => {
     const open = { now: true }, guard = doubleTapGuard(page(open))
