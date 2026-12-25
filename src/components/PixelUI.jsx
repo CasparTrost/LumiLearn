@@ -46,12 +46,12 @@ export function PxStars({ filled = 0, total = 3, size = 18, gap = 2 }) {
 }
 
 /** Wooden HUD bar across the top of a screen. */
-export function HudBar({ children, style }) {
+export function HudBar({ children, style, className = '' }) {
   return (
     <div
-      className="px-wood"
+      className={`px-wood ${className}`}
       style={{
-        display: 'flex', alignItems: 'center', gap: 'clamp(8px,1.6vw,14px)',
+        display: 'flex', alignItems: 'center', gap: 'clamp(6px,1.6vw,14px)',
         padding: 'clamp(8px,1.6vw,12px) clamp(12px,3vw,28px)',
         flexShrink: 0, position: 'relative', zIndex: 5,
         ...style,

@@ -53,6 +53,7 @@ describe('the parent area: an overview and its pages', () => {
     expect(rows.games).toMatch(/Spiele auswählen 1 ausgeblendet/)
     expect(rows.time).toMatch(/ohne Grenze/)
     expect(rows.pin).toMatch(/nicht festgelegt/)
+    expect(rows.language).toMatch(/Sprache Deutsch/)
     expect(text(html)).toMatch(/Mia, 6 Jahre/)
     for (const n of ['Zuletzt: ', 'letzte 7 Tage', 'keine Serie', 'Fällt gerade schwer: ', 'Kuckucksuhr']) expect(text(html)).toContain(n)
     // nothing is deleted from the overview
@@ -135,6 +136,7 @@ describe('the parent area: an overview and its pages', () => {
     has('time', ['Für heute ist Schluss', 'ohne Grenze', ...[15, 20, 30, 45, 60, 90].map(m => `${m} Min.`)])
     expect(page.time.match(/role="radio"/g)).toHaveLength(7)
     has('sound', ['aria-label="Musik"', 'aria-label="Lautstärke der Musik"', 'aria-label="Lautstärke von Tolubis Stimme"'])
+    has('language', ['role="radio" aria-checked="true" lang="de"', 'role="radio" aria-checked="false" lang="en"', '>Deutsch<', '>English<'])
     has('pin', ['Eltern-PIN festlegen', 'Neue PIN (4 Ziffern)', 'PIN speichern'])
     has('full', ['id="vollversion"', 'Code eingeben', 'inkl. MwSt., kein Abo'])
     expect(page.full).toMatch(/<a href="[^"]*\/widerruf\.html"[^>]*>Vertrag widerrufen<\/a>/)

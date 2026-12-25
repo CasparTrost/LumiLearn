@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { motion, useAnimationControls } from 'framer-motion'
 import { useApp } from '../AppContext.jsx'
 import { HudBar, PxIcon } from '../components/PixelUI.jsx'
 import { journeyArt } from '../lib/assets.js'
@@ -30,6 +30,18 @@ const ALBUM_TEXT = {
 }
 const albumLine = key => (LINES[key] ? line(key) : { text: ALBUM_TEXT[key] })
 
+// One place in the album. A sticker squishes and says its word; an empty
+// place wiggles, at every tap (it did so only at the first).
+function Place({ got, onSay, children, ...rest }) {
+  const move = useAnimationControls()
+  return (
+    <motion.button type="button" whileTap={got ? { scale: 0.9 } : undefined} animate={move}
+      onClick={() => { if (got) onSay(); else move.start({ x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.4 } }) }} {...rest}>
+      {children}
+    </motion.button>
+  )
+}
+
 /**
  * The sticker album: a day with all of Lumi's ideas played adds one (lib/stickers.js).
  * Empty places show the sticker's shadow — a little mystery what will come.
@@ -40,9 +52,6 @@ export default function AlbumScreen() {
   const profile = state.profiles[state.activeProfileId]
   const owned = new Set(profile?.stickers ?? [])
   const home = () => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'home' }) }
-  // an empty place tapped: it wiggles (a sticker squishes and says its word)
-  const [wiggle, setWiggle] = useState(null)
-
   useEffect(() => {
     narrate([albumLine(owned.size ? 'album/erklaerung' : 'album/leer')])
     return stopNarration
@@ -71,13 +80,7 @@ export default function AlbumScreen() {
                 {page.items.map(([emoji, name]) => {
                   const got = owned.has(emoji)
                   return (
-                    <motion.button key={emoji} whileTap={got ? { scale: 0.9 } : undefined}
-                      animate={wiggle?.emoji === emoji ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
-                      transition={{ duration: 0.4 }}
-                      onClick={() => {
-                        if (got) narrate([stickerVoice(name)])
-                        else setWiggle({ emoji, at: Date.now() })
-                      }}
+                    <Place key={emoji} got={got} onSay={() => narrate([stickerVoice(name)])}
                       aria-label={got ? name : tr('Noch nicht gefunden', 'Not found yet')}
                       style={{
                         aspectRatio: '1', borderRadius: 12, cursor: 'pointer', padding: 6,
@@ -88,7 +91,7 @@ export default function AlbumScreen() {
                       }}>
                       <img src={emojiSrc(emoji)} alt="" draggable={false}
                         style={{ width: '82%', height: '82%', objectFit: 'contain', filter: got ? 'none' : 'brightness(0) opacity(0.16)' }} />
-                    </motion.button>
+                    </Place>
                   )
                 })}
               </div>

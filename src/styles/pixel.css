@@ -198,6 +198,8 @@
    of the game was on the tile just tapped, the help is needed */
 @media (max-width: 350px) {
   .hud-hide-xs { display: none !important; }
+  /* the album lay over the star counter of the home screen */
+  .hud-home > .px-btn { width: 42px !important; }
 }
 
 /* Hints about keys are no use on a tablet */

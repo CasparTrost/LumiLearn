@@ -17,6 +17,11 @@
  *   2. what was chosen before (key below),
  *   3. German where the app was already in use before English existed,
  *   4. the language of the device: German for German, else English.
+ *
+ * A link with ?lang= decides for that visit only once a device has its
+ * language (keptLanguage): a family that opened one English page used to
+ * find Tolubi in English from then on. For good it is changed in the parent
+ * area, on its gate, or on the start screen (switchLanguage).
  */
 export const LANG_KEY = 'lumi_lang'
 export const LANGUAGES = ['de', 'en']
@@ -30,6 +35,12 @@ export function pickLanguage({ search = '', chosen = null, usedBefore = false, d
   return /^de\b/i.test(device) ? 'de' : 'en'
 }
 
+/** What the device remembers for its next start: a link never replaces the language it already has. */
+export function keptLanguage({ search = '', chosen = null, usedBefore = false, device = 'de' } = {}) {
+  const has = LANGUAGES.includes(chosen) || usedBefore
+  return pickLanguage({ search: has ? '' : search, chosen, usedBefore, device })
+}
+
 function start() {
   // the unit tests run in Node: German, unless a test asks for English first
   // (tests/unit/en/setup.js)
@@ -38,14 +49,15 @@ function start() {
   let chosen = null, usedBefore = false
   try { chosen = localStorage.getItem(LANG_KEY); usedBefore = !!localStorage.getItem(OLD_SAVE) } catch { /* storage blocked */ }
   const search = window.location?.search ?? ''
-  const lang = pickLanguage({ search, chosen, usedBefore, device: navigator.languages?.[0] ?? navigator.language ?? 'de' })
-  if (lang !== chosen) { try { localStorage.setItem(LANG_KEY, lang) } catch { /* storage blocked */ } }
+  const from = { search, chosen, usedBefore, device: navigator.languages?.[0] ?? navigator.language ?? 'de' }
+  const lang = pickLanguage(from), kept = keptLanguage(from)
+  if (kept !== chosen) { try { localStorage.setItem(LANG_KEY, kept) } catch { /* storage blocked */ } }
   document.documentElement.lang = lang
   // i18n-ok: index.html is written in German, these are its English texts
   if (lang === 'en') {
     document.title = 'Tolubi: learning app for kids up to age 8'
     document.querySelector?.('meta[name="description"]')?.setAttribute('content',
-      'Numbers, letters, shapes, feelings, and art: 24 learning games for kids up to age 8. No ads, no account, no subscription. Five games are free.')
+      'The learning app for kids up to age 8: 24 activities with numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five of them are free.')
     const manifest = document.querySelector?.('link[rel="manifest"]')
     if (manifest) manifest.href = manifest.href.replace(/manifest\.webmanifest$/, 'manifest-en.webmanifest')
   }

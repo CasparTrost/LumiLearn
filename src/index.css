@@ -17,10 +17,20 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Scrolling with a finger, and nothing else: no zooming with two fingers and
+   none with a double tap. A child zoomed in by accident and could not find
+   the way back. The browser takes the strictest rule of an element and all
+   its parents, so this holds everywhere in the app, also on the buttons and
+   games with a touch-action of their own. */
 html, body {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-user-select: none;
   user-select: none;
+  /* an iPhone's preview and menu when a picture is held for long */
+  -webkit-touch-callout: none;
+  /* no blue flash over what is tapped (Chrome on Android): everything here
+     answers a tap itself */
+  -webkit-tap-highlight-color: transparent;
 }
 /* Pull-to-refresh on a phone ended the round a child was playing. Only on
    html, the page's scroller: on body too (it was a scroll container of its

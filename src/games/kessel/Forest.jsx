@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Art } from '../../components/play/index.js'
+import { useLater } from '../../lib/later.js'
 import { INK } from '../px.js'
 import { Firefly } from './Cauldron.jsx'
 
@@ -196,10 +197,10 @@ export function Hedgehog({ x, y, from, char, size = 56, w, onTake, onDone }) {
   const [carry, setCarry] = useState(false)
   const take = useRef(onTake)
   take.current = onTake
-  useEffect(() => {
-    const t = setTimeout(() => { setCarry(true); take.current?.() }, D * 450)
-    return () => clearTimeout(t)
-  }, [D])
+  // (not while the help is open: a heart was lost behind it. Is it gone by
+  // then, it has taken nothing, and the leaf comes again)
+  const { later } = useLater()
+  useEffect(() => { later(D * 450, () => { setCarry(true); take.current?.() }) }, [D, later])
   const edge = from < 0 ? -size * 1.2 : w + size * 0.2
   const at = x - size / 2
   return (

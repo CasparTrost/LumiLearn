@@ -248,7 +248,7 @@ export function MampfButton({ size = 110, fruit, disabled, onPress, hint = false
   const reduce = useReducedMotion()
   const live = !disabled && !reduce
   return (
-    <motion.button ref={innerRef} type="button" aria-label={tr('Mampf', 'Munch')} aria-disabled={!!disabled} data-nosteer="1"
+    <motion.button ref={innerRef} type="button" aria-label={tr('Mampf', 'Munch')} aria-disabled={!!disabled} data-nosteer="1" data-twohand="1"
       onClick={disabled ? undefined : onPress}
       animate={{ scale: disabled ? 0.88 : hint && !reduce ? [1, 1.12, 1] : 1 }}
       transition={hint && !disabled ? { scale: { duration: 0.8, repeat: Infinity } } : { type: 'spring', stiffness: 400, damping: 14 }}

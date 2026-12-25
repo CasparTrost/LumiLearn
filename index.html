@@ -2,14 +2,19 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The app cannot be zoomed: small hands on a phone zoomed in by accident
+         (two fingers on the glass) and could not get back out. The buttons and
+         texts are large as they are. iPhones ignore part of this line: there
+         touch-action (src/index.css) and src/lib/steadyScreen.js do it. The
+         pages for parents (public/*.html) can be zoomed as before. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
     <!-- Diese Seite verweist auf Dateinamen mit Prüfsumme. Bleibt sie im
          Browser-Zwischenspeicher, zeigt sie nach einem Update auf Dateien, die
          es nicht mehr gibt, und kein Spiel lädt mehr. Die Dateien selbst
          dürfen gern zwischengespeichert bleiben — nur diese Seite nicht. -->
     <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
     <title>Tolubi: Lern-App für Kinder bis 8 Jahre</title>
-    <meta name="description" content="Zahlen, Buchstaben, Formen, Gefühle und Malen: 24 Lernspiele für Kinder bis 8 Jahre. Ohne Werbung, ohne Konto, ohne Abo. Fünf Spiele sind kostenlos." />
+    <meta name="description" content="Die Lern-App für Kinder bis 8 Jahre: 24 Übungen zu Zahlen, Buchstaben, Formen, Gefühlen und Malen. Ohne Werbung, ohne Konto, ohne Abo. Fünf davon sind kostenlos." />
     <!-- In English the app puts its own title and description here (lib/lang.js).
          The pages for parents (scripts/info-pages.mjs) carry the texts search
          engines and shared links need; this page is the app itself. -->
@@ -19,10 +24,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tolubi" />
     <meta property="og:title" content="Tolubi: Lern-App für Kinder bis 8 Jahre" />
-    <meta property="og:description" content="24 Lernspiele in fünf Bereichen, ohne Werbung, ohne Konto und ohne Abo." />
+    <meta property="og:description" content="24 Übungen in fünf Bereichen, ohne Werbung, ohne Konto und ohne Abo." />
     <meta property="og:url" content="https://tolubi.com/" />
     <meta property="og:image" content="https://tolubi.com/images/info/teilen-de.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Bestätigt bei Pinterest, dass tolubi.com zum Konto brozapps gehört. -->
+    <meta name="p:domain_verify" content="0dd9d18176bc8a3269911df327a27d79" />
     <!-- The fonts come with the app (public/fonts): LumiLearn asks no other
          server for anything. The build adds a Content-Security-Policy that
          holds it to that (vite.config.js, contentSecurityPolicy). -->

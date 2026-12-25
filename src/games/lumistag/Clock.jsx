@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence, useAnimationControls, useSpring, useMotionValueEvent } from 'framer-motion'
 import { tr } from '../../lib/lang.js'
 import { named } from '../../lib/en/names.js'
+import { useOneFinger } from '../../lib/oneFinger.js'
 import { Art } from '../../components/play/index.js'
 
 /**
@@ -62,6 +63,7 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
   const hourAngle = shown * 0.5
   const minuteAngle = shown * 6
 
+  const mine = useOneFinger()
   const pointer = useCallback(e => {
     const r = svgRef.current.getBoundingClientRect()
     const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2)
@@ -80,7 +82,7 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
   }, [step, onTurn])
 
   const down = useCallback(e => {
-    if (!hands) return
+    if (!hands || !mine(e)) return
     e.preventDefault()
     const { angle, dist } = pointer(e)
     const hA = day * 0.5, mA = day * 6
@@ -94,26 +96,27 @@ export function ClockFace({ day, hands, step = 60, onTurn, onGrab, onLetGo, lit 
     const handAngle = hand === 'hour' ? hA : mA
     // an hour drag keeps the minutes: it snaps to whole hours around them
     const offset = hand === 'hour' ? (((Math.round(day) % 60) + 60) % 60) : 0
-    const d = { hand, raw: day, sent: day, lastAngle: handAngle, moved: false, offset }
+    const d = { pid: e.pointerId, hand, raw: day, sent: day, lastAngle: handAngle, moved: false, offset }
     drag.current = d
     setGrab(hand)
     try { svgRef.current.setPointerCapture(e.pointerId) } catch { /* ignore */ }
     onGrab?.(hand)
     follow(d, angle)
-  }, [hands, pointer, day, follow, onGrab])
+  }, [hands, pointer, day, follow, onGrab, mine])
 
   const move = useCallback(e => {
-    if (!drag.current) return
+    if (drag.current?.pid !== e.pointerId) return
     e.preventDefault()
     follow(drag.current, pointer(e).angle)
   }, [pointer, follow])
 
-  const up = useCallback(() => {
+  const up = useCallback(e => {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pid !== e.pointerId) return
     drag.current = null
     setGrab(null)
-    onLetGo?.(d.moved)
+    // (a touch the system took away is no answer)
+    if (e.type !== 'pointercancel') onLetGo?.(d.moved)
   }, [onLetGo])
 
   // the hands stop following a finger when the face is locked

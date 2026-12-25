@@ -7,7 +7,7 @@ import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { tr } from '../lib/lang.js'
 import { Critter, Art, HintHand, useBursts, useJuice, useMood } from '../components/play/index.js'
-import { useLater } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import { rec, wordRec, soundRec, soundLikeRec } from './buchstaben/voice.js'
 import { levelConfig, pickBuckets, nextWord, layoutFor, lanesFor, keyFor } from './buchstaben/angeln.js'
 import { Pond, Bank, Boat, Boot, Chest, BinFrog, Splash, FrogUnit, BUCKET_COLORS } from './buchstaben/AngelnParts.jsx'
@@ -631,6 +631,12 @@ export default function InitialSoundGame({ level = 1, onComplete }) {
     if (g.steer === e.pointerId) g.steer = null
   }
 
+  // The system took the touch away: no answer, the catch swings back
+  const onCancel = e => {
+    if (g.drag?.pid === e.pointerId) { g.lastHover = null; g.drag.moved = true }
+    onUp(e)
+  }
+
   // keyboard: space casts at the nearest swimmer
   useEffect(() => {
     const key = e => {
@@ -673,7 +679,7 @@ export default function InitialSoundGame({ level = 1, onComplete }) {
 
   return (
     <div ref={juice.stage} data-game="angeln" data-phase={phase} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div ref={fieldRef} data-field="1" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+      <div ref={fieldRef} data-field="1" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
         style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none',
           background: 'linear-gradient(180deg, #8fd3ff 0%, #d8f1ff 100%)' }}>
         {L && (
@@ -683,7 +689,7 @@ export default function InitialSoundGame({ level = 1, onComplete }) {
 
             {/* the row of catches so far, and the star counter */}
             <div style={{ position: 'absolute', left: L.strip.x, top: L.strip.y, width: L.strip.w, height: L.strip.h, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 10px', boxSizing: 'border-box', zIndex: 4, gap: 6 }}>
-              <Progress total={total} caught={caught} size={Math.max(16, Math.min(30, (L.strip.w - 110) / total - 4))} />
+              <Progress total={total} caught={caught} room={L.strip.w - 110} />
               <div style={{ flexShrink: 0 }}>{juice.hud}</div>
             </div>
 
@@ -784,10 +790,15 @@ function Thing({ it, S, open, setEl }) {
   )
 }
 
-/** The catches of the level so far: an empty ring for each still to come. */
-function Progress({ total, caught, size }) {
+/**
+ * The catches of the level so far: an empty ring for each still to come. In
+ * two rows where one has no room (the last ones were behind the star counter).
+ */
+function Progress({ total, caught, room }) {
+  const one = room / total - 4, two = one < 16
+  const size = two ? 18 : Math.min(30, one)
   return (
-    <div aria-label={tr(`${caught.length} von ${total}`, `${caught.length} of ${total}`)} role="img" style={{ display: 'flex', gap: 4, minWidth: 0, flexWrap: 'nowrap' }}>
+    <div aria-label={tr(`${caught.length} von ${total}`, `${caught.length} of ${total}`)} role="img" style={{ display: 'grid', gridTemplateColumns: `repeat(${two ? Math.ceil(total / 2) : total}, ${size}px)`, gap: 4, minWidth: 0 }}>
       {Array.from({ length: total }, (_, k) => (
         <div key={k} style={{ width: size, height: size, borderRadius: '50%', flexShrink: 0, background: caught[k] ? '#fffdf7' : 'rgba(255,253,247,0.55)',
           border: '2.5px solid #2a1b3d', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>

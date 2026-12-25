@@ -14,7 +14,8 @@ import { Critter, Art, useMood, RoundTrail, useBursts, HintHand, useIdle } from 
 import { INK } from './px.js'
 import { Friend, SignFace, CAST, FRIEND_RATIO, slug } from './gefuehle/faces.jsx'
 import { levelConfig, pickRounds, deal, settle, allDown, shuffle, GRIDS, SHUT_MS } from './gefuehle/rounds.js'
-import { useLater, useSize, pointIn } from './gefuehle/hooks.js'
+import { useSize, pointIn } from './gefuehle/hooks.js'
+import { useLater } from '../lib/later.js'
 
 /**
  * Gefühlswelt — "Gefühle-Haus": reading feelings from faces, and the words

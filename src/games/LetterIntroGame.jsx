@@ -7,7 +7,9 @@ import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { tr } from '../lib/lang.js'
 import { Art, useBursts, useJuice, HintHand } from '../components/play/index.js'
-import { useLater, useSize } from './gefuehle/hooks.js'
+import { useSize } from './gefuehle/hooks.js'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { rec, wordRec, soundRec, letterRec, hearWord } from './buchstaben/voice.js'
 import Monster, { Balloon } from './buchstaben/Monster.jsx'
 import { planLevel, pickThing, layoutFor, placeThing, inTheWay, spitSpot, scaleAt, MOUTH_Y, EYES_Y, MONSTER_RATIO, BADGE } from './buchstaben/mampf.js'
@@ -69,6 +71,7 @@ function MonsterMampf({ level = 1, onComplete }) {
   pausedRef.current = paused
   const reduce = useReducedMotion()
   const { later, afterSpeech } = useLater()
+  const mine = useOneFinger()
   const [bursts, burst] = useBursts()
   const [, bump] = useReducer(n => n + 1, 0)
 
@@ -103,6 +106,22 @@ function MonsterMampf({ level = 1, onComplete }) {
   }))
 
   useEffect(() => leaveGame, [])
+
+  // The phone was turned: what floats goes to the same place of the new sky
+  // (it drifted along the ground in front of the monster, or below the edge)
+  const laidOut = useRef(lay)
+  useEffect(() => {
+    const was = laidOut.current
+    laidOut.current = lay
+    if (!lay || !was || was === lay) return
+    const share = was.sky[1] - was.sky[0] || 1
+    for (const t of g.things) {
+      const f = Math.min(1, Math.max(0, (t.baseY - was.sky[0]) / share))
+      t.baseY = lay.sky[0] + f * (lay.sky[1] - lay.sky[0])
+      t.x *= lay.w / was.w
+      t.oy = 0
+    }
+  }, [lay, g])
 
   const hungry = () => g.mons.filter(m => m.state === 'hungry' && m.bites + m.incoming < m.need)
   const monX = m => layRef.current.monX[Math.min(m.pos, layRef.current.monX.length - 1)]
@@ -437,13 +456,18 @@ function MonsterMampf({ level = 1, onComplete }) {
     if (!playing() || t.away) return
     const hs = hungry()
     if (!hs.length) return
-    if (hs.length === 1) { feed(t, hs[0]); return }
+    // (the thing is gone with the touch: the click of the same tap lands on
+    // the monster behind it, which must not talk over the word)
+    if (hs.length === 1) { g.fed = true; feed(t, hs[0]); return }
+    // one finger carries one thing: a second one took over the drag, and the
+    // first thing hung in the air for good
+    if (!mine(e)) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    g.drag = { id: t.id, x0: e.clientX, y0: e.clientY, tx: t.x, ty: t.y, moved: false }
+    g.drag = { pid: e.pointerId, id: t.id, x0: e.clientX, y0: e.clientY, tx: t.x, ty: t.y, moved: false }
   }
   const onMove = (t, e) => {
     const d = g.drag
-    if (!d || d.id !== t.id) return
+    if (!d || d.id !== t.id || d.pid !== e.pointerId) return
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0
     if (!d.moved) {
       if (Math.hypot(dx, dy) < 10) return
@@ -463,8 +487,8 @@ function MonsterMampf({ level = 1, onComplete }) {
   }
   const onUp = (t, e) => {
     const d = g.drag
+    if (!d || d.id !== t.id || d.pid !== e.pointerId) return
     g.drag = null
-    if (!d || d.id !== t.id) return
     if (!d.moved) { if (playing()) pick(t); return }
     t.held = false
     g.over = null
@@ -479,6 +503,19 @@ function MonsterMampf({ level = 1, onComplete }) {
     const covers = g.things.some(o => o !== t && !o.away && inTheWay(L, t.x, y, t.dir, o))
     if (covers) { t.x = d.tx; t.y = d.ty } else t.baseY = y
     t.oy = t.y - t.baseY - drift()
+    g.picked = null
+    bump()
+  }
+  // The system took the touch away (a call, a swipe from the edge): no
+  // answer, the thing goes back to where it was picked up
+  const onCancel = (t, e) => {
+    const d = g.drag
+    if (!d || d.id !== t.id || d.pid !== e.pointerId) return
+    g.drag = null
+    if (!d.moved) return
+    t.held = false
+    t.x = d.tx; t.oy = 0
+    g.over = null
     g.picked = null
     bump()
   }
@@ -585,7 +622,7 @@ function MonsterMampf({ level = 1, onComplete }) {
               <motion.div key={m.slot} ref={el => { monEls.current[m.slot] = el }} className="mm-monster"
                 role="button" tabIndex={0} aria-label={`Monster ${m.shown}`}
                 data-monster={m.letter} data-state={m.state} data-bites={m.bites} data-need={m.need}
-                onClick={() => tapMonster(m)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapMonster(m) } }}
+                onPointerDown={() => { g.fed = false }} onClick={() => { if (g.fed) g.fed = false; else tapMonster(m) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapMonster(m) } }}
                 initial={reduce ? { opacity: 0, x: 0, y: 0, scale: s } : { x: fromX, y: 0, scale: s, opacity: 1 }}
                 animate={leaving
                   ? { x: slot.x - cx, y: reduce || dy < -40 ? dy : [0, -lay.mh * 0.45, dy], scale: lay.mini / lay.mw, opacity: 1 }
@@ -608,7 +645,7 @@ function MonsterMampf({ level = 1, onComplete }) {
             return (
               <Thing key={t.id} t={t} lay={lay} reduce={reduce} paused={paused} picked={g.picked === t.id}
                 glow={m ? (g.mons.length > 1 ? m.color : GOLD) : null}
-                onDown={onDown} onMove={onMove} onUp={onUp} onKey={onKey} />
+                onDown={onDown} onMove={onMove} onUp={onUp} onCancel={onCancel} onKey={onKey} />
             )
           })}
 
@@ -664,7 +701,7 @@ function Plate({ art, size, pic, ring = INK, className, style }) {
 
 // A thing on its balloon. The whole of it takes the finger; the loop moves
 // it through its two motion values.
-function Thing({ t, lay, reduce, paused, picked, glow, onDown, onMove, onUp, onKey }) {
+function Thing({ t, lay, reduce, paused, picked, glow, onDown, onMove, onUp, onCancel, onKey }) {
   // the pointer resting on a thing says its word, without feeding it: a
   // child who cannot tell what the picture is hears it before it chooses
   const hear = hearWord(t.word)
@@ -674,7 +711,7 @@ function Thing({ t, lay, reduce, paused, picked, glow, onDown, onMove, onUp, onK
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: picked ? 1.14 : 1 }}
       transition={{ type: 'spring', stiffness: 320, damping: 16 }}
       onPointerEnter={hear.onPointerEnter} onPointerLeave={hear.onPointerLeave} onFocus={hear.onFocus} onBlur={hear.onBlur}
-      onPointerDown={e => { hear.onPointerDown?.(e); onDown(t, e) }} onPointerMove={e => onMove(t, e)} onPointerUp={e => onUp(t, e)} onPointerCancel={e => onUp(t, e)}
+      onPointerDown={e => { hear.onPointerDown?.(e); onDown(t, e) }} onPointerMove={e => onMove(t, e)} onPointerUp={e => onUp(t, e)} onPointerCancel={e => onCancel(t, e)}
       onKeyDown={e => onKey(t, e)}
       style={{ position: 'absolute', left: -lay.fw / 2, top: -lay.fh / 2, width: lay.fw, height: lay.fh, x: t.mx, y: t.my, zIndex: picked ? 6 : 5 }}>
       <div className={picked ? undefined : 'mm-sway'} style={{ animationDelay: `${-t.sway}s`, animationPlayState: paused ? 'paused' : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

@@ -287,9 +287,12 @@ function UndoIcon({ size = 26 }) {
 // Upright: everything under the sheet, as large as the width allows.
 function uiSizes({ w, h }, wide) {
   if (wide) {
-    return h >= 560
-      ? { tool: 72, toolH: 66, dot: 56, gap: 6, size: 52, act: 56, font: 13, icon: 28 }
-      : { tool: 54, toolH: 50, dot: 44, gap: 5, size: 40, act: 46, font: 11, icon: 22 }
+    if (h >= 560) return { tool: 72, toolH: 66, dot: 56, gap: 6, size: 52, act: 56, font: 13, icon: 28 }
+    if (h >= 316) return { tool: 54, toolH: 50, dot: 44, gap: 5, size: 40, act: 46, font: 11, icon: 22 }
+    // a small phone held sideways: "Fertig" was cut off at the edge under
+    // four rows of colours. Beside the tall sheet there is room: three rows
+    const act = 44, size = 40
+    return { tool: 54, toolH: Math.min(50, Math.floor((h - 32 - 2 * act) / 3)), dot: Math.min(44, Math.floor((h - 32 - size - act) / 3)), cols: 5, gap: 3, size, act, font: 11, icon: 20 }
   }
   const avail = Math.max(300, w - 16)
   const tool = Math.max(48, Math.min(76, Math.floor((avail - 5 * 5) / 6)))
@@ -613,7 +616,7 @@ export default function ColoringGame({ onComplete }) {
   // twinkles, before it
   const snapshot = (data) => {
     const pc = paintRef.current
-    undoStack.current.push({ data: data ?? pc.getContext('2d').getImageData(0, 0, pc.width, pc.height), marks: marksRef.current })
+    undoStack.current.push({ data: data ?? pc.getContext('2d').getImageData(0, 0, pc.width, pc.height), marks: marksRef.current, albumId: albumIdRef.current })
     if (undoStack.current.length > UNDO_MAX) undoStack.current.shift()
     setUndoCount(undoStack.current.length)
   }
@@ -623,6 +626,9 @@ export default function ColoringGame({ onComplete }) {
     const prev = undoStack.current.pop()
     if (!prev) return
     paintRef.current.getContext('2d').putImageData(prev.data, 0, 0)
+    // and which picture of the wall it is: after "Weitermalen" and undo the
+    // sheet was a new one again, and hung itself over the old one
+    albumIdRef.current = prev.albumId ?? null
     setMarksBoth(prev.marks)
     setUndoCount(undoStack.current.length)
     let painted = prev.marks.stamps.length > 0
@@ -704,16 +710,23 @@ export default function ColoringGame({ onComplete }) {
     if (reduceMotion()) commitStamp(st.id)
   }
 
+  const hold = e => {
+    pointerId.current = e.pointerId
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* not supported */ }
+  }
+
   // Pointer events: one finger paints; a second one (a resting hand) is ignored.
   const handleDown = (e) => {
     if (!ready || pointerId.current !== null || hanging) return
     e.preventDefault()
     const pos = getPos(e)
 
-    if (tool === 'stamp') { throwStamp(pos, { x: e.clientX, y: e.clientY }); return }
+    // (the stamp and the bucket too: a hand resting on the sheet stamped along)
+    if (tool === 'stamp') { hold(e); throwStamp(pos, { x: e.clientX, y: e.clientY }); return }
 
     if (tool === 'fill') {
       if (!basePixels.current) return
+      hold(e)
       flushStamps()
       setFilling(true)
       setTimeout(() => {
@@ -734,8 +747,7 @@ export default function ColoringGame({ onComplete }) {
 
     flushStamps()
     snapshot()
-    pointerId.current = e.pointerId
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* not supported */ }
+    hold(e)
     lastPos.current = pos
     travel.current = 0
     sparkGap.current = 0
@@ -760,6 +772,8 @@ export default function ColoringGame({ onComplete }) {
   const clearPaint = () => {
     flushStamps()
     snapshot()
+    // wiped clean: what comes now is a new picture, the one on the wall stays
+    albumIdRef.current = null
     const pc = paintRef.current
     pc.getContext('2d').clearRect(0, 0, pc.width, pc.height)
     setMarksBoth(NO_MARKS)
@@ -895,7 +909,7 @@ export default function ColoringGame({ onComplete }) {
         aria-label={tool === 'stamp'
           ? tr(`Stempel ${['klein', 'mittel', 'groß'][i]}`, `${['Small', 'Medium', 'Large'][i]} stamp`)
           : tr(`Pinsel ${b.label}`, `Brush, ${b.label}`)} style={{
-          flex: '1 1 0', minWidth: 0, height: ui.size, padding: 0, borderRadius: 10, cursor: off ? 'default' : 'pointer',
+          flex: '1 1 0', minWidth: 0, height: ui.size, minHeight: 0, padding: 0, borderRadius: 10, cursor: off ? 'default' : 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `2px solid ${on ? INK : 'rgba(42,27,61,0.25)'}`,
           background: on ? 'var(--px-gold)' : 'var(--px-parch-light)', opacity: off ? 0.4 : 1,
@@ -910,12 +924,12 @@ export default function ColoringGame({ onComplete }) {
     )
   })
 
-  const cols = wide ? 4 : 7
-  const rows = wide ? 4 : 2
+  const cols = wide ? ui.cols ?? 4 : 7
+  const rows = Math.ceil(COLORS.length / cols)
   const swatches = tool === 'stamp'
     ? STAMPS.map(st => (
         <button key={st.e} onClick={() => chooseStamp(st)} aria-pressed={stamp === st.e} aria-label={tr(`Stempel ${st.word}`, `${named(st.word)} stamp`)} style={{
-          width: ui.dot, height: ui.dot, padding: 0, borderRadius: 12, cursor: 'pointer',
+          width: ui.dot, height: ui.dot, minHeight: 0, padding: 0, borderRadius: 12, cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           border: `3px solid ${stamp === st.e ? INK : 'rgba(42,27,61,0.25)'}`,
           background: stamp === st.e ? 'var(--px-gold)' : 'var(--px-parch-light)',
@@ -925,7 +939,7 @@ export default function ColoringGame({ onComplete }) {
         const on = color === c.value && tool !== 'eraser' && tool !== 'rainbow'
         return (
           <button key={c.value} onClick={() => chooseColor(c)} aria-label={c.name} aria-pressed={on} style={{
-            width: ui.dot, height: ui.dot, borderRadius: '50%', padding: 0, background: c.value,
+            width: ui.dot, height: ui.dot, minHeight: 0, borderRadius: '50%', padding: 0, background: c.value,
             border: `3px solid ${INK}`, outline: on ? '4px solid var(--px-gold)' : 'none', outlineOffset: 1,
             cursor: 'pointer', boxShadow: '0 2px 0 rgba(42,27,61,0.35)',
             transform: on ? 'scale(1.06)' : undefined,
@@ -1046,7 +1060,7 @@ export default function ColoringGame({ onComplete }) {
           of it under the sheet, in rows that keep their height, so the sheet
           never jumps when a tool changes */}
       {wide ? (
-        <div style={{ ...panelStyle, borderLeft: `3px solid ${INK}`, width: ui.dot * 4 + (ui.gap + 1) * 3 + 16 }}>
+        <div style={{ ...panelStyle, borderLeft: `3px solid ${INK}`, width: ui.dot * cols + (ui.gap + 1) * (cols - 1) + 16 }}>
           <div style={{ display: 'flex', gap: ui.gap + 1 }}>{sizeButtons}</div>
           {palette}
           <div style={{ display: 'flex' }}>{finishBtn}</div>

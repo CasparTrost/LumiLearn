@@ -7,6 +7,7 @@ import { hearable } from '../lib/hearable.js'
 import { tr } from '../lib/lang.js'
 import { Art, RoundTrail, HintHand, useBursts, useJuice } from '../components/play/index.js'
 import { useRounds, reduceMotion, hintDelay } from './buchstaben/useRounds.js'
+import { useLater } from '../lib/later.js'
 import { rec } from './buchstaben/voice.js'
 import { buildRounds, sceneOf, wordVoice, groupOf } from './buchstaben/rhymes.js'
 import { pxButton, INK } from './px.js'
@@ -106,7 +107,7 @@ export function stageLayout(w, h, { verse = false, n = 0, balloons = true, odd =
   const S = clamp(Math.min((H - valH - audH - floorH) * (!balloons ? 0.62 : row ? 0.4 : 0.42), W * 0.3), 56, odd && H > 700 ? 240 : 170)
   const flyTop = valH + 6, flyBottom = floorTop - S - 6
   const flyH = Math.max(0, flyBottom - flyTop)
-  const nameH = row ? 22 : 0
+  let nameH = row ? 22 : 0
   const itemH = c => c * 1.42 + nameH
   const laneW = open.right - open.left - 16
   // as many lanes as make the balloons biggest (more lanes when it is a tie: more to watch)
@@ -116,6 +117,9 @@ export function stageLayout(w, h, { verse = false, n = 0, balloons = true, odd =
   }
   let L = 1
   for (let l = 2; l <= Math.min(n, 3); l++) if (cwFor(l) >= cwFor(L) - 2) L = l
+  // no room for them (a very small phone, five balloons): without the names
+  // the balloons keep apart, with them they covered each other
+  if (nameH && n && cwFor(L) < 56) nameH = 0
   const k = Math.max(1, Math.ceil(n / L))
   const cw = Math.max(56, cwFor(L))
   return { W, H, row, valH, audH, head, labelH, lampH, floorH, floorTop, floorBottom, feetY: floorTop + 2, S, open, flyTop, flyBottom, flyH, cw, cardH: itemH(cw), nameH, lanes: L, perLane: k, laneW, cx: W / 2 }
@@ -210,9 +214,9 @@ export default function RhymeGame({ level = 1, onComplete }) {
   const [crowd, setCrowd] = useState({ kind: null, n: 0 })
   const [won, setWon] = useState(0)            // audience members won for good
   const [demoStep, setDemoStep] = useState(0)  // odd one out, first round: 0 stands, 1 tapped, 2 yanked, 3 over
-  const timers = useRef([])
-  const later = useCallback((ms, fn) => { timers.current.push(setTimeout(fn, ms)) }, [])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  // (the scene waits while the help or "Wirklich aufhören?" is open: it
+  // talked over both)
+  const { later } = useLater()
   useEffect(() => { setPopped([]); setFallers([]); setNope(0); setGlow(null); setPulse(null) }, [idx])
 
   const scene = play?.i === idx ? play : null

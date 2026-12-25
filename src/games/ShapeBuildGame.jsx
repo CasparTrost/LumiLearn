@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react'
 import { motion, AnimatePresence, useAnimationControls } from 'framer-motion'
 import { sfx } from '../sfx.js'
-import { afterNarration, lockPreviews, narrate } from '../narrator.js'
+import { lockPreviews, narrate } from '../narrator.js'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { EN, tr } from '../lib/lang.js'
 import { named, slugOf } from '../lib/en/names.js'
@@ -503,6 +505,8 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
   const [done, setDone]     = useState(false)
   const [hurry, setHurry]   = useState(false)
   const paused = usePaused()
+  const { afterSpeech } = useLater()
+  const mine = useOneFinger()
   const svgRef = useRef(null)
   const drag   = useRef(null)    // { id, dx, dy, moved }
   const firstRef = useRef(null), doneRef = useRef(null)
@@ -523,17 +527,17 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
   }
 
   const down = (e, p) => {
-    if (done) return
+    if (done || !mine(e)) return
     e.stopPropagation()
     const pt = toSvg(e)
-    drag.current = { id: p.id, dx: pt.x - p.x, dy: pt.y - p.y, x0: pt.x, y0: pt.y, moved: false }
+    drag.current = { pid: e.pointerId, id: p.id, dx: pt.x - p.x, dy: pt.y - p.y, x0: pt.x, y0: pt.y, moved: false }
     try { svgRef.current.setPointerCapture(e.pointerId) } catch { /* not supported */ }
     // the one that is touched comes to the front
     setPieces(list => [...list.filter(q => q.id !== p.id), ...list.filter(q => q.id === p.id)])
   }
   const move = e => {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pid !== e.pointerId) return
     const pt = toSvg(e)
     // a finger never holds perfectly still: only a real move is a move
     if (!d.moved && Math.hypot(pt.x - d.x0, pt.y - d.y0) < 2.5) return
@@ -542,11 +546,12 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
       ? { ...p, x: clamp(pt.x - d.dx, -p.w / 2, 100 - p.w / 2), y: clamp(pt.y - d.dy, -p.h / 2, 100 - p.h / 2) }
       : p)))
   }
-  const up = () => {
+  const up = e => {
     const d = drag.current
+    if (!d || d.pid !== e.pointerId) return
     drag.current = null
     // a tap without moving turns the piece
-    if (d && !d.moved) {
+    if (!d.moved && e.type === 'pointerup') {
       setPieces(list => list.map(p => (p.id === d.id && p.shape !== 'circle' ? { ...p, rot: p.rot + 90 } : p)))
       sfx.flip()
     }
@@ -562,8 +567,8 @@ function FreeBuild({ size, tile, row, onDone, hit, burst }) {
     sfx.tada()
     burst(svgRef.current, 'confetti', 18)
     hit(svgRef.current, { stars: Math.min(built.length, 5) })
-    afterNarration(onDone, { minMs: 2400 })
-  }, [onDone, burst, hit])
+    afterSpeech(onDone, 2400)
+  }, [onDone, burst, hit, afterSpeech])
 
   // It ends by itself once the child has stopped. The clock stands while
   // the help is open or a piece is being moved.
@@ -667,7 +672,6 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   const noNo = useAnimationControls()
   // the parts that did not go in right at the first try, as `${figure}-${part}`
   const missedParts = useRef(new Set())
-  const timers = useRef([])
   const boardRef = useRef(null)
   const benchRef = useRef(null)
   const trayRef  = useRef(null)
@@ -698,25 +702,21 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   const rotOf = i => (tray[i]?.rot ?? 0) + (turns[i] ?? 0)
 
   // Timers of the figure: they wait while the help is open
-  const later = useCallback((fn, ms) => {
-    const run = () => { if (pausedRef.current) timers.current.push(setTimeout(run, 250)); else fn() }
-    timers.current.push(setTimeout(run, ms))
-  }, [])
+  const { later: wait, afterSpeech, clear } = useLater()
+  const later = useCallback((fn, ms) => wait(ms, fn), [wait])
 
   // A layout effect: the new figure is never painted with the last one's pieces
   useLayoutEffect(() => {
     if (!fig) return
-    timers.current.forEach(clearTimeout); timers.current = []
+    clear()
     setPlaced([]); setTurns({}); setWrongSlot(null); setTurnHint(null); setStuck(null); setHeld(null); setMood('idle')
     lockPreviews()
     sayTask()
     // Lumi names the wish as the customer comes in; the first time, after
     // whatever is still being said
     const word = wishWord(fig)
-    if (word) later(() => afterNarration(() => narrate([word]), { minMs: 0, maxMs: 4000 }), 500)
+    if (word) later(() => afterSpeech(() => narrate([word]), 0, 4000), 500)
   }, [idx]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   // which piece is under a finger: its ghost shows on the bench
   useEffect(() => {
@@ -733,8 +733,8 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   // Free building is a bonus, not rated.
   const finishLevel = useCallback(() => {
     sfx.complete()
-    afterNarration(() => onComplete(result(totalParts - missedParts.current.size, totalParts)), { minMs: 300 })
-  }, [onComplete, totalParts])
+    afterSpeech(() => onComplete(result(totalParts - missedParts.current.size, totalParts)), 300)
+  }, [onComplete, totalParts, afterSpeech])
 
   // where a place is on screen: the star starts there
   const slotPoint = slot => {
@@ -803,9 +803,9 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
     // with them it counted as complete for a moment, and its customer, who
     // rides along, made the new customer's animal sound
     const advance = () => { if (last) { setFreeMode(true); return } setPlaced([]); setTurns({}); setIdx(i => i + 1) }
-    afterNarration(() => later(advance, 0), { minMs: Math.max(3000, aliveMs(move) + 700) })
+    afterSpeech(advance, Math.max(3000, aliveMs(move) + 700))
     return true
-  }, [fig, idx, placed, tray, turns, last, stuck, burst, later, bonk, hit, shake, noNo]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fig, idx, placed, tray, turns, last, stuck, burst, later, afterSpeech, bonk, hit, shake, noNo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const turn = i => {
     setTurns(t => ({ ...t, [i]: (t[i] ?? 0) + 90 }))
@@ -826,7 +826,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   // phone, where four tiles fill the width, wholly under the tile (on its
   // corner it covered a third of the piece, and half under the tile still
   // hid the piece's lower edge)
-  const badge = rules.turn ? (flat ? 76 : upright ? 48 : 50) : 0
+  const badge = rules.turn ? (flat ? 76 : upright ? 54 : 50) : 0
   const cellGap = flat ? 14 : 8
   const perRow = upright || flat ? 4 : 8
   // the tray keeps the room of the fullest tray of the level, so the bench
@@ -836,19 +836,26 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
   // little smaller and the rows closer, or the bench shrank and the last
   // buttons sat on the screen's edge)
   const twoTurnRows = upright && badge && trayRows > 1
-  const tile = Math.floor(flat ? 112 : upright ? Math.min(twoTurnRows ? 70 : 80, (box.w - 2 * pad - (perRow - 1) * cellGap) / perRow) : 92)
+  const panel = 28                                             // the bench's frame around the paper
+  const custSize = upright ? 72 : flat ? 150 : 110
+  const headH = flat ? Math.max(trail * 1.35, mini + 10) : trail * 1.35
+  // held sideways, the customer, the bench and four tiles share the width: on
+  // a short phone the tiles give way (the last one and its turn button hung
+  // over the edge of the screen), and the turn button goes under its tile
+  const flatH = box.h - 2 * pad - headH - gap
+  const flatCell = (box.w - 2 * pad - custSize - 48 - clamp(flatH - panel, 160, 420) - panel - 6) / perRow - cellGap
+  const under = upright || (flat && badge > 0 && flatCell - badge * 0.4 < 104)
+  const flatTile = under ? Math.min(flatCell, (flatH - (trayRows - 1) * cellGap) / trayRows - badge - 4) : flatCell - badge * 0.4
+  const tile = Math.floor(flat ? clamp(flatTile, 60, 112) : upright ? Math.min(twoTurnRows ? 70 : 80, (box.w - 2 * pad - (perRow - 1) * cellGap) / perRow) : 92)
   const rowGap = twoTurnRows ? 4 : cellGap
-  const cell = upright ? { w: tile, h: tile + badge } : { w: tile + badge * 0.4, h: tile + badge * 0.3 }
+  const cell = under ? { w: tile, h: tile + badge } : { w: tile + badge * 0.4, h: tile + badge * 0.3 }
   // on an upright phone a little more floor under the last row of buttons
   const padBottom = upright ? pad + 8 : pad
   const trayH = trayRows * cell.h + (trayRows - 1) * rowGap
-  const panel = 28                                             // the bench's frame around the paper
-  const custSize = upright ? 72 : flat ? 150 : 110
   // the wish, and on an upright phone the room above the customer that its
   // bubble needs (it stood over the shelf)
   const wishSize = upright ? 38 : flat ? 60 : 44
   const wishRise = upright ? Math.ceil(wishSize + 22 + custSize * 0.55 - custSize + 4) : 0
-  const headH = flat ? Math.max(trail * 1.35, mini + 10) : trail * 1.35
   // customer and bench side by side (tablets): the bench may take the width
   // the row really has. A fixed 330 left half of an upright tablet empty.
   // (The paper is drawn 4.8 % wider than the bench on each side, over its
@@ -909,7 +916,7 @@ export default function ShapeBuildGame({ level = 1, onComplete }) {
                 onClick={() => turn(i)} disabled={used || complete}
                 animate={turnHint?.i === i && !reduceMotion() ? { scale: [1, 1.3, 1, 1.3, 1], rotate: [0, 40, 0, 40, 0] } : {}} transition={{ duration: 1.2 }}
                 aria-label={tr(`${SHAPE[p.shape].name} drehen`, `Turn the ${SHAPE[p.shape].name.toLowerCase()}`)}
-                style={{ position: 'absolute', ...(upright ? { left: (tile - badge) / 2, top: tile } : { right: 0, bottom: 0 }), width: badge, height: badge, borderRadius: '50%', background: 'var(--px-gold)', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
+                style={{ position: 'absolute', ...(under ? { left: (tile - badge) / 2, top: tile } : { right: 0, bottom: 0 }), width: badge, height: badge, borderRadius: '50%', background: 'var(--px-gold)', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                 <svg width={badge * 0.54} height={badge * 0.54} viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </motion.button>
             )}

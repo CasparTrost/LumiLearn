@@ -8,7 +8,7 @@ import { colorName } from '../lib/en/names.js'
 import { sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { useBursts, HintHand } from '../components/play/index.js'
-import { useLater } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import { INK } from './px.js'
 import Monster from './farbdusche/Monster.jsx'
 import { Machine, Rain, Lever, Drain, TapArt, Bubble, Shelf, Bucket, Drop } from './farbdusche/parts.jsx'
@@ -195,14 +195,20 @@ export default function PainterGame({ level = 1, onComplete }) {
 
   const drain = () => {
     if (!canFill || paused || !tank.length || flying.length) return
+    early.current = false
     setTank([])
     setTurn(t => t + 1)
     sfx.slideDown()
   }
 
-  // The lever: the paint rains down and the monster takes it on.
+  // The lever: the paint rains down and the monster takes it on. Pulled a
+  // moment too early (the paint is still on its way into the tank, or the
+  // next monster on its way to the shower) it rains as soon as it can: the
+  // pull was lost without a sign.
+  const early = useRef(false)
   const pull = () => {
-    if (paused || flying.length) return
+    if (paused) return
+    if (flying.length || (phase === 'enter' && tank.length)) { early.current = true; return }
     // nothing in the tank yet: the lever only rattles
     if (phase === 'mix' && !tank.length) { setRattle(r => r + 1); sfx.bump(); return }
     if (phase !== 'mix' || !tank.length) return
@@ -219,6 +225,11 @@ export default function PainterGame({ level = 1, onComplete }) {
     later(reduce ? 500 : 1450, () => { setRain(null); setPuddle(hex) })
     later(reduce ? 700 : 1750, () => judge(got, missed))
   }
+  useEffect(() => {
+    if (!early.current || phase !== 'mix' || flying.length || !tank.length || paused) return
+    early.current = false
+    pull()
+  }, [phase, flying.length, tank.length, paused]) // eslint-disable-line react-hooks/exhaustive-deps
   const leverPress = usePull(pull)
   const drainPress = usePull(drain)
 

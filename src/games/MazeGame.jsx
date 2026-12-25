@@ -8,7 +8,7 @@ import { useBoardSize } from './maze/useBoardSize.js'
 import { useSwipe } from './maze/useSwipe.js'
 import { sfx } from '../sfx.js'
 import './maze/maze.css'
-import { afterNarration } from '../narrator.js'
+import { useLater } from '../lib/later.js'
 import { sayRight } from '../lib/feedback.js'
 import { usePaused } from '../lib/pause.js'
 import { tr } from '../lib/lang.js'
@@ -550,9 +550,11 @@ const ARROW = { up: ['down', 180], down: ['down', 0], left: ['play', 180], right
 function DPadButton({ dir, label, onPress, size = 52, style: styleOverride }) {
   const repeatRef = useRef(null)
   const activeRef = useRef(false)
+  const pidRef    = useRef(null)
 
-  const stop = useCallback(() => {
-    if (!activeRef.current) return
+  // (only the finger on the arrow ends the run, not another one that lifts)
+  const stop = useCallback(e => {
+    if (!activeRef.current || (e?.pointerId != null && e.pointerId !== pidRef.current)) return
     activeRef.current = false
     clearInterval(repeatRef.current)
     repeatRef.current = null
@@ -562,6 +564,7 @@ function DPadButton({ dir, label, onPress, size = 52, style: styleOverride }) {
   // step that returns false ends the repeat (the finger has to press again)
   const start = useCallback(e => {
     activeRef.current = true
+    pidRef.current = e.pointerId
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ignore */ }
     onPress(false)
     clearInterval(repeatRef.current)
@@ -628,9 +631,11 @@ function useNarrow() {
   return narrow
 }
 
-// A screen wider than tall (a tablet held across): arrows beside the maze
+// A screen wider than tall (a tablet held across, a phone held sideways):
+// arrows beside the maze (under it, a small phone had a strip of a maze left,
+// half of it behind an arrow)
 function useWide() {
-  const get = () => typeof window !== 'undefined' && window.innerWidth >= 720 && window.innerWidth > window.innerHeight * 1.1
+  const get = () => typeof window !== 'undefined' && window.innerWidth >= 560 && window.innerWidth > window.innerHeight * 1.1
   const [wide, setWide] = useState(get)
   useEffect(() => {
     const on = () => setWide(get())
@@ -641,9 +646,11 @@ function useWide() {
 }
 
 // A low screen held sideways (a phone): the goal and the hearts go beside
-// the maze, so the maze gets the height and its cells stay big
+// the maze, so the maze gets the height and its cells stay big. 'tiny' on the
+// smallest ones, where the lower arrows were cut off
 function useLow() {
-  const get = () => typeof window !== 'undefined' && window.innerWidth >= 720 && window.innerWidth > window.innerHeight * 1.1 && window.innerHeight < 500
+  const get = () => typeof window !== 'undefined' && window.innerWidth >= 560 && window.innerWidth > window.innerHeight * 1.1 && window.innerHeight < 500
+    && (window.innerHeight < 350 ? 'tiny' : 'low')
   const [low, setLow] = useState(get)
   useEffect(() => {
     const on = () => setLow(get())
@@ -887,12 +894,14 @@ export default function MazeGame({ level = 1, onComplete }) {
   // Moving timer — clear the "moving" flag after animation settles
   const moveTimerRef = useRef(null)
 
+  const { later, afterSpeech } = useLater()
+
   // ── FINISH ──────────────────────────────────────────────────────
   const finish = useCallback((score, total, delay = 1800) => {
     if (doneRef.current) return
     doneRef.current = true
-    afterNarration(() => onCompleteRef.current({ score, total }), { minMs: delay })
-  }, [])
+    afterSpeech(() => onCompleteRef.current({ score, total }), delay)
+  }, [afterSpeech])
 
   // ── MOVE HELPER ─────────────────────────────────────────────────
   const doMove = useCallback((dx, dy) => {
@@ -1045,7 +1054,7 @@ export default function MazeGame({ level = 1, onComplete }) {
         setBonus(perfect ? 'perfect' : short ? 'short' : null)
         setShowOverlay('won')
         // all the coins: the chest opens, full of gold and gems
-        if (rich) setTimeout(() => { burst(chestRef.current, 'confetti', 24); try { sfx.tada() } catch { /* ignore */ } }, 900)
+        if (rich) later(900, () => { burst(chestRef.current, 'confetti', 24); try { sfx.tada() } catch { /* ignore */ } })
         finish(Math.max(0, 3 - hitsRef.current), 3, rich ? 3800 : short ? 3200 : 2600)
         break
       }
@@ -1207,10 +1216,11 @@ export default function MazeGame({ level = 1, onComplete }) {
   const step = firstStep(mazeRef.current.g, st.pos, left.length ? left : [mazeRef.current.exit])
   const nextDir = !step ? null : step.dx > 0 ? 'right' : step.dx < 0 ? 'left' : step.dy > 0 ? 'down' : step.dy < 0 ? 'up' : null
   // The arrows: a fingertip and more wherever there is room
-  const padSize = low ? 54 : 66
+  const tiny = low === 'tiny'
+  const padSize = tiny ? 48 : low ? 54 : 66
   // The goal pictures at the top: a little smaller on a phone
-  const hudS = low ? 26 : narrow ? 30 : 36
-  const coinS = low ? 22 : narrow ? 26 : 30
+  const hudS = tiny ? 22 : low ? 26 : narrow ? 30 : 36
+  const coinS = tiny ? 18 : low ? 22 : narrow ? 26 : 30
   const allLanded = coinList.length > 0 && landed.length >= coinList.length
   // the chest and its treasure at the win, as big as the board allows
   const winS = Math.round(Math.max(36, Math.min(64, vRows * cellSize * 0.2)))
@@ -1871,13 +1881,13 @@ export default function MazeGame({ level = 1, onComplete }) {
           arrow it taps (it was cut off by the screen's edge), and beside
           them on a screen held sideways */}
       <div style={{ flexShrink: 0, marginTop: wide ? 0 : 8, marginBottom: wide ? 0 : 30, marginRight: wide ? 14 : 0, userSelect: 'none', WebkitUserSelect: 'none',
-        ...(low ? { width: 206, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, paddingTop: 4 } : {}) }}>
+        ...(low ? { width: 206, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: tiny ? 2 : 4, paddingTop: tiny ? 2 : 4 } : {}) }}>
         {low && (
           <>
             {hearts}
             {coinList.length > 0 && coinPill}
             {potionPill}
-            <div style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{banner}</div>
+            <div style={{ height: tiny ? 26 : 34, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{banner}</div>
           </>
         )}
         <div>

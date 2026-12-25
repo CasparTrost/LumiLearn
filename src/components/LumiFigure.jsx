@@ -1,8 +1,8 @@
 import { useContext } from 'react'
 import { AppContext } from '../AppContext.jsx'
-import { asset } from '../lib/assets.js'
-import { figureLayers, lumiPose, maskStyle } from '../lib/wardrobe.js'
+import { figureLayers, lumiPose } from '../lib/wardrobe.js'
 import { ShapeFigure, useLumiShape } from './ShapeFigure.jsx'
+import FigureLayers from './FigureLayers.jsx'
 
 /**
  * Lumi in one of its seven pictures, wearing what the child chose in
@@ -32,18 +32,12 @@ export default function LumiFigure({ mood = 'idle', size = 120, outfit, shape, s
   const wear = outfit === undefined ? own : outfit
   if (who && who !== 'chick') return <ShapeFigure id={who} mood={mood} size={size} outfit={wear} style={style} className={className} alt={alt} />
   const pose = lumiPose(mood)
-  const src = asset(`sprites/emoji/custom/lumi-${pose}.webp`)
+  const src = `sprites/emoji/custom/lumi-${pose}.webp`
   const { layers, scale } = figureLayers(pose, wear)
   return (
     <span className={className} role={alt ? 'img' : undefined} aria-label={alt || undefined} data-lumi-pose={pose}
       style={{ position: 'relative', display: 'inline-block', width: size, height: size, flexShrink: 0, maxWidth: 'none', ...style }}>
-      <span style={{ position: 'absolute', inset: 0, ...(scale < 1 ? { transform: `scale(${scale})`, transformOrigin: '50% 100%' } : null) }}>
-        {layers.map((l, i) => l.kind === 'pose'
-          ? <img key={i} src={src} alt="" draggable={false}
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', maxWidth: 'none', objectFit: 'contain', clipPath: l.clip ?? undefined, filter: l.filter, ...maskStyle(l.mask && asset(l.mask)) }} />
-          : <img key={l.id} src={asset(l.src)} alt="" draggable={false} data-wear={l.over || l.part ? undefined : l.id}
-              style={{ position: 'absolute', left: l.left, top: l.top, width: l.size, height: l.h ?? l.size, maxWidth: 'none', transform: `rotate(${l.rot}deg)`, transformOrigin: l.origin, clipPath: l.clip ?? undefined, filter: l.filter }} />)}
-      </span>
+      <FigureLayers layers={layers.map(l => (l.kind === 'pose' ? { ...l, src } : l))} scale={scale} />
     </span>
   )
 }

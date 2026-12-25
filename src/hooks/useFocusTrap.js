@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { quietSwipes } from '../lib/steadyScreen.js'
 
 // Keyboard focus for the shell's modal dialogs (help, level sheet, profile
 // switcher, PIN gate, parent area, confirm). Without it Tab walked out of a
@@ -49,6 +50,7 @@ export function useFocusTrap(active = true, { onEscape } = {}) {
     const opener = document.activeElement
 
     const el = ref.current
+    const loud = el && quietSwipes(el)
     if (el) {
       const first = el.querySelector('[data-autofocus]') ?? focusables(el).find(n => n.tagName === 'BUTTON') ?? focusables(el)[0]
       if (first) first.focus({ preventScroll: true })
@@ -75,6 +77,7 @@ export function useFocusTrap(active = true, { onEscape } = {}) {
     window.addEventListener('keydown', onKey)
 
     return () => {
+      loud?.()
       window.removeEventListener('keydown', onKey)
       stack.splice(stack.indexOf(me), 1)
       if (opener?.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true })

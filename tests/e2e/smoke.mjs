@@ -1041,7 +1041,7 @@ for (const [size, dim] of FULL_VERSION_CONFIG.paywall ? [] : [['phone', [390, 84
     // the overview and every page behind it are read
     let text = await page.evaluate(() => document.body.innerText)
     const rows = await page.locator('[data-area="home"] [data-page]').evaluateAll(b => b.map(x => x.dataset.page))
-    if (rows.length !== 9 || rows.includes('full')) problems.push(`${where}: the parent area's rows: ${rows.join()} (expected 9, no "Vollversion")`)
+    if (rows.length !== 10 || rows.includes('full')) problems.push(`${where}: the parent area's rows: ${rows.join()} (expected 10, no "Vollversion")`)
     await check(page, `${where} parent area`)
     for (const id of rows) {
       await page.locator(`[data-page="${id}"]`).click(); await page.waitForTimeout(300)
@@ -1293,7 +1293,7 @@ for (const [label, dim] of [['phone', [390, 844]], ['phone sideways', [844, 390]
     if (label === 'phone' && !(await page.locator('[data-buy-card] button').isVisible())) problems.push(`${where}: no way to the full version`)
     await check(page, `${where}, overview`)
     const rows = await page.locator('[data-area="home"] [data-page]').evaluateAll(b => b.map(x => x.dataset.page))
-    if (rows.length !== 10) problems.push(`${where}: rows ${rows.join()}`)
+    if (rows.length !== 11) problems.push(`${where}: rows ${rows.join()}`)
     for (const id of rows) {
       await page.locator(`[data-page="${id}"]`).click(); await page.waitForTimeout(300)
       if (await area() !== id) problems.push(`${where}: the row ${id} opened ${await area()}`)

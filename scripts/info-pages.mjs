@@ -12,6 +12,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { bar, questions, esc } from './print/pages.mjs'
 
 const PLAY = 'https://play.google.com/store/apps/details?id=de.brozilla.tolubi'
 const SITE = 'https://tolubi.com/'
@@ -20,7 +21,7 @@ export const FILES = { de: 'lern-app-fuer-kinder.html', en: 'en/learning-app-for
 export const TEXT = {
   de: {
     title: 'Tolubi: Lern-App für Kinder bis 8, ohne Werbung und ohne Abo',
-    description: '24 Lernspiele für Vorschule und Grundschule: Zahlen, Buchstaben, Formen, Gefühle und Malen. Ohne Werbung, ohne Konto, ohne Abo. Fünf Spiele sind kostenlos.',
+    description: '24 Übungen für Vorschule und Grundschule: Zahlen, Buchstaben, Formen, Gefühle und Malen. Ohne Werbung, ohne Konto, ohne Abo. Fünf davon sind kostenlos.',
     h1: 'Tolubi, die Lern-App für Kinder bis 8 Jahre',
     lead: 'Tolubi ist ein kleines Küken, mit dem Kinder zählen, Buchstaben entdecken, knobeln, malen und Gefühle erkennen. Es gibt 24 Übungen in fünf Bereichen. Wir sind zwei Väter und haben die App zuerst für unsere eigenen Kinder gebaut.',
     start: 'Im Browser starten', startHref: '../?lang=de', store: 'Bei Google Play laden',
@@ -73,6 +74,7 @@ export const TEXT = {
       'Der Elternbereich zeigt, was dein Kind übt, und gibt Ideen für zu Hause. Er öffnet sich erst nach einer Aufgabe für Erwachsene.',
       'Kinder sehen in den Spielen keine Preise und keine Kaufknöpfe.',
     ],
+    print: 'Zum Ausdrucken', printText: 'Für die Zeit ohne Bildschirm haben wir Blätter zum Nachspuren, Gefühlskarten, Ausmalbilder und eine Checkliste für die Vorschule gemacht. Sie sind kostenlos.', printLink: ['druckvorlagen.html', 'Zu den Druckvorlagen'],
     price: 'Was kostet Tolubi?',
     priceText: ['Fünf Spiele sind dauerhaft kostenlos, eines aus jedem Bereich. Die Vollversion mit allen 24 Spielen kostet einmalig 9,99 €. Ein Abo gibt es nicht.',
       'Kaufen könnt ihr sie im Elternbereich, im Browser oder in der Android-App. Der Freischaltcode gilt für bis zu drei Geräte.'],
@@ -85,12 +87,12 @@ export const TEXT = {
       ['Gibt es Tolubi auch auf Englisch?', 'Ja. Die Sprache lässt sich auf dem Startbildschirm und im Elternbereich umstellen.'],
       ['Wer steckt hinter Tolubi?', 'Caspar Trost und Tim Josse, zwei Väter aus Nürnberg. Fragen und Ideen erreichen uns unter hallo@tolubi.com.'],
     ],
-    shots: 'Einblicke', shotAlt: ['Startseite mit den Bereichen Zahlen und Buchstaben', 'Zahlen entdecken: Ein Bär fängt Äpfel', 'ABC-Abenteuer: Ein Monster frisst Dinge, die mit seinem Buchstaben anfangen', 'Formen-Land: Formen in einem Schloss finden', 'Gefühlswelt: Tiere zeigen Gefühle'],
-    other: 'This page in English', legal: [['impressum.html', 'Impressum'], ['datenschutz.html', 'Datenschutz'], ['agb.html', 'AGB']],
+    shotAlt: ['Startseite mit den Bereichen Zahlen und Buchstaben', 'Zahlen entdecken: Ein Bär fängt Äpfel', 'Gefühlswelt: Tiere zeigen Gefühle'],
+    end: 'Probiert es einfach aus', other: 'This page in English', legal: [['impressum.html', 'Impressum'], ['datenschutz.html', 'Datenschutz'], ['agb.html', 'AGB']],
   },
   en: {
     title: 'Tolubi: learning app for kids up to 8, no ads, no subscription',
-    description: '24 learning games for preschool and early grade school: numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five games are free.',
+    description: '24 activities for preschool and early grade school: numbers, letters, shapes, feelings, and art. No ads, no account, no subscription. Five of them are free.',
     h1: 'Tolubi, the learning app for kids up to age 8',
     lead: 'Tolubi is a little chick who counts, explores letters, solves puzzles, paints, and talks about feelings with your child. There are 24 activities in five areas. We are two dads, and we built the app for our own kids first.',
     start: 'Play in your browser', startHref: '../?lang=en', store: 'Get it on Google Play',
@@ -143,9 +145,10 @@ export const TEXT = {
       'The parent area shows what your child is practicing and has ideas for home. It only opens after a task for adults.',
       'Kids never see prices or buy buttons in the games.',
     ],
+    print: 'Printables', printText: 'For time away from the screen we made tracing sheets, feelings cards, coloring pages, and a kindergarten readiness checklist. They are free.', printLink: ['printables.html', 'See the printables'],
     price: 'How much is Tolubi?',
     priceText: ['Five games are free for good, one from each area. The full version with all 24 games is a one-time purchase of €9.99. There is no subscription.',
-      'You buy it in the parent area of the Android app. Google Play shows the price in your currency. The code you get there also opens all the games in the browser, on up to three devices in total.'],
+      'You buy it in the parent area of the Android app. Google Play shows the price in your currency. The code you get there also opens all the games in the browser, on up to three devices in total. In the United States, there is no code, and the full version works in the Android app only.'],
     faq: 'Questions parents ask',
     faqList: [
       ['What age is Tolubi for?', 'For children from about 4 to 8, so from preschool to the first years of school. You enter your child’s age at the first start, and Tolubi suggests games that fit.'],
@@ -155,14 +158,11 @@ export const TEXT = {
       ['Which languages are there?', 'English and German. You can change the language on the start screen and in the parent area.'],
       ['Who makes Tolubi?', 'Caspar Trost and Tim Josse, two dads from Nuremberg, Germany. Send questions and ideas to hallo@tolubi.com.'],
     ],
-    shots: 'A look inside', shotAlt: ['Home screen with the areas Numbers and Letters', 'Count and Catch: a bear catches apples', 'ABC Adventure: a monster eats things that start with its letter', 'Shape Land: finding shapes in a castle', 'House of Feelings: animals show feelings'],
-    other: 'Diese Seite auf Deutsch', legal: [['legal-notice.html', 'Legal notice'], ['privacy.html', 'Privacy'], ['terms.html', 'Terms']],
+    shotAlt: ['Home screen with the areas Numbers and Letters', 'Count and Catch: a bear catches apples', 'House of Feelings: animals show feelings'],
+    end: 'Just give it a try', other: 'Diese Seite auf Deutsch', legal: [['legal-notice.html', 'Legal notice'], ['privacy.html', 'Privacy'], ['terms.html', 'Terms']],
   },
 }
-export const SHOTS = ['start', 'zahlen', 'buchstaben', 'formen', 'gefuehle']
-
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const mail = s => esc(s).replace('hallo@tolubi.com', '<a href="mailto:hallo@tolubi.com">hallo@tolubi.com</a>')
+export const SHOTS = ['start', 'zahlen', 'gefuehle']
 
 export function html(lang) {
   const t = TEXT[lang], other = lang === 'de' ? 'en' : 'de'
@@ -176,6 +176,10 @@ export function html(lang) {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
     author: { '@type': 'Organization', name: 'Caspar Trost & Tim Josse GbR – Brozilla', url: SITE },
   }
+  const buttons = `      <p class="knoepfe">
+        <a class="back" href="${start}">${esc(t.start)}</a>
+        <a class="back weiss" href="${esc(store)}" rel="noopener">${esc(t.store)}</a>
+      </p>`
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -200,56 +204,80 @@ export function html(lang) {
   <link rel="icon" type="image/png" href="${up}favicon.png" />
   <link rel="stylesheet" href="${up}fonts/fonts.css" />
   <link rel="stylesheet" href="${up}rechtliches.css" />
-  <link rel="stylesheet" href="${up}info.css" />
+  <link rel="stylesheet" href="${up}eltern.css" />
   <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
 <!-- written by scripts/info-pages.mjs: change the texts there -->
-<header class="wiese">
-  <img src="${up}icons/icon-192.png" width="112" height="112" alt="Tolubi" />
-  <h1>${esc(t.h1)}</h1>
-</header>
+${bar(lang, FILES[lang])}
 <main>
-  <p class="lead">${esc(t.lead)}</p>
-  <p class="knoepfe">
-    <a class="back" href="${start}">${esc(t.start)}</a>
-    <a class="back hell" href="${esc(store)}" rel="noopener">${esc(t.store)}</a>
-  </p>
-  <p class="stand">${esc(t.startNote)}</p>
-
-  <h2>${esc(t.shots)}</h2>
-  <div class="bilder" tabindex="0" role="group" aria-label="${esc(t.shots)}">
-${SHOTS.map((s, i) => `    <img src="${up}images/info/${s}-${lang}.webp" width="480" height="936" alt="${esc(t.shotAlt[i])}"${i > 1 ? ' loading="lazy"' : ''} />`).join('\n')}
+<section class="band himmel">
+  <div class="innen kopf">
+    <div>
+      <h1>${esc(t.h1)}</h1>
+      <p class="lead">${esc(t.lead)}</p>
+${buttons}
+      <p class="stand">${esc(t.startNote)}</p>
+    </div>
+    <div class="schirme">
+${SHOTS.map((s, i) => `      <img src="${up}images/info/${s}-${lang}.webp" width="480" height="936" alt="${esc(t.shotAlt[i])}" />`).join('\n')}
+    </div>
   </div>
-
-  <h2>${esc(t.learn)}</h2>
-${t.areas.map(([name, games]) => `  <section class="card">
-    <h3>${esc(name)}</h3>
-    <ul class="spiele">
-${games.map(([id, title, what]) => `      <li><img src="${up}sprites/tiles/${id}.png" width="44" height="44" alt="" loading="lazy" /><span><strong>${esc(title)}</strong><br />${esc(what)}</span></li>`).join('\n')}
-    </ul>
-  </section>`).join('\n')}
-
-  <h2>${esc(t.how)}</h2>
-${t.howList.map(([a, b]) => `  <p><strong>${esc(a)}</strong> ${esc(b)}</p>`).join('\n')}
-
-  <h2>${esc(t.parents)}</h2>
-  <ul>
-${t.parentsList.map(s => `    <li>${esc(s)}</li>`).join('\n')}
-  </ul>
-
-  <h2>${esc(t.price)}</h2>
-${t.priceText.map(s => `  <p>${esc(s)}</p>`).join('\n')}
-
-  <h2>${esc(t.faq)}</h2>
-${t.faqList.map(([q, a]) => `  <h3>${esc(q)}</h3>\n  <p>${mail(a)}</p>`).join('\n')}
-
-  <p class="knoepfe">
-    <a class="back" href="${start}">${esc(t.start)}</a>
-    <a class="back hell" href="${esc(store)}" rel="noopener">${esc(t.store)}</a>
-  </p>
-  <p class="stand"><a href="${lang === 'en' ? '../' + FILES.de : FILES.en}" hreflang="${other}" lang="${other}">${esc(t.other)}</a> · ${t.legal.map(([f, n]) => `<a href="${f}">${esc(n)}</a>`).join(' · ')}</p>
+</section>
+<section class="band">
+  <div class="innen">
+    <h2>${esc(t.learn)}</h2>
+    <div class="raster drei">
+${t.areas.map(([name, games]) => `      <section class="card">
+        <h3>${esc(name)}</h3>
+        <ul class="spiele">
+${games.map(([id, title, what]) => `          <li><img src="${up}sprites/tiles/${id}.png" width="48" height="48" alt="" loading="lazy" /><span><strong>${esc(title)}</strong><br />${esc(what)}</span></li>`).join('\n')}
+        </ul>
+      </section>`).join('\n')}
+      <section class="card">
+        <h3>${esc(t.print)}</h3>
+        <p>${esc(t.printText)} <a href="${t.printLink[0]}">${esc(t.printLink[1])}</a></p>
+      </section>
+    </div>
+  </div>
+</section>
+<section class="band hell">
+  <div class="innen">
+    <h2>${esc(t.how)}</h2>
+    <div class="fragen drei">
+${t.howList.map(([a, b]) => `      <div>\n        <h3>${esc(a)}</h3>\n        <p>${esc(b)}</p>\n      </div>`).join('\n')}
+    </div>
+  </div>
+</section>
+<section class="band">
+  <div class="innen">
+    <div class="raster zwei">
+      <section class="card">
+        <h2>${esc(t.parents)}</h2>
+        <ul>
+${t.parentsList.map(s => `          <li>${esc(s)}</li>`).join('\n')}
+        </ul>
+      </section>
+      <section class="card">
+        <h2>${esc(t.price)}</h2>
+${t.priceText.map(s => `        <p>${esc(s)}</p>`).join('\n')}
+      </section>
+    </div>
+  </div>
+</section>
+${questions(t.faq, t.faqList)}
+<section class="wiese">
+  <div class="innen">
+    <div class="card">
+      <h2>${esc(t.end)}</h2>
+${buttons}
+    </div>
+  </div>
+</section>
 </main>
+<footer class="innen fuss">
+  <p class="stand"><a href="${lang === 'en' ? '../' + FILES.de : FILES.en}" hreflang="${other}" lang="${other}">${esc(t.other)}</a> · ${t.legal.map(([f, n]) => `<a href="${f}">${esc(n)}</a>`).join(' · ')}</p>
+</footer>
 </body>
 </html>
 `

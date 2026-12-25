@@ -131,7 +131,7 @@ describe('installable app', () => {
     expect(MODULES.find(m => m.id === 'maze').title).toBe('Tolubi-Labyrinth')
     const found = []
     for (const [p, text] of sources()) {
-      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/\s.*$/, ''))
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').split(/\r?\n/).map(l => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/\s.*$/, ''))
       code.forEach((l, i) => {
         for (const m of l.matchAll(/['"`>}]([^'"`<>{}]*\bLumis?\b[^'"`<>{}]*)/g)) {
           if (!/^unknown Lumi line: $/.test(m[1])) found.push(`${p.slice(ROOT.length + 1)}:${i + 1} ${m[1].trim()}`)
