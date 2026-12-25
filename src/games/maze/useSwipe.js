@@ -13,7 +13,7 @@ import { useEffect, useRef } from 'react'
 const REPEAT_MS = 180
 
 export function useSwipe(onDir, { threshold = 20 } = {}) {
-  const st = useRef({ startX: 0, startY: 0, active: false, fired: false, timer: null })
+  const st = useRef({ startX: 0, startY: 0, pid: null, active: false, fired: false, timer: null })
   const cb = useRef(onDir)
   cb.current = onDir
 
@@ -25,9 +25,15 @@ export function useSwipe(onDir, { threshold = 20 } = {}) {
   }
   useEffect(() => () => clearInterval(st.current.timer), [])
 
+  const lift = e => { if (e.pointerId === st.current.pid) stop() }
+
+  // The newest finger is the one that swipes: a thumb resting on the board
+  // was measured against the other finger's start, and Lumi ran off
   return {
     onPointerDown: e => {
       if (e.pointerType === 'mouse') return
+      stop()
+      st.current.pid = e.pointerId
       st.current.startX = e.clientX
       st.current.startY = e.clientY
       st.current.active = true
@@ -36,7 +42,7 @@ export function useSwipe(onDir, { threshold = 20 } = {}) {
     },
     onPointerMove: e => {
       const s = st.current
-      if (!s.active || s.fired) return      // no finger down, or already fired for this gesture
+      if (e.pointerId !== s.pid || !s.active || s.fired) return      // no finger down, or already fired for this gesture
       const dx = e.clientX - s.startX
       const dy = e.clientY - s.startY
       if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return
@@ -49,8 +55,8 @@ export function useSwipe(onDir, { threshold = 20 } = {}) {
         if (!st.current.active || !cb.current(dir[0], dir[1], true)) stop()
       }, REPEAT_MS)
     },
-    onPointerUp:     stop,
-    onPointerLeave:  stop,   // safety: pointer left element without releasing
-    onPointerCancel: stop,
+    onPointerUp:     lift,
+    onPointerLeave:  lift,   // safety: pointer left element without releasing
+    onPointerCancel: lift,
   }
 }

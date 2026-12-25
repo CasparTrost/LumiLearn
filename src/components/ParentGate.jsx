@@ -37,7 +37,7 @@ export function useSideways(query = LOW) {
 }
 
 // ── Number pad (PIN and the parent gate) ────────────────────────────────────
-function NumberPad({ value, onChange, length, onEnter, disabled }) {
+function NumberPad({ value, onChange, length, onEnter, disabled, low = false }) {
   // digits from the keyboard as well
   useEffect(() => {
     if (disabled) return
@@ -61,11 +61,11 @@ function NumberPad({ value, onChange, length, onEnter, disabled }) {
     else if (value.length < length) onChange(value + n)
   }
   return (
-    <div data-pad style={{ display:'grid', gridTemplateColumns:'repeat(3, 64px)', gap:10, justifyContent:'center' }}>
+    <div data-pad style={{ display:'grid', gridTemplateColumns:'repeat(3, 64px)', gap: low ? 8 : 10, justifyContent:'center' }}>
       {[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((n, i) => n === '' ? <span key={i} /> : (
         <button key={i} className="px-btn px-btn--parch" onClick={() => press(String(n))} disabled={disabled}
           aria-label={n === '⌫' ? tr('Löschen', 'Delete') : String(n)}
-          style={{ height:56, fontSize:24, fontFamily:'var(--font-pixel)' }}>{n}</button>
+          style={{ height: low ? 48 : 56, fontSize:24, fontFamily:'var(--font-pixel)' }}>{n}</button>
       ))}
     </div>
   )
@@ -177,12 +177,15 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
     : first ? tr('Bitte die neue PIN noch einmal eingeben.', 'Please enter the new PIN again.')
     : tr('Lege eine PIN mit vier Ziffern fest. Sie schützt den Elternbereich.', 'Choose a PIN with four digits. It protects the parent area.')
 
-  // sideways (a phone held sideways): the number pad beside the question
-  const pad = <NumberPad value={value} onChange={change} length={length} onEnter={() => submit()} disabled={!!wait || busy} />
+  // sideways (a phone held sideways): the number pad beside the question.
+  // A small phone held upright: closer together, OK beside "Abbrechen" (OK
+  // lay below the edge of the screen)
+  const short = useSideways('(max-height: 700px)')
+  const pad = <NumberPad low={short && !sideways} value={value} onChange={change} length={length} onEnter={() => submit()} disabled={!!wait || busy} />
   return (
     <div style={{ display:'flex', flexDirection: sideways ? 'row' : 'column', alignItems: sideways ? 'center' : undefined, gap: sideways ? 20 : 0, justifyContent:'center' }}>
-    <div style={{ textAlign:'center', display:'flex', flexDirection:'column', gap: sideways ? 10 : 14 }}>
-      <div style={{ position:'relative', fontSize: sideways ? 30 : 42, ...(sideways && { display:'flex', alignItems:'center', justifyContent:'center', gap:12 }) }}>
+    <div style={{ textAlign:'center', display:'flex', flexDirection:'column', gap: sideways || short ? 10 : 14 }}>
+      <div style={{ position:'relative', fontSize: sideways || short ? 30 : 42, ...(sideways && { display:'flex', alignItems:'center', justifyContent:'center', gap:12 }) }}>
         {wait ? '⏳' : '🔐'}
         {/* the other language, in that language (as on the start screen); beside the lock, so it is never below the edge of a small screen */}
         {!quizOnly && mode !== 'set' && (
@@ -202,12 +205,12 @@ export default function Gate({ onUnlock, onCancel, quizOnly = false, sideways = 
       </motion.div>
       {error && <div role="alert" style={{ ...SMALL, color:'#a02c1f' }}>{error}</div>}
       {!sideways && pad}
-      {mode === 'quiz' && (
-        <button className="px-btn px-btn--green px-btn--md" onClick={() => submit()} disabled={!value || !!wait} style={{ alignSelf:'center' }}>
-          {tr('OK', 'OK')}
-        </button>
-      )}
-      <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap' }}>
+      <div style={{ display:'flex', gap:10, justifyContent:'center', alignItems:'center', flexWrap:'wrap' }}>
+        {mode === 'quiz' && (
+          <button className="px-btn px-btn--green px-btn--md" onClick={() => submit()} disabled={!value || !!wait}>
+            {tr('OK', 'OK')}
+          </button>
+        )}
         <button className="px-btn px-btn--parch px-btn--sm" onClick={onCancel}>{tr('Abbrechen', 'Cancel')}</button>
         {mode === 'pin' && (
           <button className="px-btn px-btn--parch px-btn--sm" onClick={() => { setQ(makeQuestion()); setMode('quiz'); setValue(''); setError('') }}>

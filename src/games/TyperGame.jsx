@@ -582,6 +582,7 @@ function FallingLettersGame({ level, onComplete }) {
   const slowRef   = useRef(1)   // slower after a lost leaf, quicker on a run
   const livesRef  = useRef(3)
   const typedRef  = useRef(0)
+  const echo = useEcho()
   const { x, y, rot, run } = useDrop(paused)
 
   const duel = wIdx === FALLING_WORDS
@@ -618,6 +619,14 @@ function FallingLettersGame({ level, onComplete }) {
     x.set(L.slotX(index)); y.set(L.branchY - 2)
     setDrop({ id: Date.now(), char, size: leafS })
   }, [words, wIdx, room.tap, cfg.fallS, duel, run, x, y])
+
+  // The phone was turned while a leaf is out: it hangs up again where its
+  // letter is now (its old lane was beside the screen)
+  useEffect(() => {
+    if (!run.current) return undefined
+    const t = setTimeout(() => { if (run.current) release(typedRef.current) }, 100)
+    return () => clearTimeout(t)
+  }, [room.kind]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new word: Lumi wishes for it (or the raven has it), and the first
   // leaf comes after a moment
@@ -715,6 +724,7 @@ function FallingLettersGame({ level, onComplete }) {
   const handleChar = useCallback((char, el) => {
     if (paused || done || finale || !targetChar) return
     if (char !== targetChar) {
+      if (echo.is(char)) return
       k.letterOut(el, char)
       const n = misses + 1
       setMisses(n)
@@ -727,6 +737,7 @@ function FallingLettersGame({ level, onComplete }) {
     // from the forest floor before the hedgehog has it. Typed before the
     // leaf came out (or while the hedgehog runs off with it), the letter
     // flies straight from the key.
+    echo.right(char)
     const onFloor = landed && !landed.taken && landed.index === typed
     if (run.current && leafRef.current) k.zapIn(leafRef.current, char, el)
     else if (onFloor && floorLeafRef.current) k.zapIn(floorLeafRef.current, char, el)
@@ -753,7 +764,7 @@ function FallingLettersGame({ level, onComplete }) {
       voice([KEY.letter(char)])
       later(() => release(n), 450)
     }
-  }, [paused, done, finale, targetChar, landed, misses, typed, word, duel, k, finishWord, later, release, run, wrongKey])
+  }, [paused, done, finale, targetChar, landed, misses, typed, word, duel, k, finishWord, later, release, run, wrongKey, echo])
   usePhysicalKeys(handleChar, rootRef)
 
   useFinale(finale, k, stageRef, () => onComplete(result(cleanRef.current, FALLING_WORDS)))
@@ -824,6 +835,17 @@ function FallingLettersGame({ level, onComplete }) {
   )
 }
 
+// A quick second tap on the key that was just right is no mistake (small
+// fingers tap twice): it was judged against the next letter, and the word no
+// longer counted. A double letter (FEE) is the next letter and does count.
+function useEcho() {
+  const last = useRef({ key: null, t: 0 })
+  return useMemo(() => ({
+    right: key => { last.current = { key, t: performance.now() } },
+    is: key => key === last.current.key && performance.now() - last.current.t < 350,
+  }), [])
+}
+
 // ─── Static word typer (levels 1–3) ──────────────────────────────────────────
 function StaticTyperGame({ level, onComplete }) {
   const paused   = usePaused()
@@ -835,6 +857,7 @@ function StaticTyperGame({ level, onComplete }) {
   const [typed,  setTyped]  = useState('')
   const [misses, setMisses] = useState(0)
   const wrongKey = useSayWrong()
+  const echo = useEcho()
   const [hintOn, setHintOn] = useState(false)
   const [finale, setFinale] = useState(false)
   // Words typed with no wrong key: the score. The spotlight that comes on
@@ -865,7 +888,9 @@ function StaticTyperGame({ level, onComplete }) {
 
   const handleKey = useCallback((key, el) => {
     if (finished || paused || finale) return
+    if (key !== nextChar && echo.is(key)) return
     if (key === nextChar) {
+      echo.right(key)
       k.letterIn(el, key, el)
       setTyped(t => t + key)
       if (typed.length + 1 < word.length) voice([KEY.letter(key)])
@@ -877,7 +902,7 @@ function StaticTyperGame({ level, onComplete }) {
       if (n >= 2) setHintOn(true)
       wrongKey()
     }
-  }, [finished, paused, finale, nextChar, typed, word, misses, k, wrongKey])
+  }, [finished, paused, finale, nextChar, typed, word, misses, k, wrongKey, echo])
   usePhysicalKeys(handleKey, rootRef)
 
   // The task, at the start of every word

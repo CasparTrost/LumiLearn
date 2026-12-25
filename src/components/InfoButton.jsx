@@ -106,6 +106,9 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
   // was cut off at the top and the button touched the edge): there the
   // picture stands beside the title and the dialog is wider and flatter.
   const low = open && typeof window !== 'undefined' && window.innerHeight <= 480
+  // a small phone held upright: closer together, so that a long text does not
+  // push the button below the edge
+  const small = !low && typeof window !== 'undefined' && window.innerHeight < 620
 
   return (
     <>
@@ -129,12 +132,12 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => { if (!must) setOpen(false) }}
-            data-help={must ? 'first' : 'open'}
+            data-help={must ? 'first' : 'open'} data-window
             style={{
               position: 'fixed', inset: 0, zIndex: 900,
               background: 'rgba(42, 27, 61, 0.60)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              padding: low ? 8 : 24,
+              padding: low ? 8 : small ? 12 : 24,
             }}
           >
             <motion.div
@@ -149,11 +152,12 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
               aria-label={info.title}
               className="px-panel"
               style={{
-                padding: low ? '14px 24px' : '36px 28px 28px',
+                padding: low ? '14px 24px' : small ? '16px 18px' : '36px 28px 28px',
                 maxWidth: low ? 700 : 420, width: '100%',
                 maxHeight: '100%', overflowX: 'hidden', overflowY: 'auto',
                 display: 'flex', flexDirection: low ? 'row' : 'column', flexWrap: low ? 'wrap' : 'nowrap',
-                alignItems: 'center', justifyContent: 'center', gap: low ? '8px 14px' : 18,
+                // safe: too tall, it scrolls from its top (plain "center" cuts the top off for good)
+                alignItems: 'center', justifyContent: 'safe center', gap: low ? '8px 14px' : small ? 8 : 18,
                 textAlign: 'center',
                 position: 'relative',
               }}
@@ -165,13 +169,13 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 22, delay: 0.08 }}
                 style={{
-                  fontSize: low ? 44 : 72, lineHeight: 1, zIndex: 1,
+                  fontSize: low ? 44 : small ? 52 : 72, lineHeight: 1, zIndex: 1, flexShrink: 0,
                   // a hard pixel shadow, like Lumi's (no soft glow); the
                   // picture brings its own
                   filter: mod ? undefined : 'drop-shadow(0 4px 0 rgba(42,27,61,0.35))',
                 }}
               >
-                {mod ? <TileArt mod={mod} size={low ? 44 : 72} bare /> : info.emoji}
+                {mod ? <TileArt mod={mod} size={low ? 44 : small ? 52 : 72} bare /> : info.emoji}
               </motion.div>
 
               {/* Title */}
@@ -191,7 +195,7 @@ export default function InfoButton({ moduleId, onOpenChange, first = false, onCo
                 fontSize: 'clamp(16px,3.5vw,19px)',
                 color: 'var(--text-secondary)',
                 maxWidth: low ? 'none' : 340, flexBasis: low ? '100%' : 'auto',
-                lineHeight: low ? 1.45 : 1.65,
+                lineHeight: low || small ? 1.45 : 1.65,
                 zIndex: 1,
               }}>
                 {info.text}

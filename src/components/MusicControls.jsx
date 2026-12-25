@@ -157,7 +157,7 @@ function SoundPanel({ anchor, onClose }) {
   const left = r ? Math.max(8, Math.min(window.innerWidth - W - 8, r.right - W)) : window.innerWidth - W - 8
   const top = r ? r.bottom + 8 : 64
   return createPortal(
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 400 }}>
+    <div onClick={onClose} data-window style={{ position: 'fixed', inset: 0, zIndex: 400 }}>
       <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={tr('Lautstärke', 'Volume')} data-sound-panel
         initial={{ scale: 0.9, y: -8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 26 }}

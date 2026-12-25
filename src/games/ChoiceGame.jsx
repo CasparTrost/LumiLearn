@@ -15,7 +15,9 @@ import {
   EMPTY, instOf, nameOf, groupName, countOf, artOf, slotsOf, wantedAt, slotAt, seated, membersOf,
   bpmOf, cheerBpm, timeline, tryFrom, finaleTune, FINALE_BPM, REST,
 } from './tierband/band.js'
-import { useBand, useVisible, useLater, useSize } from './tierband/useBand.js'
+import { useBand, useVisible, useSize } from './tierband/useBand.js'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { INK, Performer, Group, Stool, Bench, Lamp, Hill, Flyer, hillSlots, colsOf, groupH, GROUP_PITCH } from './tierband/stage.jsx'
 
 /**
@@ -222,7 +224,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
   const visible = useVisible()
   const music = useMusic()
   const muted = RESPECT_MUSIC_SWITCH && !music.enabled
-  const later = useLater()
+  const { later } = useLater()
   const [bursts, burst] = useBursts()
   const rootRef = useRef(null)
   const size = useSize(rootRef)
@@ -267,6 +269,7 @@ export default function ChoiceGame({ level = 1, onComplete }) {
   const seatEls = useRef([])
   const cardEls = useRef({})
   const dragRef = useRef(null)
+  const mine = useOneFinger()
   const go = p => { G.phase = p; setPhase(p) }
   // A little faster while it goes well (rows in a row without a miss), slower
   // after a miss at this stool, so the row is easier to hear
@@ -499,13 +502,13 @@ export default function ChoiceGame({ level = 1, onComplete }) {
     return Math.abs(p.x - c.x) < Math.max(70, w * 0.5 + 34) && Math.abs(p.y - c.y) < Math.max(80, G.L.body * 0.5 + 44)
   }
   const cardDown = (e, token) => {
-    if (!usable(token) || e.button > 0) return
+    if (!usable(token) || e.button > 0 || !mine(e)) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    dragRef.current = { token, x0: e.clientX, y0: e.clientY, moved: false }
+    dragRef.current = { pid: e.pointerId, token, x0: e.clientX, y0: e.clientY, moved: false }
   }
   const cardMove = e => {
     const d = dragRef.current
-    if (!d) return
+    if (!d || d.pid !== e.pointerId) return
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 10) return
       d.moved = true
@@ -518,8 +521,8 @@ export default function ChoiceGame({ level = 1, onComplete }) {
   }
   const cardUp = e => {
     const d = dragRef.current
+    if (!d || d.pid !== e.pointerId) return
     dragRef.current = null
-    if (!d) return
     if (!d.moved) { tapCard(d.token); return }
     const p = toRoot(e)
     setDrag(null)
@@ -528,7 +531,12 @@ export default function ChoiceGame({ level = 1, onComplete }) {
     if (G.q.kind !== 'build') setAway(d.token)
     fly({ token: d.token, from: p, to: G.L.cardAt(d.token), size: G.L.card.e, then: () => { setAway(null); G.resume = setTimeout(loop, 300) } })
   }
-  const cardCancel = () => { if (dragRef.current?.moved) G.resume = setTimeout(loop, 300); dragRef.current = null; setDrag(null) }
+  const cardCancel = e => {
+    if (dragRef.current?.pid !== e.pointerId) return
+    if (dragRef.current.moved) G.resume = setTimeout(loop, 300)
+    dragRef.current = null
+    setDrag(null)
+  }
 
   if (!q) return null
 

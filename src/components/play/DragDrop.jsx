@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sfx } from '../../sfx.js'
+import { useOneFinger } from '../../lib/oneFinger.js'
 import './play.css'
 
 /**
@@ -36,8 +37,9 @@ export function DragArea({ children, autoTarget = null, disabled = false }) {
   const zones = useRef(new Map())           // id -> { el, onDrop, accepts }
   const [picked, setPicked] = useState(null) // { id, data, el }
   const [hover, setHover] = useState(null)   // zone id under the dragged thing
-  const [ghost, setGhost] = useState(null)   // { node, w, h, scale, x, y }
+  const [ghost, setGhost] = useState(null)   // { id, node, w, h, scale, x, y }
   const ghostRef = useRef(null)
+  const mine = useOneFinger()
 
   const zoneAt = useCallback((x, y) => {
     let best = null, bestD = Infinity
@@ -53,10 +55,13 @@ export function DragArea({ children, autoTarget = null, disabled = false }) {
     return best
   }, [])
 
-  // Fly the ghost to a point (taken) or back home (not taken), then clear
-  const fly = useCallback((toRect, taken, done) => {
+  // Fly the ghost to a point (taken) or back home (not taken), then clear.
+  // Only this one: the child may have the next thing in hand by then, and
+  // that went out of sight for the rest of its way.
+  const fly = useCallback((toRect, taken) => {
     const g = ghostRef.current
-    const finish = () => { setGhost(null); done?.() }
+    const id = Number(g?.dataset.ghost)
+    const finish = () => setGhost(c => (!g || c?.id === id ? null : c))
     if (!g || reduceMotion()) { finish(); return }
     const cur = g.getBoundingClientRect()
     const dx = toRect.left + toRect.width / 2 - (cur.left + cur.width / 2)
@@ -107,14 +112,14 @@ export function DragArea({ children, autoTarget = null, disabled = false }) {
   useEffect(() => { if (disabled) { setPicked(null); setHover(null) } }, [disabled])
 
   const api = useMemo(() => ({
-    zones, picked, hover, disabled, setHover, setGhost, ghostRef, zoneAt, deliver, pick, dropPicked, fly,
-  }), [picked, hover, disabled, zoneAt, deliver, pick, dropPicked, fly])
+    zones, picked, hover, disabled, setHover, setGhost, ghostRef, zoneAt, deliver, pick, dropPicked, fly, mine,
+  }), [picked, hover, disabled, zoneAt, deliver, pick, dropPicked, fly, mine])
 
   return (
     <Ctx.Provider value={api}>
       {children}
       {ghost && createPortal(
-        <div ref={ghostRef} className="pl-ghost"
+        <div key={ghost.id} ref={ghostRef} data-ghost={ghost.id} className="pl-ghost"
           style={{ width: ghost.w, height: ghost.h, transformOrigin: '0 0', transform: `translate(${ghost.x}px, ${ghost.y}px) scale(${ghost.scale})` }}>
           <GhostCopy node={ghost.node} w={ghost.w} h={ghost.h} />
         </div>, document.body)}
@@ -135,10 +140,11 @@ function GhostCopy({ node, w, h }) {
   return <div ref={box} style={{ width: w, height: h }} />
 }
 
+let ghostSeq = 0
 function makeGhost(item, r) {
   const w = item.el.offsetWidth || r.width
   const h = item.el.offsetHeight || r.height
-  return { node: item.el, w, h, scale: r.width / w, x: r.left, y: r.top }
+  return { id: ++ghostSeq, node: item.el, w, h, scale: r.width / w, x: r.left, y: r.top }
 }
 
 /**
@@ -156,15 +162,22 @@ export function Draggable({ id, data, children, disabled = false, label, style, 
   const off = disabled || ctx.disabled
   const item = () => ({ id, data, el: el.current })
 
+  // Gone from the page while it is being carried: so is its copy
+  const { setGhost, setHover } = ctx
+  useEffect(() => () => {
+    if (drag.current?.moved) { setGhost(null); setHover(null) }
+    drag.current = null
+  }, [setGhost, setHover])
+
   const onPointerDown = e => {
-    if (off || e.button > 0) return
+    if (off || e.button > 0 || !ctx.mine(e)) return
     el.current.setPointerCapture?.(e.pointerId)
     const r = el.current.getBoundingClientRect()
-    drag.current = { x0: e.clientX, y0: e.clientY, r, moved: false }
+    drag.current = { pid: e.pointerId, x0: e.clientX, y0: e.clientY, r, moved: false }
   }
   const onPointerMove = e => {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pid !== e.pointerId) return
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0
     if (!d.moved) {
       if (Math.hypot(dx, dy) < 8) return
@@ -183,13 +196,19 @@ export function Draggable({ id, data, children, disabled = false, label, style, 
   }
   const end = e => {
     const d = drag.current
+    if (!d || d.pid !== e.pointerId) return
     drag.current = null
-    if (!d) return
     if (!d.moved) { ctx.pick(item()); return }
     setCarrying(false)
     const z = ctx.zoneAt(e.clientX, e.clientY)
     if (z) ctx.deliver(item(), z, d.r)
     else { ctx.setHover(null); ctx.fly(d.r, false) }
+  }
+  // The system took the touch away: it is back where it was
+  const cancel = e => {
+    if (drag.current?.pid !== e.pointerId) return
+    drag.current = null
+    setCarrying(false); ctx.setGhost(null); ctx.setHover(null)
   }
   const onKeyDown = e => {
     if (off) return
@@ -201,7 +220,7 @@ export function Draggable({ id, data, children, disabled = false, label, style, 
     <div {...rest} ref={el} role="button" tabIndex={off ? -1 : 0} aria-label={label} aria-pressed={isPicked}
       className={`pl-drag ${className}`} data-picked={isPicked ? 1 : 0}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={end}
-      onPointerCancel={() => { drag.current = null; setCarrying(false); ctx.setGhost(null); ctx.setHover(null) }}
+      onPointerCancel={cancel}
       onKeyDown={onKeyDown}
       style={{ opacity: carrying ? 0.25 : 1, transform: isPicked ? 'translateY(-8px) scale(1.06)' : undefined, transition: 'transform .15s, opacity .15s', cursor: off ? 'default' : 'grab', ...style }}>
       {children}

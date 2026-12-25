@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, LayoutGroup, useAnimationControls } from 'framer-motion'
 import { sfx } from '../sfx.js'
-import { lockPreviews, afterNarration, narrate } from '../narrator.js'
+import { lockPreviews, narrate } from '../narrator.js'
+import { useLater } from '../lib/later.js'
 import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { LINES, line } from '../lib/lumiLines.js'
 import { tr } from '../lib/lang.js'
@@ -388,22 +389,19 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
   const missed = useRef(new Set())                   // rounds with a miss
   const roundMisses = useRef(0)
   const seenIdx = useRef(-1)                         // the last round whose picture was counted
-  const timers = useRef([])
   const hint   = { from: useRef(null), to: useRef(null) }
   const owlRef = useRef(null)
   const slotRefs = useRef([])
 
   const r = rounds[idx]
 
-  const later = useCallback((fn, ms) => {
-    const run = () => { if (pausedRef.current) timers.current.push(setTimeout(run, 250)); else fn() }
-    timers.current.push(setTimeout(run, ms))
-  }, [])
+  const { later: wait, afterSpeech, clear } = useLater()
+  const later = useCallback((fn, ms) => wait(ms, fn), [wait])
 
   // A layout effect: the new round is never painted with the last one's state
   useLayoutEffect(() => {
     if (!r) return
-    timers.current.forEach(clearTimeout); timers.current = []
+    clear()
     setPicked([]); setWrong([]); setSolved(false); setShake(null); setLook(0); setWinkId(null); setBlinkAt(-1)
     roundMisses.current = 0
     setOwl('idle')
@@ -422,10 +420,8 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
     sayTask()
     // Lumi says the task; in the first round after whatever is still being said
     const said = optional(sayKey(r))
-    if (said) later(() => afterNarration(() => narrate([said]), { maxMs: 4000 }), idx ? 0 : 300)
+    if (said) later(() => afterSpeech(() => narrate([said]), 0, 4000), idx ? 0 : 300)
   }, [idx]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   // The end of the level, here first: the owl dances with its cup
   const next = useCallback(() => {
@@ -438,9 +434,9 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
     burst({ x: innerWidth / 2, y: innerHeight * 0.4 }, 'confetti', 24)
     later(() => {
       sfx.complete()
-      afterNarration(() => onComplete(result(TOTAL - missed.current.size, TOTAL)), { minMs: 400 })
+      afterSpeech(() => onComplete(result(TOTAL - missed.current.size, TOTAL)), 400)
     }, 2200)
-  }, [idx, onComplete, burst, later, setOwl])
+  }, [idx, onComplete, burst, later, afterSpeech, setOwl])
 
   // Praise and a little jump of the owl; the next round comes once the
   // payoff was seen. `named`: what Lumi names before the praise ("Ein Kreis.")
@@ -449,8 +445,8 @@ export default function ShapeLandGame({ level = 1, onComplete }) {
     sfx.tada()
     burst(owlRef.current, 'hearts', 8)
     sayRight(undefined, { lead: [named] })
-    afterNarration(() => later(next, 0), { minMs })
-  }, [next, burst, later])
+    afterSpeech(next, minMs)
+  }, [next, burst, afterSpeech])
 
   // A wrong answer: a soft bonk, the streak is over, the owl shakes its
   // head and the task pulses. Nothing is taken away.

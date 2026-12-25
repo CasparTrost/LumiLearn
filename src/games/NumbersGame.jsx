@@ -10,7 +10,8 @@ import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { Art, useBursts, HintHand } from '../components/play/index.js'
 import { playAnimal } from '../lib/animalSounds.js'
-import { useLater } from './sternbilder/useLater.js'
+import { useLater } from '../lib/later.js'
+import { useOneFinger } from '../lib/oneFinger.js'
 import { roundsFor, pickOutlines, fitOutline, minGap, skyInset, pictureWord } from './sternbilder/outlines.js'
 
 /**
@@ -147,7 +148,8 @@ function Sternbilder({ level = 1, onComplete }) {
   const [shoot,   setShoot]   = useState(0)      // shooting stars so far
   const [drawing, setDrawing] = useState(false)  // a finger is down
   const missRef = useRef(0), cleanRef = useRef(true), firstTryRef = useRef(0), doneRef = useRef(false)
-  const lastWrongRef = useRef(-1), downRef = useRef(false)
+  const lastWrongRef = useRef(-1), downRef = useRef(null)   // downRef: the finger that draws
+  const mine = useOneFinger()
   const starEls = useRef([]), slotEls = useRef([]), rubberRef = useRef(null)
   const handFrom = useRef(null), handTo = useRef(null)
   const handFromAt = useMemo(() => underStar(handFrom), []), handToAt = useMemo(() => underStar(handTo), [])
@@ -375,8 +377,8 @@ function Sternbilder({ level = 1, onComplete }) {
 
   const onDown = e => {
     const L = live.current
-    if (L.phase !== 'play' || L.paused || !L.lay || e.button > 0) return
-    downRef.current = true
+    if (L.phase !== 'play' || L.paused || !L.lay || e.button > 0 || !mine(e)) return
+    downRef.current = e.pointerId
     setDrawing(true)
     try { skyRef.current.setPointerCapture(e.pointerId) } catch { /* ignore */ }
     const p = at(e)
@@ -389,7 +391,7 @@ function Sternbilder({ level = 1, onComplete }) {
   }
   const onMove = e => {
     const L = live.current
-    if (!downRef.current || L.phase !== 'play' || L.paused || !L.lay) return
+    if (downRef.current !== e.pointerId || L.phase !== 'play' || L.paused || !L.lay) return
     const p = at(e)
     const want = L.lay.P[L.reached]
     if (want && dist(p, want) <= L.lay.d / 2 + 4) { hit(L.reached); rubber(p); return }
@@ -401,8 +403,9 @@ function Sternbilder({ level = 1, onComplete }) {
     if (w.i >= 0 && w.d <= core) { if (lastWrongRef.current !== w.i) miss(w.i) }
     else if (w.d > core * 1.7) lastWrongRef.current = -1
   }
-  const onUp = () => {
-    downRef.current = false
+  const onUp = e => {
+    if (downRef.current !== e.pointerId) return
+    downRef.current = null
     lastWrongRef.current = -1
     setDrawing(false)
     rubber(null)

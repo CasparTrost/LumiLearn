@@ -466,6 +466,9 @@ export default function EmpathyGame({ level = 1, onComplete }) {
   }), [burst])
   const run = steps => steps.forEach(([t, fn]) => clock.after(t, fn))
   // once Lumi has finished the sentence (at once while nothing is recorded)
+  // (nothing of it is left when the game is closed: the question was asked on
+  // the home screen)
+  useEffect(() => { const g = game.current; return () => g.wait?.() }, [])
   const whenQuiet = fn => { game.current.wait?.(); game.current.wait = afterNarration(() => clock.after(0, fn), { minMs: 0, maxMs: 7000 }) }
 
   // 1. The child looks closely: what happened plays, and Lumi tells it

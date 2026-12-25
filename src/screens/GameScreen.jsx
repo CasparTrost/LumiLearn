@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { quietSwipes } from '../lib/steadyScreen.js'
 import { useApp, MAX_LEVELS, hasLevels, needsHelpFirst } from '../AppContext.jsx'
 import { HudBar, PxIcon, PixelLumi } from '../components/PixelUI.jsx'
 import InfoButton from '../components/InfoButton.jsx'
@@ -101,11 +102,19 @@ export default function GameScreen() {
   useEffect(() => { lockPreviews(); return leaveGame }, [moduleId, level])
 
   // Time in the game, for the parent area and the daily time limit
+  // (at the end of a round before the result, else as the game is left: the
+  // results asked for the time while the last round was still missing in it,
+  // and said "Level 2 ist offen!" over the button "Zur Startseite")
   const startedAt = useRef(Date.now())
+  const bookTime = useCallback(() => {
+    const now = Date.now()
+    dispatch({ type: 'ADD_PLAYTIME', payload: { ms: now - startedAt.current } })
+    startedAt.current = now
+  }, [dispatch])
   useEffect(() => {
     startedAt.current = Date.now()
-    return () => dispatch({ type: 'ADD_PLAYTIME', payload: { ms: Date.now() - startedAt.current } })
-  }, [moduleId, level, dispatch])
+    return bookTime
+  }, [moduleId, level, bookTime])
 
   // While the help or the "really stop?" question is open the game is
   // paused (timers, spawning, the dragon …): games read it with usePaused()
@@ -134,20 +143,30 @@ export default function GameScreen() {
   // timer firing twice) counted the game twice — plays, review, stars
   const completed = useRef(false)
   useEffect(() => { completed.current = false }, [moduleId, level, attempt])
+  const open = useRef(true)
+  useEffect(() => { open.current = true; return () => { open.current = false } }, [])
+
   const handleComplete = ({ score, total, stars: providedStars }) => {
-    if (completed.current) return
+    // (a game that is already closed has no result: a late one threw the
+    // child out of the next game)
+    if (completed.current || !open.current) return
     completed.current = true
     // Games that rate by something other than first-try answers (Memo by
     // moves) pass their own stars, the number they show the child; all
     // others are rated the same way (lib/score.js), score kept in 0..total.
     const r = result(score, total)
+    bookTime()
     dispatch({ type: 'FINISH_GAME', payload: { moduleId, level, stars: providedStars ?? r.stars, score: r.score, total } })
   }
+
+  // a quick stroke must not swallow the tap after it
+  const frame = useRef(null)
+  useEffect(() => quietSwipes(frame.current), [])
 
   const quit = () => { stopNarration(); dispatch({ type: 'NAVIGATE', payload: 'home' }) }
 
   return (
-    <div data-module={moduleId} style={{
+    <div ref={frame} data-module={moduleId} style={{
       height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
       // Parchment with a faint pixel grid, the table the game is played on
       background: 'var(--bg)',

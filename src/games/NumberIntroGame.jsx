@@ -11,7 +11,8 @@ import { Critter, useMood, useBursts, useJuice, HintHand } from '../components/p
 import { isStreakMilestone } from '../components/play/Juice.jsx'
 import { animalSound } from '../lib/animalSounds.js'
 import { asset } from '../lib/assets.js'
-import { Stage, useLater, usePops, Finale } from './zahlen/stage.jsx'
+import { Stage, usePops, Finale } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import { levelConfig, tasksFor, capacity, isRight, judge, nextDrop, dropX, paceAfter, slotOf, colsFor } from './zahlen/fangen.js'
 import { Basket, Nest, Fruit, Boot, Crown, Trunk, Sign, MampfButton, Picnic, CompareBoard, boardLayout, treeSpans, BASKET_H, BASKET_FLOOR } from './zahlen/fangenParts.jsx'
 
@@ -275,7 +276,7 @@ function Play({ wide, level, onComplete }) {
     // "Noch nicht ganz.", then what was wrong ("Das war zu viel."): one after the other
     const said = optional(SAY[verdict === 'few' ? 'few' : 'many'])
     // (after the count word of a catch made just before: it was cut off)
-    afterNarration(() => sayWrong(undefined, said ? { onEnd: () => narrate([said]) } : {}), { minMs: 0, maxMs: 1200 })
+    afterSpeech(() => sayWrong(undefined, said ? { onEnd: () => narrate([said]) } : {}), 0, 1200)
     const counts = [...g.counts]
     const most = Math.max(...counts)
     const L = boardLayout(task.wants, counts, boardCell)
@@ -506,8 +507,20 @@ function Play({ wide, level, onComplete }) {
 
   // ── The finger ──────────────────────────────────────────────────────────
 
+  // On the sign or on Mampf a finger presses, it does not steer, unless it
+  // goes on from there (a touch belongs to where it began, all the way)
+  const presses = useRef(new Map())
   const steer = e => {
-    if (e.target.closest?.('[data-nosteer]')) return
+    const button = !!e.target.closest?.('[data-nosteer]')
+    if (e.pointerType === 'mouse') { if (button) return }
+    else if (e.type === 'pointerdown') {
+      presses.current.delete(e.pointerId)
+      if (button) { presses.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); return }
+    } else {
+      const p = presses.current.get(e.pointerId)
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 20) return
+      presses.current.delete(e.pointerId)
+    }
     const el = fieldRef.current
     const r = el.getBoundingClientRect()
     if (!r.width) return

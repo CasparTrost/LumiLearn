@@ -9,7 +9,7 @@ import { tr } from '../lib/lang.js'
 import { sayRight, sayTask, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
-import { useLater } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import { ALIEN_HUES, MINUS, PLUS, TOP, buildTasks, countChoices, dirOf, freeGap, judge, landingLead, levelPlan, residentOf, starsWon, tapHelp } from './rakete/tasks.js'
 import { bow, clamp, feetFor, hopPath, layout, lineAt, moonFlight } from './rakete/layout.js'
 import { DRAG_PX, FLY_MAX, crossings, flyDown, flyHeight, flyStep, holdTarget, hopArcs, hushed, reachOf, releaseAt, setDownAnswers } from './rakete/fly.js'
@@ -278,7 +278,15 @@ export default function RocketMathGame({ level = 1, onComplete }) {
     const b = g.pos + dirOf(op)
     // the end of the line, or behind the start in a level with one sign
     const reach = reachOf(S.plan, S.task)
-    if (b < reach.lo || b > reach.hi) { sfx.bonk(); nudge(); return }
+    if (b < reach.lo || b > reach.hi) {
+      // what was still pressed ends here, but for the tick: the rest hopped
+      // off by itself at the next try, and landed
+      const tick = g.queue.includes('land')
+      g.queue = []
+      sfx.bonk(); nudge()
+      if (tick) land()
+      return
+    }
     hopOnce(op, HOP_MS, n => {
       const q = g.queue.shift()
       // the tick was pressed in the air: the planet's number is said with
@@ -349,6 +357,8 @@ export default function RocketMathGame({ level = 1, onComplete }) {
     const f = finger.current
     if (!f || f.id !== e.pointerId) return
     finger.current = null
+    // the system took the touch away: it flies back, no answer
+    if (f.flying && e.type === 'pointercancel') { letGo(g.drag?.start); return }
     // where the finger let go, not where the rocket (behind it) is
     if (f.flying) { letGo(fingerPlace(Number.isFinite(e.clientX) ? { x: e.clientX, y: e.clientY } : { x: f.px, y: f.py })); return }
     if (e.type === 'pointercancel') return
@@ -504,6 +514,7 @@ export default function RocketMathGame({ level = 1, onComplete }) {
 
   const settle = (n, saidByHop = false) => {
     setPhase('land')
+    g.queue = []
     shake(0.35)
     g.win = []
     // where it landed comes first, in the same narration as the feedback (a
@@ -796,7 +807,7 @@ export default function RocketMathGame({ level = 1, onComplete }) {
             )
           })}
           {/* where the hint hand of the tap levels taps after two misses: the alien's planet */}
-          <span ref={targetRef} aria-hidden="true" style={{ position: 'absolute', left: L.P(task.target).x, top: L.P(task.target).y, width: 2, height: 2 }} />
+          <span ref={targetRef} aria-hidden="true" style={{ position: 'absolute', left: L.P(task.target).x, top: L.P(task.target).y, width: 2, height: 2, pointerEvents: 'none' }} />
 
           {/* the arcs: the way flown, numbered; after two misses the way to fly, dashed */}
           <svg aria-hidden="true" width={L.w} height={L.h} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none' }}>

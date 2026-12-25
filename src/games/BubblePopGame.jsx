@@ -8,7 +8,8 @@ import { sayTask, sayRight, sayWrong } from '../lib/feedback.js'
 import { result } from '../lib/score.js'
 import { usePaused } from '../lib/pause.js'
 import { Critter, Art, useMood, RoundTrail, useBursts, useJuice, HintHand, useIdle } from '../components/play/index.js'
-import { useLater, Pips, Finale } from './zahlen/stage.jsx'
+import { Pips, Finale } from './zahlen/stage.jsx'
+import { useLater } from '../lib/later.js'
 import { rand, spawnRound, makeGiant, giantSize } from './blasen/sea.js'
 
 /**

@@ -210,7 +210,7 @@ const Panel = forwardRef(function Panel({ onToast, onConfirm }, ref) {
               <input id="fv-code" type="text" value={code} onChange={e => { setCode(e.target.value); setError('') }}
                 autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
                 placeholder={tr('Code aus der Kauf-E-Mail', 'Code from your purchase')} aria-invalid={!!error} aria-describedby={error ? 'fv-error' : undefined}
-                style={{ ...INPUT, flex:'1 1 220px', minWidth:0, fontSize:15, letterSpacing:0.5 }} />
+                style={{ ...INPUT, flex:'1 1 220px', minWidth:0, fontSize:16, letterSpacing:0.5 }} />
               <button type="submit" className="px-btn px-btn--green px-btn--sm" disabled={busy || !code.trim()} style={{ flex:'0 0 auto' }}>
                 {busy ? tr('Wird geprüft …', 'Checking…') : tr('Freischalten', 'Unlock')}
               </button>

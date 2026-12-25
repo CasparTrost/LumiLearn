@@ -13,7 +13,8 @@ import Finale from './woerter/Finale.jsx'
 import { Water, Greenery, Pad, HopSpot, Ring, Splash, Drops, Tongue, Duck, DUCK_PECK } from './frosch/Pond.jsx'
 import { buildRounds, levelConfig } from './frosch/words.js'
 import { clamp, stageLayout, hopSpots, padCells, shelfSlots } from './frosch/layout.js'
-import { useLater, useStage } from './frosch/hooks.js'
+import { useStage } from './frosch/hooks.js'
+import { useLater } from '../lib/later.js'
 
 /**
  * Silben-Spaß — "Frosch-Hüpfer": splitting a word into syllables, and
@@ -160,12 +161,18 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
 
   // ── The jump: a springy arc, a squash on landing ──
   const jump = (at, { h = 60, ms = HOP_MS, spin = false, onLand } = {}) => {
-    const to = pointOf(at)
+    const to = pointOf(at), from = S.L
+    // the phone was turned while it was in the air: it lands where the pad is now
+    const down = () => {
+      g.air = false
+      if (S.L !== from) { const p = pointOf(g.at); fx.set(p.x); fy.set(p.y) }
+      onLand?.()
+    }
     g.air = true
     g.at = at
     if (S.reduce) {
       fx.set(to.x); fy.set(to.y)
-      later(120, () => { g.air = false; onLand?.() })
+      later(120, down)
       return
     }
     const d = ms / 1000, T = d + 0.24, land = d / T, rest = 1 - land
@@ -178,7 +185,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     // seen from above (a screen held upright) a jump comes towards the eye
     if (!S.L.wide) animate(zoom, [1, 1.18, 1], { duration: d, times: [0, 0.5, 1] })
     if (spin) animate(rot, [0, -360], { duration: d * 0.92, ease: 'easeInOut' }).then(() => rot.set(0))
-    later(ms, () => { g.air = false; onLand?.() })
+    later(ms, down)
   }
 
   // ── A tap asks for a move; taps made in the air wait for the landing ──
@@ -203,6 +210,9 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     const wait = g.lock - g.t
     if (wait > 0) { later(wait, flush); return }
     run(g.queue.shift())
+    // that one was no jump (a pad already done, a wrong pad): no landing will
+    // come for the rest, and the child's next right tap lined up behind it
+    if (!g.air && g.queue.length) later(0, flush)
   }
   const request = q => {
     if (g.phase !== 'play' || S.paused) return
@@ -364,7 +374,7 @@ export default function WordBuilderGame({ level = 1, onComplete }) {
     burst(thingRef.current, milestone ? 'confetti' : 'stars', milestone ? 18 : 9)
     setJoy(j => j + 1)
     const word = KEY.word(round.name) in LINES ? [line(KEY.word(round.name))] : []
-    const cheer = () => { sayRight(null, { lead: word }); afterSpeech(collect, 900) }
+    const cheer = () => { sayRight(null, { lead: word }); afterSpeech(collect, 900, 6000) }
     // silent hops: now the pads say the syllables, one after the other
     if (S.isHop && !S.cfg.speak && !g.help) recap(1, cheer)
     else cheer()
